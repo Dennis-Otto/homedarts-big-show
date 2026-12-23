@@ -1,0 +1,374 @@
+/* The sounds of the small surprises: toys, animals, and people who laugh with you. */
+import { bell, boom, brass, glide, pluck, reed, roll, snare, tom } from "./music.mjs";
+import { cheer, claps, laugh, sigh, voice } from "./crowd.mjs";
+import { drums } from "./great.mjs";
+import { clamp, dice, fade, filter, make, noise, note, reverb, swell, TAU, Track } from "./dsp.mjs";
+
+const small = (level, seconds, build, room = {}) => ({
+  level,
+  make() {
+    const track = new Track(seconds);
+    build(track, dice(Math.round(seconds * 1000) + 7));
+    reverb(track, { wet: 0.22, long: 1.1, dark: 6000, ...room });
+    return fade(track, seconds * 0.7);
+  },
+});
+const burst = (chance, seconds, fall) => make(seconds, (t) => (chance() * 2 - 1) * Math.exp(-t * fall));
+const hump =
+  (power = 1) =>
+  (u) =>
+    Math.sin(u * Math.PI) ** power;
+const say = (chance, vowels, pitch, seconds, more) =>
+  voice(chance, { seconds, vowels, pitch, rough: 0.3, breath: 0.2, press: 1, loud: (t) => swell(t, 0.012, seconds * 0.45, seconds * 0.45, 1), ...more });
+
+export const FUNNY = {
+  tada: small(
+    -18,
+    1.9,
+    (track) => {
+      for (const [at, long, names] of [
+        [0, 0.1, ["A4", "F#4", "D4"]],
+        [0.16, 0.7, ["D5", "A4", "F#4"]],
+      ])
+        names.forEach((name, n) => track.add(brass(name, long, { attack: 0.015, seed: n + 2, bright: 1.1 }), at, 0.34, n - 1));
+      drums(track, [
+        [0.16, "snare", 0.5],
+        [0.16, "crash", 0.3],
+      ]);
+      cheer(track, { at: 0.12, seconds: 1.5, count: 60, seed: 59, gain: 0.6 });
+      claps(track, { at: 0.15, seconds: 1.6, rate: 200, rise: 0.15, gain: 0.4 });
+    },
+    { long: 1.4 },
+  ),
+  laugh: small(-21, 2.4, (track) => laugh(track, { seconds: 2.1 }), { wet: 0.34, long: 1.5 }),
+  aww: small(-21, 2, (track) => sigh(track, { seconds: 1.5, count: 110, vowels: ["a", "o"], from: 0.92, to: 1, seed: 19, high: 1.35 }), {
+    wet: 0.35,
+    long: 1.7,
+  }),
+  ding: small(-21, 1.1, (track) => {
+    track.add(bell(note("D6"), 1, { hard: 1.4 }), 0, 0.7);
+    track.add(bell(note("D7"), 0.6), 0, 0.2);
+  }),
+  ding2: small(-21, 1.1, (track) => track.add(bell(note("F#6"), 1, { hard: 1.4 }), 0, 0.7)),
+  ding3: small(-21, 1.2, (track) => track.add(bell(note("A6"), 1.1, { hard: 1.4 }), 0, 0.7)),
+  bell: small(-21, 1, (track) => {
+    for (const at of [0, 0.09, 0.18, 0.27]) track.add(bell(1950, 0.45, { hard: 1.8 }), at, 0.5, 0.2);
+  }),
+  ring: small(-20, 1, (track) => {
+    track.add(bell(note("E5"), 0.6, { hard: 0.5 }), 0, 0.8);
+    track.add(bell(note("C5"), 0.8, { hard: 0.5 }), 0.3, 0.8);
+  }),
+  pop: small(-21, 0.35, (track) =>
+    track.add(
+      glide(0.09, (u) => 320 + 900 * u, hump(0.6)),
+      0,
+      0.9,
+    ),
+  ),
+  splat: small(
+    -19,
+    0.8,
+    (track, chance) => {
+      const wet = make(0.32, (t) => (chance() * 2 - 1) * Math.exp(-t * 16) * (0.5 + 0.5 * Math.sin(TAU * 37 * t)));
+      track.add(
+        filter(wet, "low", (t) => 2600 * Math.exp(-t * 9) + 260, 1.4),
+        0,
+        1.6,
+      );
+      track.add(
+        glide(
+          0.24,
+          (u) => 240 - 150 * u,
+          (u) => (1 - u) * 0.8,
+        ),
+        0,
+      );
+      for (let n = 0; n < 6; n += 1)
+        track.add(
+          glide(0.05, (u) => 500 + n * 90 - 200 * u, hump()),
+          0.18 + n * 0.055,
+          0.3,
+          chance.span(-0.7, 0.7),
+        );
+    },
+    { wet: 0.15 },
+  ),
+  thud: small(-20, 0.6, (track, chance) => {
+    track.add(boom(0.4, { from: 150, to: 58 }), 0, 0.9);
+    track.add(filter(burst(chance, 0.12, 48), "band", 520, 1), 0, 1.1);
+  }),
+  boing: small(-20, 1, (track) =>
+    track.add(
+      glide(
+        0.85,
+        (u, t) => 150 + 240 * u + 70 * Math.sin(TAU * (19 - 9 * u) * t),
+        (u) => (1 - u) ** 1.3,
+        { over: 0.35 },
+      ),
+      0,
+      0.8,
+    ),
+  ),
+  squeak: small(-23, 0.45, (track) => {
+    track.add(
+      glide(0.13, (u) => 900 + 700 * Math.sin(u * Math.PI), hump(), { over: 0.3 }),
+      0,
+      0.6,
+    );
+    track.add(
+      glide(0.15, (u) => 1050 + 500 * Math.sin(u * Math.PI), hump(), { over: 0.3 }),
+      0.17,
+      0.6,
+    );
+  }),
+  down: small(-21, 1.3, (track) =>
+    track.add(
+      glide(
+        1.1,
+        (u, t) => 1450 * (1 - 0.72 * u ** 1.1) * (1 + 0.012 * Math.sin(TAU * 6 * t)),
+        (u) => Math.min(1, u * 20) * (1 - u) ** 0.4,
+        { over: 0.12 },
+      ),
+      0,
+      0.6,
+    ),
+  ),
+  up: small(-22, 1, (track) =>
+    track.add(
+      glide(
+        0.8,
+        (u, t) => 420 * (1 + 2.4 * u ** 1.2) * (1 + 0.012 * Math.sin(TAU * 6 * t)),
+        (u) => Math.min(1, u * 14) * (1 - u ** 6),
+        { over: 0.12 },
+      ),
+      0,
+      0.6,
+    ),
+  ),
+  honk: small(-20, 0.7, (track) => {
+    for (const at of [0, 0.22])
+      for (const hz of [349, 440])
+        track.add(
+          glide(
+            0.15,
+            () => hz,
+            (u) => Math.min(1, u * 14) * Math.min(1, (1 - u) * 14) * 0.45,
+            { shape: reed },
+          ),
+          at,
+        );
+  }),
+  // An old engine: a shot for each stroke, faster and faster.
+  motor: small(-22, 2.1, (track, chance) => {
+    let stroke = 0;
+    const engine = make(2, (t) => {
+      stroke = (stroke + (34 + 26 * Math.sin(Math.min(1, t / 1.1) * Math.PI * 0.5) - 14 * clamp((t - 1.1) * 1.2)) / 48000) % 1;
+      return (Math.exp(-stroke * 7) * Math.sin(TAU * 4.2 * stroke) * 1.6 + (chance() - 0.5) * Math.exp(-stroke * 5) * 0.8) * swell(t, 0.1, 1, 0.9, 1.2);
+    });
+    track.add(filter(engine, "low", 2200));
+  }),
+  moo: small(
+    -18,
+    1.4,
+    (track, chance) =>
+      track.add(
+        say(chance, ["u", "o", "a", "u"], 92, 1.15, {
+          throat: 0.72,
+          press: 1.1,
+          bend: (t) => 0.85 + 0.4 * Math.sin(Math.min(1, t / 1.1) * Math.PI),
+          loud: (t) => swell(t, 0.12, 0.5, 0.5, 1.2),
+        }),
+        0,
+        0.5,
+      ),
+    { long: 1.6, wet: 0.3 },
+  ),
+  quack: small(-20, 0.6, (track, chance) => {
+    for (const [at, pitch] of [
+      [0, 300],
+      [0.2, 270],
+    ])
+      track.add(say(chance, ["ae", "a"], pitch, 0.15, { throat: 1.5, press: 1.25, rough: 0.85, breath: 0.3, bend: (t) => 1.1 - t * 1.6 }), at, 0.6);
+  }),
+  bark: small(-20, 0.5, (track, chance) =>
+    track.add(
+      say(chance, ["o", "a", "u"], 330, 0.17, {
+        throat: 1.25,
+        press: 1.2,
+        rough: 0.6,
+        breath: 0.6,
+        bend: (t) => 0.75 + 1.1 * Math.sin(Math.min(1, t / 0.16) * Math.PI),
+      }),
+      0,
+      0.7,
+    ),
+  ),
+  yodel: small(
+    -19,
+    1.6,
+    (track, chance) => {
+      let at = 0;
+      for (const [ratio, long, vowel] of [
+        [1, 0.16, "o"],
+        [1.5, 0.14, "o"],
+        [2.5, 0.13, "i"],
+        [2, 0.45, "u"],
+      ]) {
+        track.add(
+          say(chance, [vowel], 220 * ratio, long + 0.05, { throat: 1.05, press: 0.8, rough: 0.1, loud: (t) => swell(t, 0.02, long - 0.02, 0.05, 1) }),
+          at,
+          0.6,
+        );
+        at += long;
+      }
+    },
+    { long: 2.4, wet: 0.5, before: 0.16 },
+  ),
+  cuckoo: small(-20, 0.9, (track) => {
+    for (const [at, name] of [
+      [0, "G5"],
+      [0.2, "Eb5"],
+    ])
+      track.add(
+        glide(0.2, () => note(name), hump(0.5), { over: 0.14 }),
+        at,
+        0.7,
+      );
+  }),
+  tick: small(
+    -24,
+    1.5,
+    (track) => {
+      for (let n = 0; n < 5; n += 1) track.add(bell(n % 2 ? 1500 : 2000, 0.07, { hard: 2 }), n * 0.28, 0.6);
+    },
+    { wet: 0.12 },
+  ),
+  knock: small(-20, 0.9, (track, chance) => {
+    for (const at of [0, 0.2, 0.4]) {
+      track.add(
+        make(0.12, (t) => Math.sin(TAU * 420 * t * (1 + 0.3 * Math.exp(-t * 90))) * Math.exp(-t * 48)),
+        at,
+        0.8,
+      );
+      track.add(filter(burst(chance, 0.05, 120), "band", 1300, 1.4), at, 1.4);
+    }
+  }),
+  rattle: small(-22, 0.7, (track, chance) => {
+    for (let n = 0; n < 11; n += 1)
+      track.add(bell(chance.span(1500, 3400), 0.12, { hard: 1.6 }), n * 0.042 + chance() * 0.012, chance.span(0.25, 0.55), chance.span(-0.3, 0.3));
+  }),
+  clink: small(-20, 1.4, (track) => {
+    track.add(bell(2093, 1.2, { hard: 1.2 }), 0, 0.5, -0.4);
+    track.add(bell(2489, 1.1, { hard: 1.2 }), 0.008, 0.5, 0.4);
+    track.add(bell(5200, 0.4), 0, 0.2);
+  }),
+  coin: small(-21, 1, (track) => {
+    track.add(bell(note("B5"), 0.12, { hard: 0.6 }), 0, 0.7);
+    track.add(bell(note("E6"), 0.8, { hard: 0.6 }), 0.08, 0.7);
+  }),
+  coin2: small(-20, 1.4, (track) =>
+    ["B5", "E6", "G#6", "B6", "E7"].forEach((name, n) => track.add(bell(note(name), 0.7, { hard: 0.7 }), n * 0.07, 0.5, (n - 2) * 0.3)),
+  ),
+  gallop: small(-20, 1.9, (track) => {
+    for (let n = 0; n < 5; n += 1)
+      for (const [k, off] of [0, 0.1, 0.19].entries()) track.add(tom(k === 2 ? 74 : 98, { long: 0.22 }), n * 0.36 + off, 0.35 + n * 0.13, k - 1);
+  }),
+  siren: small(-20, 2.6, (track) => {
+    track.add(
+      glide(
+        2.4,
+        (_, t) => 640 + 260 * Math.sin(TAU * 1.34 * t - 1.5),
+        (u) => Math.min(1, u * 20) * Math.min(1, (1 - u) * 5) * 0.34,
+        { shape: reed },
+      ),
+      0,
+      1,
+      -0.2,
+    );
+    for (let n = 0; n < 4; n += 1) track.add(brass("D4", 0.12, { attack: 0.012 }), 0.1 + n * 0.55, 0.25, 0.4);
+  }),
+  shutter: small(-20, 0.8, (track, chance) => {
+    for (let n = 0; n < 16; n += 1)
+      track.add(filter(burst(chance, 0.06, 70), "band", chance.span(700, 1900), 2), 0.42 * (n / 16) ** 0.75, 0.9 + n * 0.06, chance.span(-0.4, 0.4));
+  }),
+  snore: small(-23, 1.7, (track, chance) => {
+    track.add(
+      filter(
+        make(0.8, (t) => (chance() * 2 - 1) * (0.5 + 0.5 * Math.sin(TAU * 26 * t)) * swell(t, 0.3, 0.2, 0.3, 1)),
+        "band",
+        420,
+        1.2,
+      ),
+      0,
+      1.6,
+    );
+    track.add(
+      glide(0.6, (u) => 900 - 260 * u, hump()),
+      0.9,
+      0.3,
+    );
+  }),
+  // A balloon that lets go: lips of rubber, and what is left of the air.
+  pfff: small(-20, 2.1, (track, chance) => {
+    let phase = 0;
+    track.add(
+      make(1.8, (t) => {
+        const u = t / 1.8;
+        phase += (TAU * (170 + 330 * (0.5 + 0.5 * Math.sin(t * 13)) * (0.6 + u))) / 48000;
+        const lips = Math.tanh(Math.sin(phase) * 4) * 0.5 + (chance() - 0.5) * 0.7;
+        return lips * (0.6 + 0.4 * Math.sin(TAU * 31 * t)) * Math.min(1, u * 30) * (1 - u) ** 0.35 * 0.5;
+      }),
+    );
+  }),
+  water: small(-22, 2.4, (track, chance) => {
+    track.add(
+      filter(filter(noise(2.2, chance), "band", 1500, 0.6), "low", 4200).map((x, n) => x * swell(n / 48000, 0.05, 1.7, 0.4, 1)),
+      0,
+      0.4,
+    );
+    for (let n = 0; n < 34; n += 1) {
+      const hz = chance.span(420, 1500);
+      track.add(
+        glide(0.06, (u) => hz * (1 + 0.7 * u), hump()),
+        chance() * 2,
+        0.3,
+        chance.span(-0.8, 0.8),
+      );
+    }
+  }),
+  drum: small(-21, 1.1, (track) => {
+    track.add(roll(0.6, { pace: 28, from: 0.3 }), 0, 0.8);
+    drums(track, [
+      [0.62, "boom", 0.8],
+      [0.62, "crash", 0.4],
+    ]);
+  }),
+  // The signature in the year 1925: a banjo, a tuba, and everybody claps on two.
+  charleston: small(-18, 2.7, (track) => {
+    const beat = 0.302;
+    const tune = [
+      ["D5", 0],
+      ["D5", 0.75],
+      ["A5", 1.5],
+      ["G5", 2.25],
+      ["D6", 3],
+      ["A5", 4],
+      ["B5", 4.5],
+      ["A5", 5],
+      ["G5", 5.75],
+      ["D5", 6.5],
+    ];
+    tune.forEach(([name, at], n) => {
+      const hz = note(name);
+      track.add(pluck(hz), at * beat, 0.42, 0.3);
+      track.add(pluck(hz * 0.7492), at * beat + 0.006, 0.26, 0.4);
+      track.add(brass(hz / 2, beat * 0.5, { count: 1, attack: 0.012, bright: 1.3, seed: n + 30 }), at * beat, 0.16, -0.4);
+    });
+    for (let n = 0; n < 8; n += 1) {
+      if (n % 2) {
+        claps(track, { at: n * beat - 0.02, seconds: 0.06, rate: 900, rise: 0.001, gain: 0.8, seed: n });
+        track.add(snare({ long: 0.1 }), n * beat, 0.3);
+      } else track.add(brass(n % 4 === 2 ? "A2" : "D2", beat * 0.5, { count: 1, attack: 0.02, bright: 0.45 }), n * beat, 0.5);
+    }
+  }),
+};

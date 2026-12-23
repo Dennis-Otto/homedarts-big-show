@@ -1,0 +1,78 @@
+/*
+ * Big Show: what the card gets. Two shows of the same evening, by `ui.effects`:
+ *
+ * - "light": a photograph of the hall with everything that a game says, and the moments in CSS. It is all in this file and
+ *   its few pictures, so it is there at once, and it stays wherever a device is too slow for more.
+ * - "full": the hall itself in 3D, with its sounds, which prepare() gets while the game is quiet.
+ */
+import { LIGHT } from "./light.js";
+import { TITLES } from "./titles.js";
+import { FLAT, flat } from "./flat.js";
+import { themeOf } from "./theme.js";
+import { plan } from "./plan.js";
+import { REPLAY, replay } from "./replay.js";
+import { sounds } from "./sounds.js";
+
+export { sounds };
+
+let hall = null;
+
+// Whether a graphics card draws here. Where the processor has to do it, a picture of the hall takes a second: the photograph is the
+// better show there, and nobody has to load the rest.
+function able() {
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return gl !== null;
+}
+
+export async function prepare(ui) {
+  if (!able()) return;
+  const made = await import(ui.file("big-show-hall.js"));
+  // The game goes on meanwhile: a breath after each step, so that a dart is drawn at once.
+  const breathe = () => new Promise((soon) => setTimeout(soon, 24));
+  await breathe();
+  await made.open(ui, themeOf(ui.settings), breathe);
+  hall = made;
+}
+
+export const fonts = [
+  { family: "Big Show", file: "big-show-900.ttf", weight: "900" },
+  { family: "Big Show", file: "big-show-600.ttf", weight: "600" },
+];
+
+export const colors = (state, ui) => {
+  const { ground, text, muted, tile, seats } = themeOf(ui.settings);
+  const up = state?.game.up;
+  return { background: ground, text, muted, line: "#ffffff2e", accent: up ? seats[(up.seat - 1) % seats.length] : seats[0], tile, tileText: text };
+};
+
+export const styles = `
+  .world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
+  ${LIGHT}${TITLES}${FLAT}${REPLAY}
+`;
+
+// One object for each way to draw, as long as the settings are the same: the card begins a new scene for another one.
+const kept = new Map();
+const keep = (key, make) => {
+  if (!kept.has(key)) kept.set(key, make());
+  return kept.get(key);
+};
+
+export const scenes = {
+  game(state, ui) {
+    const theme = themeOf(ui.settings);
+    const key = JSON.stringify(ui.settings);
+    if (ui.effects === "full" && hall?.isOpen()) return keep(`full ${key}`, () => hall.scene({ theme }));
+    return keep(`light ${key}`, () => flat.scene(theme));
+  },
+};
+
+export function moment(event, state, ui) {
+  const theme = themeOf(ui.settings);
+  const what = plan(event, state, ui, theme);
+  if (!what) return what;
+  if (what.replay) return replay(what.replay, theme);
+  const light = flat.moment(what, ui, theme);
+  if (ui.effects === "full" && hall?.isOpen() && what.full) return hall.show(what.full, theme, () => what.tell, what, light);
+  return light;
+}

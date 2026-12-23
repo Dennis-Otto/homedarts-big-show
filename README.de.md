@@ -1,0 +1,112 @@
+# Big Show
+
+[English](README.md)
+
+Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant, mit einer Halle in 3D, einem Publikum, das den Atem anhält, und einer Überraschung für alle, die werfen.
+
+<img src="pictures/de/scoreboard.jpg" alt="Die Anzeigetafel als Bühne einer dunklen Halle bei einem 301-Match: ein Dartboard in 3D mit zwei Darts von Alex, daneben eine große Leinwand mit seinem Stand von 181, den beiden T20 dieser Aufnahme und darunter Sam mit 121" width="100%">
+
+**Der Film, eine Minute mit Ton:**
+
+<a href="https://github.com/user-attachments/assets/9042185c-24a4-4722-8e76-05fd3390e31d"><img src="pictures/de/film.webp" alt="Der Film von Big Show: Die Spieler laufen ein, eine goldene 180 zwischen Feuer und Papier, Überraschungen wie ein Toaster und ein Stier, ein Dart zum Match, und die Figuren des Abends verbeugen sich mit dem Sieger. Zum Abspielen mit Ton antippen" width="100%"></a>
+
+## Ein Abend mit Big Show
+
+1. **Die Halle ist dunkel.** Scheinwerfer suchen die Bühne ab, und jeder Spieler läuft ein, den Namen in Buchstaben aus Metall.
+2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute.
+3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: erst ein Bass, dann Trommeln, dann eine Melodie.
+4. **Ein Dart zum Match.** Die Halle wird dunkel, ein einziges Licht steht auf dem Feld, das gewinnt, und du hörst nur noch ein Herz. Daneben: einen Atemzug lang ist gar nichts zu hören. Getroffen: alles explodiert.
+5. **Das Finale.** Dein Name in Gold, so hoch, wie die Halle es zulässt. Dann kommen die Figuren eures Abends noch einmal auf die Bühne und verbeugen sich mit dem Sieger.
+
+<img src="pictures/de/moments.jpg" alt="Vier Bilder: die dunkle Halle mit einem Licht auf dem Bull und den Worten Zum Match, eine goldene 180 zwischen Feuer und Papier, der Name Alex in Gold, und davor in einer Reihe die Figuren des Abends, in der Mitte ein Dart mit Krone" width="100%">
+
+## Eine Show für alle
+
+Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich.
+
+<img src="pictures/de/surprises.jpg" alt="Neun Überraschungen: ein Toaster, der eine 2 und eine 6 auswirft, während ein Spiegelei auf dem Board landet, ein Doppeldecker, eine Schnecke, die ein Rennen gewinnt, drei tanzende Zwanziger, ein Stier mit Nasenring, ein Hund, der einen Dart zurückbringt, eine Ente in einer überlaufenden Badewanne, ein Burger mit einem Dart zwischen den Lagen, und ein Dartboard, das sich duckt, mit Pflastern an der Wand" width="100%">
+
+Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
+
+## Jedes Spiel
+
+<img src="pictures/de/games.jpg" alt="Vier Spiele auf der Leinwand der Halle: Cricket mit seinen Zeichen, Killer zu acht mit Zahlen, Herzen und Fadenkreuzen, Golf mit der Karte von acht Spielern und Bob's 27 mit seinem Ziel" width="100%">
+
+X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch.
+
+## Auf dem Handy und auf einem alten Tablet
+
+<img src="pictures/de/phones.jpg" alt="Vier Spiele auf einem aufrecht gehaltenen Handy, oben das Board, unten die Leinwand" width="100%">
+
+**Wo 3D zu viel ist, bekommst du ein Foto der Halle,** mit derselben Leinwand, derselben Schrift und denselben Überraschungen, als Bilder. Es ist von der ersten Sekunde an da, während die Halle dahinter entsteht. Ein Gerät, das zu langsam ist, Daten spart oder weniger Bewegung will, bleibt dabei.
+
+<img src="pictures/de/light.jpg" alt="Die leichte Fassung: die Anzeigetafel bei Cricket vor einem Foto der Halle, und eine goldene 180 mit Papier" width="100%">
+
+## Einstellungen
+
+| Einstellung | |
+| --- | --- |
+| **Farben der Halle** | Gold und Violett, Neon, Eis oder Feuer |
+| **Kamera** | Ruhig, lebendig oder wild |
+| **Das Publikum ist zu hören** | Leute, die zwischen den Darts reden |
+| **Musik, die mit dem Leg wächst** | Bass, Trommeln und eine Melodie |
+
+Welche Momente sich zeigen, wie oft Überraschungen kommen und ob misslungene Darts geneckt werden dürfen, stellst du in der Karte ein, für jeden Look.
+
+## Installieren
+
+Du brauchst HomeDarts 2.14.0 oder neuer. Die Überraschungen kommen mit einem späteren Release davon, alles andere ist schon da. Mit 2.13.0 bekommst du die leichte Fassung jedes Spiels, ohne die großen Momente.
+
+[![Öffne dein Home Assistant und zeige diesen Skin im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
+
+1. Wähle den Knopf oben. Oder öffne in Home Assistant **Einstellungen → Marketplace → Per Link hinzufügen**, gib `https://github.com/Dennis-Otto/homedarts-big-show` ein und wähle als Typ *Dashboard*. Home Assistant 2026.10 und älter haben noch keinen Marketplace: Geh dieselben Schritte in [HACS](https://hacs.xyz), unter **⋮ → Benutzerdefinierte Repositories**.
+2. Wähle **Installieren** und lade die Seite neu, wenn Home Assistant danach fragt.
+3. Öffne den Editor der Anzeigetafel und wähle **Look → Big Show**.
+4. Tippe einmal auf den Lautsprecher der Anzeigetafel: Browser spielen Ton erst nach einem Tippen.
+
+```yaml
+type: custom:homedarts-scoreboard-card
+full_height: true
+skin: big-show
+skin_big-show:
+  world: ice
+  camera: wild
+```
+
+## Gut zu wissen
+
+- **Der Caller geht vor.** Musik, Publikum und große Momente treten weit zurück, während er spricht.
+- **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
+- **4 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, und dein Browser behält sie. Aus dem Internet kommt nichts.
+- **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf Schärfe und Spiegelungen, bevor es auf die Halle verzichtet.
+- **Nichts Großes blitzt** öfter als dreimal pro Sekunde, und bei weniger Bewegung steht alles still.
+- **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.
+- **Ein zweiter Bildschirm,** der nur die großen Momente zeigt, geht auch.
+- **Etwas stimmt nicht?** [Sag mir Bescheid](https://github.com/Dennis-Otto/homedarts-big-show/issues). Mit **Look → Standard** ist die Anzeigetafel wie zuvor.
+
+## Wie es gemacht ist
+
+Alles entsteht aus Code, nichts hat jemand anderes aufgenommen oder gezeichnet: die Halle, die Spielzeuge, die Schrift, das Orchester und die Stimmen des Publikums. [three.js](https://threejs.org) ist die einzige Bibliothek. Nimm dir daraus, was du für einen eigenen Skin brauchst; die [Schnittstelle für Skins](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html) steht allen offen.
+
+| Ordner | Was darin ist |
+| --- | --- |
+| `src/paint` | Die Leinwand: ein Maler in 2D für jedes Spiel, in jeder Größe, für beide Fassungen |
+| `src/engine` | Die Halle in 3D: Board, Bühne, Publikum, Licht, die Linse der Kamera, feste Buchstaben, Spielzeuge |
+| `src/moments` | Was geschieht: ein Drehbuch für jeden großen Moment und jede Überraschung, als Funktion der Zeit |
+| `src/type` | Die Schrift, als Striche |
+| `tools/sounds` | Das Orchester, das Publikum und jeder Ton |
+| `dist` | Was dein Browser bekommt, aus alldem gemacht |
+
+```sh
+npm ci --ignore-scripts
+npm test                                  # Format, Dateien, jedes Spiel in jedem Raum, jedes Ereignis
+npm run build                             # dist/ aus src/
+npm run look -- max 0.2,1,1.4,3           # Bilder der 180 zu diesen Sekunden, in try/look.html
+npm run look -- breakfast 0.8 '{"times":3}'
+npm run sounds -- ding                    # ein Ton oder alle; LOOK=1 sagt, wie laut
+npm run type && npm run plates            # die Schrift und die Fotos der leichten Fassung
+```
+
+## Lizenz
+
+[MIT](LICENSE). three.js steht ebenfalls unter der [MIT-Lizenz](licences/three.js-MIT.txt), Copyright three.js authors.

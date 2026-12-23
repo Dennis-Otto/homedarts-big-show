@@ -1,0 +1,45 @@
+/*
+ * The sounds by their names; tools/sounds makes them all. A loop is asked for as a function: an AAC has a little silence at its
+ * ends, so the loop is cut out of the middle, where its length is exact, and goes round without a seam.
+ */
+const NAMES = `dart1 dart2 dart3 wall ping sting ohh rise walk max max2 max3 win leg fire boom whoosh bust1 bust2
+  tada laugh aww ding ding2 ding3 bell ring pop splat thud boing squeak down up honk motor moo quack bark yodel cuckoo tick
+  knock rattle clink coin coin2 gallop siren shutter snore pfff water drum charleston`.split(/\s+/);
+
+const RATE = 48000;
+const BARS = (60 / 112) * 16; // four bars of the music of the game
+const loop = (name, seconds) => async () => {
+  const address = new URL(`${name}.m4a`, import.meta.url);
+  address.search = new URL(import.meta.url).search;
+  const answer = await fetch(address);
+  if (!answer.ok) throw new Error(`${name}.m4a didn't load`);
+  const buffer = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await answer.arrayBuffer());
+  const [from, long] = [Math.round(0.08 * RATE), Math.round(seconds * RATE)];
+  const bytes = new DataView(new ArrayBuffer(44 + long * 4));
+  const word = (at, text) => [...text].forEach((sign, n) => bytes.setUint8(at + n, sign.charCodeAt(0)));
+  word(0, "RIFF");
+  bytes.setUint32(4, 36 + long * 4, true);
+  word(8, "WAVEfmt ");
+  bytes.setUint32(16, 16, true);
+  bytes.setUint16(20, 1, true);
+  bytes.setUint16(22, 2, true);
+  bytes.setUint32(24, RATE, true);
+  bytes.setUint32(28, RATE * 4, true);
+  bytes.setUint16(32, 4, true);
+  bytes.setUint16(34, 16, true);
+  word(36, "data");
+  bytes.setUint32(40, long * 4, true);
+  const sides = [0, 1].map((n) => buffer.getChannelData(Math.min(n, buffer.numberOfChannels - 1)));
+  for (let n = 0; n < long; n += 1)
+    for (const [k, side] of sides.entries()) bytes.setInt16(44 + n * 4 + k * 2, Math.max(-1, Math.min(1, side[from + n] ?? 0)) * 32767, true);
+  return bytes.buffer;
+};
+
+export const sounds = {
+  ...Object.fromEntries(NAMES.map((name) => [name, `${name}.m4a`])),
+  crowd: loop("crowd", 12),
+  heart: loop("heart", 4.4),
+  layer1: loop("layer1", BARS),
+  layer2: loop("layer2", BARS),
+  layer3: loop("layer3", BARS),
+};

@@ -1,40 +1,112 @@
 # Big Show
 
-<!-- next steps -->
-> [!TIP]
-> **Your skin runs. These are your next steps.** Only this box is for you: it goes away when you publish.
->
-> 1. **[Open your skin in the playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-big-show)**, select *Show this skin*, change something, and copy the code before you close the page.
-> 2. **[Open your file on GitHub](https://github.com/Dennis-Otto/homedarts-big-show/edit/main/dist/homedarts-big-show.js)**, put the code in place of the old one, and select *Commit changes*.
-> 3. [Put it on your scoreboard](#install-it), as everybody else will.
-> 4. [Change this page](https://github.com/Dennis-Otto/homedarts-big-show/edit/main/README.md): say below in a sentence what your skin looks like.
-> 5. **[Publish it](https://github.com/Dennis-Otto/homedarts-big-show/actions/workflows/publish.yml)** with the button *Run workflow*. That takes new pictures as well: those below still show the skin that you began with.
->
-> Each step in detail, and what else you can do: [the guide](https://github.com/Dennis-Otto/homedarts-skin-template#readme), also [in German](https://github.com/Dennis-Otto/homedarts-skin-template/blob/main/README.de.md).
+[Deutsch](README.de.md)
 
-<!-- end of next steps -->
-A look for the scoreboard of [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant.
+A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant, with a hall in 3D, a crowd that holds its breath, and a surprise for everybody who throws.
 
-![A 501 with Big Show](pictures/501-tv.png)
+<img src="pictures/en/scoreboard.jpg" alt="The scoreboard as the stage of a dark hall during a 301 match: a dartboard in 3D with two darts of Alex, beside it a large screen with his score of 181, the two T20 of this visit, and Sam below with 121" width="100%">
 
-**[Try it in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-big-show)**, before you install anything.
+**The film, one minute with sound:**
 
-![Cricket with Big Show](pictures/cricket-tv.png)
+<a href="https://github.com/user-attachments/assets/419c76a2-85e4-43f7-9206-a337c98e29df"><img src="pictures/en/film.webp" alt="The film of Big Show: the players walk on, a golden 180 between fire and paper, surprises such as a toaster and a bull, one dart for the match, and the figures of the evening that bow with the winner. Tap to play it with sound" width="100%"></a>
 
-![Killer with Big Show](pictures/killer-tv.png)
+## An evening with Big Show
+
+1. **The hall is dark.** Spotlights search the stage, and every player walks on with the name in letters of metal.
+2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk.
+3. **It gets serious.** The closer the leg, the more there is of the music: first a bass, then drums, then a tune.
+4. **One dart for the match.** The hall goes dark, a single light stands on the bed that wins, and all you hear is a heart. A miss, and for a breath there is no sound at all. A hit, and everything explodes.
+5. **The finale.** Your name in gold, as high as the hall lets it be. Then the figures that were in your evening come back onto the stage and take a bow with the winner.
+
+<img src="pictures/en/moments.jpg" alt="Four pictures: the hall in the dark with a light on the bull and the words For the match, a golden 180 between fire and paper, the name Alex in gold, and the figures of the evening in a row in front of it, a dart with a crown in the middle" width="100%">
+
+## A show for everybody
+
+You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you.
+
+<img src="pictures/en/surprises.jpg" alt="Nine surprises: a toaster that throws out a 2 and a 6 while a fried egg lands on the board, a biplane, a snail that wins a race, three dancing twenties, a bull with a ring in its nose, a dog that brings a dart back, a duck in an overflowing bath, a burger with a dart between the layers, and a dartboard that ducks, with plasters on the wall" width="100%">
+
+Some of them grow: the first breakfast is toast, the third one a buffet.
+
+## Every game
+
+<img src="pictures/en/games.jpg" alt="Four games on the screen of the hall: Cricket with its marks, Killer for eight with numbers, hearts and crosshairs, Golf with the card of eight players, and Bob's 27 with its target" width="100%">
+
+X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch.
+
+## On a phone, and on an old tablet
+
+<img src="pictures/en/phones.jpg" alt="Four games on a phone held upright, the board above and the screen below" width="100%">
+
+**Where 3D is too much, you get a photograph of the hall,** with the same screen, the same letters and the same surprises, as pictures. It is there from the first second on, while the hall is built behind it. A device that is too slow, saves data or wants less motion stays with it.
+
+<img src="pictures/en/light.jpg" alt="The light version: the scoreboard during a Cricket game in front of a photograph of the hall, and a golden 180 with paper" width="100%">
+
+## Settings
+
+| Setting | |
+| --- | --- |
+| **Colors of the hall** | Gold and violet, Neon, Ice or Fire |
+| **Camera** | Calm, alive or wild |
+| **The crowd can be heard** | People who talk between the darts |
+| **Music that grows with the leg** | Bass, drums and a tune |
+
+Which moments show, how often surprises come and whether darts that go wrong may be teased, you choose in the card, for every look.
 
 ## Install it
 
-You need [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) 2.13 or newer.
+You need HomeDarts 2.14.0 or newer. The surprises come with a later release of it, and until then everything else is there. With 2.13.0 you get the light version of each game, without the big moments.
 
 [![Open your Home Assistant instance and show this skin in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
 
 1. Select the button above. Or open **Settings → Marketplace → Add from link** in Home Assistant, enter `https://github.com/Dennis-Otto/homedarts-big-show`, and choose *Dashboard* as its type. Home Assistant 2026.10 and older have no Marketplace yet: take the same steps in [HACS](https://hacs.xyz), under **⋮ → Custom repositories**.
 2. Select **Install**, and reload the page when Home Assistant asks for it.
-3. Open the editor of the scoreboard card, and choose **Look → Big Show**.
+3. Open the editor of the scoreboard card and choose **Look → Big Show**.
+4. Tap the loudspeaker on the scoreboard once: browsers play sound only after a tap.
 
-Something is wrong? [Tell me about it](https://github.com/Dennis-Otto/homedarts-big-show/issues). With *Look: Standard*, the scoreboard is as before.
+```yaml
+type: custom:homedarts-scoreboard-card
+full_height: true
+skin: big-show
+skin_big-show:
+  world: ice
+  camera: wild
+```
 
-## Licence
+## Good to know
 
-[MIT-0](LICENSE). Made from the [template for skins](https://github.com/Dennis-Otto/homedarts-skin-template): make one of your own.
+- **The caller comes first.** Music, crowd and big moments step far back while he speaks.
+- **The game never waits.** The next dart, a tap or an undo ends every moment.
+- **4 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, and your browser keeps them. Nothing comes from the internet.
+- **60 pictures a second** on a computer with a graphics card. A smaller device gives up sharpness and mirrors by itself, before it gives up the hall.
+- **Nothing large flashes** more than three times a second, and with less motion everything stands still.
+- **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
+- **A second screen** that shows only the big moments works as well.
+- **Something is wrong?** [Tell me about it](https://github.com/Dennis-Otto/homedarts-big-show/issues). With **Look → Standard**, the scoreboard is as before.
+
+## How it is made
+
+Everything is made by code, nothing is recorded or drawn by somebody else: the hall, the toys, the typeface, the orchestra and the voices of the crowd. [three.js](https://threejs.org) is the only library. Take from it what you like for a skin of your own; the [interface for skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) is open to everybody.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/paint` | The screen: one painter in 2D for every game, in every size, for both versions |
+| `src/engine` | The hall in 3D: board, stage, people, light, the lens of the camera, solid letters, toys |
+| `src/moments` | What happens: a script for each big moment and each surprise, as a function of the time |
+| `src/type` | The typeface, as strokes |
+| `tools/sounds` | The orchestra, the crowd and every sound |
+| `dist` | What your browser gets, made of all this |
+
+```sh
+npm ci --ignore-scripts
+npm test                                  # the format, the files, every game in every room, every event
+npm run build                             # dist/ out of src/
+npm run look -- max 0.2,1,1.4,3           # pictures of the 180 at these seconds, in try/look.html
+npm run look -- breakfast 0.8 '{"times":3}'
+npm run sounds -- ding                    # one sound or all of them; LOOK=1 says how loud
+npm run type && npm run plates            # the typeface, and the photographs of the light version
+```
+
+## License
+
+[MIT](LICENSE). three.js is under the [MIT License](licences/three.js-MIT.txt) as well, copyright three.js authors.
