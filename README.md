@@ -38,7 +38,7 @@ X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games,
 
 <img src="pictures/en/phones.jpg" alt="Four games on a phone held upright, the board above and the screen below" width="100%">
 
-**Where 3D is too much, you get a photograph of the hall,** with the same screen, the same letters and the same surprises, as pictures. It is there from the first second on, while the hall is built behind it. A device that is too slow, saves data or wants less motion stays with it.
+**Where 3D is too much, you get a photograph of the hall,** with the same screen, the same letters and the same surprises, as pictures. It is there from the first second on, while the hall is built behind it. A device that is too slow, has no graphics card, saves data or wants less motion stays with it.
 
 <img src="pictures/en/light.jpg" alt="The light version: the scoreboard during a Cricket game in front of a photograph of the hall, and a golden 180 with paper" width="100%">
 

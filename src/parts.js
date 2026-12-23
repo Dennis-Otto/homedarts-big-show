@@ -5,6 +5,7 @@
  *   its few pictures, so it is there at once, and it stays wherever a device is too slow for more.
  * - "full": the hall itself in 3D, with its sounds, which prepare() gets while the game is quiet.
  */
+import { able } from "./able.js";
 import { LIGHT } from "./light.js";
 import { TITLES } from "./titles.js";
 import { FLAT, flat } from "./flat.js";
@@ -16,14 +17,6 @@ import { sounds } from "./sounds.js";
 export { sounds };
 
 let hall = null;
-
-// Whether a graphics card draws here. Where the processor has to do it, a picture of the hall takes a second: the photograph is the
-// better show there, and nobody has to load the rest.
-function able() {
-  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return gl !== null;
-}
 
 export async function prepare(ui) {
   if (!able()) return;

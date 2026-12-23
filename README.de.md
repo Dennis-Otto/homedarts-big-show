@@ -38,7 +38,7 @@ X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Party
 
 <img src="pictures/de/phones.jpg" alt="Vier Spiele auf einem aufrecht gehaltenen Handy, oben das Board, unten die Leinwand" width="100%">
 
-**Wo 3D zu viel ist, bekommst du ein Foto der Halle,** mit derselben Leinwand, derselben Schrift und denselben Überraschungen, als Bilder. Es ist von der ersten Sekunde an da, während die Halle dahinter entsteht. Ein Gerät, das zu langsam ist, Daten spart oder weniger Bewegung will, bleibt dabei.
+**Wo 3D zu viel ist, bekommst du ein Foto der Halle,** mit derselben Leinwand, derselben Schrift und denselben Überraschungen, als Bilder. Es ist von der ersten Sekunde an da, während die Halle dahinter entsteht. Ein Gerät, das zu langsam ist, keine Grafikkarte hat, Daten spart oder weniger Bewegung will, bleibt dabei.
 
 <img src="pictures/de/light.jpg" alt="Die leichte Fassung: die Anzeigetafel bei Cricket vor einem Foto der Halle, und eine goldene 180 mit Papier" width="100%">
 

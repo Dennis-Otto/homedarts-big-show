@@ -242,6 +242,41 @@ test("a surprise that this skin has no toy for is left to the card", () => {
   assert.equal(light, undefined);
 });
 
+test("the hall is loaded only where a graphics card draws it", async () => {
+  const { prepare } = await import("../src/parts.js");
+  const asks = async (context) => {
+    const asked = [];
+    globalThis.document = {
+      createElement: () => ({ getContext: (kind, wish) => (wish.failIfMajorPerformanceCaveat ? context : assert.fail("the browser may say no")) }),
+    };
+    try {
+      await prepare({ ...ui, file: (name) => (asked.push(name), "data:text/javascript,export const open = () => {}") });
+    } finally {
+      delete globalThis.document;
+    }
+    return asked;
+  };
+  // What browsers answer: the name itself, or "WebKit WebGL" and the name in an extension.
+  const context = (renderer, unmasked) => ({
+    RENDERER: 1,
+    getParameter: (key) => (key === 1 ? renderer : unmasked),
+    getExtension: (name) => (name === "WEBGL_debug_renderer_info" ? (unmasked ? { UNMASKED_RENDERER_WEBGL: 2 } : null) : { loseContext() {} }),
+  });
+  for (const processor of [
+    null,
+    context("WebKit WebGL", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"),
+    context("WebKit WebGL", "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)"),
+    context("llvmpipe, or similar"),
+  ])
+    assert.deepEqual(await asks(processor), []);
+  for (const card of [
+    context("WebKit WebGL", "ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0)"),
+    context("Apple GPU"),
+    context("WebKit WebGL", null),
+  ])
+    assert.deepEqual(await asks(card), ["big-show-hall.js"]);
+});
+
 test("a slow device gives up sharpness in the room that the hall has now: that of the moment, or that of the scene", () => {
   const calls = [];
   const director = {

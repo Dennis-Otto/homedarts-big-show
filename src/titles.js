@@ -5,7 +5,9 @@
 export const TITLES = `
   .titles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "Big Show", "Arial Black", system-ui, sans-serif; font-weight: 900; color: #f5f7fc; text-transform: uppercase; line-height: 1; --u: min(1cqw, 1.7cqh); }
   .titles.tall { --u: min(1.9cqw, 1.2cqh); }
+  .titles.low { --u: min(1cqw, 2.5cqh); }
   .third { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); display: flex; align-items: stretch; filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * 1.4) #000a); max-width: 94%; }
+  .low > .third { bottom: calc(var(--u) * 1); }
   .third > * { clip-path: polygon(calc(var(--u) * 1.1) 0, 100% 0, calc(100% - var(--u) * 1.1) 100%, 0 100%); padding: calc(var(--u) * 1.15) calc(var(--u) * 2.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: calc(var(--u) * -0.7); }
   .third b { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c), #fff 34%)); color: #07080c; font-size: calc(var(--u) * 3.4); }
   .third i { font-style: normal; background: #090a11ee; font-size: calc(var(--u) * 2.3); display: grid; align-items: center; }
@@ -35,6 +37,8 @@ export class Titles {
 
   size(width, height) {
     this.root.classList.toggle("tall", width < height);
+    // The scene of a game is wide and low: there a plate needs more of its height to be read from three metres.
+    this.root.classList.toggle("low", width > height * 2);
   }
 
   show(kind, make) {
