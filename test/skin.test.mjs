@@ -225,6 +225,10 @@ test("on a second screen, which has no scene, the small things take the picture 
   assert.equal(ask("life_lost", { by: player, lives: 0 }).tell.text, player.name);
   assert.equal(ask("bull_off_won", {}).light.title, player.name);
   assert.equal(ask("personal_best", { record: "highest_checkout", value: 40, previous: 32 }).tell.text, "40");
+  // Nothing may lie over a scene that isn't there.
+  const bust = ask("bust", {});
+  assert.deepEqual([bust.over, bust.light.over], ["card", "card"]);
+  assert.equal(plan({ id: 9, type: "bust", visit: 1, dart: 3, player }, states.match, ui, themeOf()).over, "scene");
   assert.equal(ask("dart", { bed: "T20", points: 60 }), null);
   assert.equal(ask("target_done", { target: "D4", hits: 1 }), undefined);
 });

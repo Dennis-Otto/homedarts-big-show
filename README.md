@@ -81,7 +81,7 @@ skin_big-show:
 - **60 pictures a second** on a computer with a graphics card. A smaller device gives up sharpness and mirrors by itself, before it gives up the hall.
 - **Nothing large flashes** more than three times a second, and with less motion everything stands still.
 - **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
-- **A second screen** that shows only the big moments works as well.
+- **A second screen** that shows only the big moments works as well, in 3D from HomeDarts 2.14.1 on and in the light version before.
 - **Something is wrong?** [Tell me about it](https://github.com/Dennis-Otto/homedarts-big-show/issues). With **Look → Standard**, the scoreboard is as before.
 
 ## How it is made

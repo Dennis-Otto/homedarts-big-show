@@ -81,7 +81,7 @@ skin_big-show:
 - **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf Schärfe und Spiegelungen, bevor es auf die Halle verzichtet.
 - **Nichts Großes blitzt** öfter als dreimal pro Sekunde, und bei weniger Bewegung steht alles still.
 - **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.
-- **Ein zweiter Bildschirm,** der nur die großen Momente zeigt, geht auch.
+- **Ein zweiter Bildschirm,** der nur die großen Momente zeigt, geht auch, ab HomeDarts 2.14.1 in 3D und davor in der leichten Fassung.
 - **Etwas stimmt nicht?** [Sag mir Bescheid](https://github.com/Dennis-Otto/homedarts-big-show/issues). Mit **Look → Standard** ist die Anzeigetafel wie zuvor.
 
 ## Wie es gemacht ist

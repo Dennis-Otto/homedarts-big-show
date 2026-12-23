@@ -212,14 +212,17 @@ export function plan(event, state, ui, theme) {
         light: TOYS.includes(event.trick) ? { look: "toy", title, by: tell.by, color, picture: event.trick, golden, sound: "pop", ms: 2800 } : undefined,
       };
     }
-    case "bust":
+    case "bust": {
+      // A second screen has no scene that the word could lie over: before HomeDarts 2.14.1, it stayed black there.
+      const over = ui.alone ? "card" : "scene";
       return {
         full: "bust",
-        over: "scene",
+        over,
         ms: 2400,
         tell: { ...about, text: ui.t("bust_short") },
-        light: { look: "bust", title: ui.t("bust_short"), by: name, over: "scene", sound: "bust1", ms: 1900 },
+        light: { look: "bust", title: ui.t("bust_short"), by: name, over, sound: "bust1", ms: 1900 },
       };
+    }
     case "visit": {
       if (event.bust) return undefined;
       if (event.points === 180) {
