@@ -271,7 +271,7 @@ export class Panel {
           float h(float n) { return fract(sin(n) * 43758.5453); }
           void main() {
             vec2 p = v;
-            float row = floor(p.y * 24.), dead = step(h(row * 3.1 + floor(time * 18.)), off * .9), slip = (h(row + floor(time * 22.)) - .5) * .12 * off;
+            float row = floor(p.y * 24.), dead = step(h(row * 3.1 + floor(time * 18.)) + .001, off * .9), slip = (h(row + floor(time * 22.)) - .5) * .12 * off;
             p.x += slip;
             vec4 t = texture2D(map, p); vec3 c = t.rgb * t.a * mix(1.1, 1.9, smoothstep(.55, 1., max(t.r, max(t.g, t.b)) * t.a));
             c *= (1. - dead) * (1. - smoothstep(.75, 1., off));
