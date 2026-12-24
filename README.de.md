@@ -8,7 +8,9 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 
 **Der Film, eine Minute mit Ton:**
 
-<a href="https://github.com/user-attachments/assets/9042185c-24a4-4722-8e76-05fd3390e31d"><img src="pictures/de/film.webp" alt="Der Film von Big Show: Die Spieler laufen ein, eine goldene 180 zwischen Feuer und Papier, Überraschungen wie ein Toaster und ein Stier, ein Dart zum Match, und die Figuren des Abends verbeugen sich mit dem Sieger. Zum Abspielen mit Ton antippen" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/6413965d-d087-4bca-ac3b-a4057d30f75c"><img src="pictures/de/film.webp" alt="Der Film von Big Show: Die Spieler laufen ein, eine goldene 180 zwischen Feuer und Papier, Überraschungen wie ein Toaster und ein Stier, ein Dart zum Match, und die Figuren des Abends verbeugen sich mit dem Sieger. Zum Abspielen mit Ton antippen" width="100%"></a>
+
+**[Probier ihn in deinem Browser aus](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-big-show)**, bevor du etwas installierst.
 
 ## Ein Abend mit Big Show
 
@@ -55,7 +57,7 @@ Welche Momente sich zeigen, wie oft Überraschungen kommen und ob misslungene Da
 
 ## Installieren
 
-Du brauchst HomeDarts 2.14.0 oder neuer. Die Überraschungen kommen mit einem späteren Release davon, alles andere ist schon da. Mit 2.13.0 bekommst du die leichte Fassung jedes Spiels, ohne die großen Momente.
+Du brauchst HomeDarts 2.14.0 oder neuer, für die Überraschungen 2.15.0. Mit 2.13.0 bekommst du die leichte Fassung jedes Spiels, ohne die großen Momente.
 
 [![Öffne dein Home Assistant und zeige diesen Skin im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
 
