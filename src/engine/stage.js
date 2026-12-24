@@ -189,16 +189,12 @@ export class Stage {
     list.forEach((one, n) => (one.visible = seen[n]));
   }
 
-  // Less for a small graphics card: fewer people, no haze, a smaller shadow. The edges stay smooth.
-  simple() {
-    if (this.plain) return;
-    this.plain = true;
-    this.haze.mesh.visible = false;
-    this.crowd.fewer(1400);
-    this.key.shadow.mapSize.set(1024, 1024);
-    this.key.shadow.map?.dispose();
-    this.key.shadow.map = null;
-    this.film.set.streaks.value = 0;
+  // Less for a small graphics card, or all of it again: the smoothing of the edges, the haze and the mirror of the floor.
+  beauty({ edges = 4, haze = true, mirror = true } = {}) {
+    this.film.smooth(edges);
+    this.haze.mesh.visible = haze;
+    this.floor.uniforms.on.value = mirror ? 1 : 0;
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   draw(time) {
@@ -224,9 +220,9 @@ export class Stage {
     const [board, panel] = [this.board.group, this.panel.group];
     const seen = [board.visible, panel.visible];
     if (this.bare) board.visible = panel.visible = false;
-    renderer.shadowMap.autoUpdate = !this.bare;
-    if (this.quality > 1) floor.reflect(renderer, scene, camera, [this.crowd.mesh, this.haze.mesh]);
-    else floor.uniforms.on.value = 0;
+    // Only darts and moments throw shadows that move.
+    renderer.shadowMap.autoUpdate = !this.bare && !this.still;
+    floor.reflect(renderer, scene, camera, [this.crowd.mesh, this.haze.mesh]);
     film.draw(scene, camera);
     [board.visible, panel.visible] = seen;
   }
@@ -410,7 +406,7 @@ export class Number3D {
         this.group.add(slot.group);
         if (turn) {
           slot.at = -0.001;
-          slot.wait = (signs.length - 1 - n) * 0.07;
+          slot.wait = (signs.length - 1 - n) * 0.03;
           slot.before = from?.group ?? null;
           slot.group.visible = false;
         } else if (from) this.group.remove(from.group);
@@ -435,7 +431,7 @@ export class Number3D {
       if (slot.at === 0) continue;
       moving = true;
       slot.at = Math.min(0, slot.at) - delta;
-      const t = (-slot.at - slot.wait) / 0.42;
+      const t = (-slot.at - slot.wait) / 0.26;
       if (t < 0) continue;
       const out = Math.min(1, t / 0.45);
       const back = Math.min(1, Math.max(0, (t - 0.3) / 0.7));

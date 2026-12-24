@@ -133,7 +133,6 @@ const LEVELS = 6;
 export class Film {
   constructor(renderer, { samples = 4 } = {}) {
     this.renderer = renderer;
-    this.samples = samples;
     this.main = target(samples, { depthBuffer: true });
     this.main.depthTexture = new DepthTexture(4, 4, UnsignedIntType);
     this.down = Array.from({ length: LEVELS }, () => target());
@@ -179,6 +178,13 @@ export class Film {
 
   get set() {
     return this.look.uniforms;
+  }
+
+  // How many samples smooth an edge.
+  smooth(samples) {
+    if (samples === this.main.samples) return;
+    this.main.samples = samples;
+    this.main.dispose();
   }
 
   // The size in real pixels.

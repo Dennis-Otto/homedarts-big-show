@@ -124,12 +124,13 @@ export class Floor {
     clip.multiplyScalar(2 / clip.dot(q));
     [p[2], p[6], p[10], p[14]] = [clip.x, clip.y, clip.z + 1, clip.w];
     this.mesh.visible = false;
+    const seen = hidden.map((one) => one.visible);
     for (const one of hidden) one.visible = false;
     renderer.setRenderTarget(mirror);
     renderer.render(scene, see);
     renderer.setRenderTarget(null);
     this.mesh.visible = true;
-    for (const one of hidden) one.visible = true;
+    hidden.forEach((one, n) => (one.visible = seen[n]));
   }
 }
 
@@ -604,17 +605,6 @@ export class Crowd {
       }),
     );
     this.mesh.frustumCulled = false;
-  }
-
-  // So many of them, from every row, and still the far ones first.
-  fewer(count) {
-    const { geometry } = this.mesh;
-    const all = geometry.instanceCount;
-    if (count >= all) return;
-    for (const { array } of [geometry.attributes.place, geometry.attributes.kind])
-      for (let k = 0; k < count; k += 1) array.copyWithin(k * 4, Math.floor((k * all) / count) * 4, Math.floor((k * all) / count) * 4 + 4);
-    geometry.attributes.place.needsUpdate = geometry.attributes.kind.needsUpdate = true;
-    geometry.instanceCount = count;
   }
 }
 
