@@ -420,11 +420,12 @@ function killer(p, { x, y, w, h: all }, model) {
       if (k < lives) p.heart(hx, hy, r * 1.15, "#ff3b52");
       else p.heart(hx, hy, r * 1.05, "rgba(222,228,245,.25)", { line: Math.max(1.5, r * 0.16) });
     }
-    const [tag, tall] = [`D${side.number ?? "?"}`, s * 0.2];
-    const across = p.wide(tag, tall * 0.62) + tall * 0.75;
-    p.plate(right - across, b + high * 0.51 - s * 0.22, across, tall, side.up ? mix(side.color, "#ffffff", 0.75) : side.color, 0.2);
-    p.text(tag, right - across / 2, b + high * 0.51 - s * 0.12, tall * 0.62, { align: "center", color: DARK });
-    if (side.killer) crosshair(p, right - across / 2, b + high * 0.51 + s * 0.14, s * 0.085, "#ff3b52");
+    // Large enough to be read from the oche, as a killer aims at it.
+    const [tag, tall] = [`D${side.number ?? "?"}`, s * 0.27];
+    const across = p.wide(tag, tall * 0.7) + tall * 0.55;
+    p.plate(right - across, b + high * 0.51 - s * 0.225, across, tall, side.up ? mix(side.color, "#ffffff", 0.75) : side.color, 0.2);
+    p.text(tag, right - across / 2, b + high * 0.51 - s * 0.09, tall * 0.7, { align: "center", color: DARK });
+    if (side.killer) crosshair(p, right - across / 2, b + high * 0.51 + s * 0.17, s * 0.08, "#ff3b52");
     if (side.out)
       p.line(
         [
