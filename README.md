@@ -8,7 +8,7 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 
 **The film, one minute with sound:**
 
-<a href="https://github.com/user-attachments/assets/419c76a2-85e4-43f7-9206-a337c98e29df"><img src="pictures/en/film.webp" alt="The film of Big Show: the players walk on, a golden 180 between fire and paper, surprises such as a toaster and a bull, one dart for the match, and the figures of the evening that bow with the winner. Tap to play it with sound" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img src="pictures/en/film.webp" alt="The film of Big Show: the players walk on, a golden 180 between fire and paper, surprises such as a toaster and a bull, one dart for the match, and the figures of the evening that bow with the winner. Tap to play it with sound" width="100%"></a>
 
 **[Try it in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-big-show)**, before you install anything.
 
