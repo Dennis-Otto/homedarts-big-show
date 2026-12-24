@@ -5,6 +5,8 @@
 import { clear, LINE, mix, MUTED, WHITE } from "./pen.js";
 
 const DARK = "#07080c";
+// The colors of a note, by what it is about.
+const LOUD = { bust: "#ff4a4a", paused: "#ff4a4a", aim: WHITE };
 
 export function paint(p, w, h, model, { solid = false } = {}) {
   p.c.clearRect(0, 0, w, h);
@@ -19,8 +21,8 @@ export function paint(p, w, h, model, { solid = false } = {}) {
 }
 
 /*
- * The usual screen: who throws has most of it, with the score as large as it gets and beside it three places for the three
- * darts: what they brought, and the way that is left. The others stand below.
+ * The usual screen: who throws has most of it, with the score as large as it gets, three places for the three darts, and in
+ * letters of its own what to throw next. The others stand below.
  */
 function usual(p, { x, y, w, h }, model, solid) {
   const { sides, up, alone } = model;
@@ -88,12 +90,10 @@ function stats(p, x, y, w, h, list) {
   }
 }
 
-// A place for a dart: what it brought, what comes next, or what comes after that.
-function slot(p, x, y, w, h, { text, kind }, color) {
+// A place for a dart: what it brought, or an empty frame.
+function slot(p, x, y, w, h, text) {
   const s = h * 0.14;
-  const size = h * 0.54;
-  if (kind === "next") p.plate(x, y, w, h, color, 0.14);
-  else if (kind === "done") p.plate(x, y, w, h, "rgba(222,228,245,.15)", 0.14);
+  if (text) p.plate(x, y, w, h, "rgba(222,228,245,.15)", 0.14);
   else {
     const t = Math.max(1.5, h * 0.035);
     p.c.beginPath();
@@ -103,15 +103,40 @@ function slot(p, x, y, w, h, { text, kind }, color) {
     p.c.lineTo(x + t / 2, y + h - t / 2);
     p.c.closePath();
     p.c.lineWidth = t;
-    p.c.strokeStyle = text ? clear(color, 0.8) : LINE;
+    p.c.strokeStyle = LINE;
     p.c.stroke();
   }
-  p.text(text, x + w / 2, y + h / 2, size, {
-    align: "center",
-    color: kind === "next" ? DARK : kind === "done" ? WHITE : "rgba(245,247,252,.82)",
-    max: w * 0.8,
-    small: 0.45,
-  });
+  p.text(text, x + w / 2, y + h / 2, h * 0.54, { align: "center", max: w * 0.8, small: 0.45 });
+}
+
+// How large the bed is that is to be thrown next, in a place that is `w` wide and `h` high.
+const wayOf = (p, w, h, [bed], more) => Math.min(h * (more ? 0.47 : 0.8), w / (p.wide(bed, 1) + 0.86));
+
+/*
+ * What to throw next: no plate, as a dart that sticks has one, but the bed in the color of who throws behind an arrow, and
+ * below it the way after that, or what it leaves. While the board counts no darts, that stands here behind the sign for a pause.
+ */
+function way(p, x, y, w, h, { beds, leaves }, own, paused) {
+  const color = paused ? LOUD.paused : own;
+  const [bed, ...rest] = beds;
+  const more = [rest.join("  "), leaves].filter(Boolean).join("  ");
+  const size = wayOf(p, w, h, beds, more);
+  const small = Math.min(size * 0.62, h * 0.3);
+  const tall = size + (more ? small * 1.6 : 0);
+  const top = y + (h - tall) / 2;
+  const { c } = p;
+  if (paused) for (const bar of [0, 0.32]) p.fill(x + size * bar, top, size * 0.2, size, color);
+  else {
+    c.beginPath();
+    c.moveTo(x, top + size * 0.14);
+    c.lineTo(x + size * 0.56, top + size * 0.5);
+    c.lineTo(x, top + size * 0.86);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+  }
+  p.text(bed, x + size * 0.82, top + size / 2, size, { color: mix(color, "#ffffff", paused ? 0.1 : 0.35), max: w - size * 0.82, small: 0.4 });
+  p.text(more, x + size * 0.82, top + tall - small / 2, small, { color: "rgba(245,247,252,.85)", max: w - size * 0.82, narrow: 0.7, small: 0.5 });
 }
 
 function progress(p, x, y, w, h, { at, of }, color) {
@@ -143,33 +168,42 @@ function hero(p, { x, y, w, h }, model, { solid, slim }) {
       p.text(`${more || label} ${now}/${of}`, x, bottom + size * 0.85, size, { weight: 600, color: MUTED });
     } else bottom -= size * 0.35;
   }
-  if (model.note) {
+  if (model.note && !(model.paused && model.slots.length)) {
     const size = Math.min(top * 0.62, h * 0.12);
-    const loud = { bust: "#ff4a4a", won: color, aim: WHITE, info: MUTED }[noteKind] ?? MUTED;
+    const loud = LOUD[noteKind] ?? (noteKind === "won" ? color : MUTED);
     bottom -= size * 1.5;
     p.text(p.wide(model.note, size) > w * 1.25 ? model.short : model.note, x, bottom + size * 0.85, size, { color: loud, max: w, narrow: 0.7, small: 0.5 });
   }
   const middle = { y: y + top + h * 0.06, h: 0 };
   middle.h = bottom - middle.y - (model.steps || model.note ? 0 : h * 0.02);
-  const { slots, number: text } = model;
+  const { slots, number: text, advice } = model;
   const row = slim || w / middle.h < 1.35;
+  const gap = Math.min(w, h) * 0.022;
   let place = { x, y: middle.y, w, h: middle.h };
-  if (slots.length) {
-    const gap = Math.min(w, h) * 0.022;
-    if (row) {
-      // Side by side below the number.
-      const high = Math.min(middle.h * 0.3, w * 0.17);
-      const wide = (w - gap * (slots.length - 1)) / slots.length;
-      slots.forEach((one, n) => slot(p, x + n * (wide + gap), middle.y + middle.h - high, wide, high, one, color));
-      place = { ...place, h: middle.h - high - gap * 1.4 };
+  // Side by side, in a place that is `wide`.
+  const beside = (left, top, wide, high) => {
+    const one = (wide - gap * (slots.length - 1)) / slots.length;
+    slots.forEach((text, n) => slot(p, left + n * (one + gap), top, one, high, text));
+  };
+  if (slots.length && row) {
+    // Below the number, and what to throw next behind it.
+    const high = Math.min(middle.h * 0.3, w * 0.17);
+    beside(x, middle.y + middle.h - high, w, high);
+    place = { ...place, h: middle.h - high - gap * 1.4 };
+  } else if (slots.length) {
+    const least = text === null ? w * 0.5 : Math.min(w * 0.36, middle.h * 0.85);
+    const taken = text === null ? 0 : Math.min(w - least - gap * 2.4, middle.h * 0.98 * p.wide(text, 1));
+    const wide = Math.min(w - taken - gap * 2.4, middle.h * 1.45);
+    const left = x + w - wide;
+    if (advice) {
+      const high = Math.min(middle.h * 0.28, wide * 0.2);
+      beside(left, middle.y, wide, high);
+      way(p, left, middle.y + high + gap * 2, wide, middle.h - high - gap * 2, advice, color, model.paused);
     } else {
-      const least = text === null ? w * 0.5 : Math.min(w * 0.36, middle.h * 0.85);
-      const taken = text === null ? 0 : Math.min(w - least - gap * 2.4, middle.h * 0.98 * p.wide(text, 1));
-      const wide = Math.min(w - taken - gap * 2.4, middle.h * 1.45);
       const high = (middle.h - gap * (slots.length - 1)) / slots.length;
-      slots.forEach((one, n) => slot(p, x + w - wide, middle.y + n * (high + gap), wide, high, one, color));
-      place = { ...place, w: w - wide - gap * 2.4 };
+      slots.forEach((one, n) => slot(p, left, middle.y + n * (high + gap), wide, high, one));
     }
+    place = { ...place, w: w - wide - gap * 2.4 };
   }
   if (text === null) return null;
   let head = 0;
@@ -178,8 +212,23 @@ function hero(p, { x, y, w, h }, model, { solid, slim }) {
     p.text(model.label, x, place.y + head * 0.5, head, { weight: 600, color: MUTED, max: place.w });
     head *= 1.5;
   }
-  const size = Math.min((place.h - head) * 0.94, place.w / Math.max(1, p.wide(text, 1)));
-  const made = { x: x + size * 0.01, y: place.y + head + (place.h - head) / 2, size, text, color };
+  let size = Math.min((place.h - head) * 0.94, place.w / Math.max(1, p.wide(text, 1)));
+  let middleOf = place.y + head + (place.h - head) / 2;
+  if (advice && row) {
+    // Behind the number, or below it where that takes the whole width.
+    const left = x + p.wide(text, size) + gap * 3;
+    const all = place.h - head;
+    const high = Math.max((all - size) * 0.8, all * 0.22);
+    const more = advice.beds.length > 1 || advice.leaves;
+    if (wayOf(p, x + w - left, all, advice.beds, more) > wayOf(p, w, high, advice.beds, more) * 0.7)
+      way(p, left, place.y + head, x + w - left, all, advice, color, model.paused);
+    else {
+      size = Math.min(size, all - high);
+      middleOf = place.y + head + (all - high) / 2;
+      way(p, x, place.y + place.h - high, w, high, advice, color, model.paused);
+    }
+  }
+  const made = { x: x + size * 0.01, y: middleOf, size, text, color };
   if (!solid) number(p, made);
   return made;
 }
@@ -315,8 +364,34 @@ function cricket(p, { x, y, w, h }, model) {
 }
 
 /* Killer ------------------------------------------------------------------------------------------------------- */
-function killer(p, { x, y, w, h }, model) {
+// The sign of who may take lives.
+function crosshair(p, x, y, r, color) {
+  p.ring(x, y, r, r * 0.17, color);
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ])
+    p.line(
+      [
+        [x + dx * r * 0.55, y + dy * r * 0.55],
+        [x + dx * r * 1.4, y + dy * r * 1.4],
+      ],
+      r * 0.17,
+      color,
+    );
+  p.disc(x, y, r * 0.16, color);
+}
+
+/*
+ * The large number is what counts, as in every other game: the lives. The double that the others aim at is a tag beside it, and
+ * one line below all of them says what to do.
+ */
+function killer(p, { x, y, w, h: all }, model) {
   const { sides } = model;
+  const line = Math.min(all * 0.115, w * 0.075);
+  const h = all - line * 1.25;
   // As many columns as make the largest cards.
   let best = { size: 0, columns: 1 };
   for (let columns = 1; columns <= sides.length; columns += 1) {
@@ -335,35 +410,21 @@ function killer(p, { x, y, w, h }, model) {
     p.fill(a, b, wide, high, side.up ? p.down(a, b, high, clear(side.color, 0.62), clear(side.color, 0.2)) : "rgba(222,228,245,.06)");
     p.fill(a, b, wide, Math.max(3, high * 0.035), side.color);
     const s = Math.min(high, wide / 1.15);
-    p.text(side.name, a + wide * 0.07, b + high * 0.17, s * 0.13, { max: wide * (side.killer ? 0.62 : 0.86), color: WHITE });
-    const text = side.number ?? "?";
-    p.text(text, a + wide * 0.07, b + high * 0.52, s * 0.42, { color: side.number ? (side.killer || side.up ? "#ffffff" : side.color) : MUTED });
+    const [left, right] = [a + wide * 0.07, a + wide * 0.93];
+    p.text(side.name, left, b + high * 0.17, s * 0.145, { max: wide * 0.86, color: WHITE });
+    const lives = side.lives ?? 0;
+    p.text(lives, left, b + high * 0.505, s * 0.45, { color: side.killer || side.up ? "#ffffff" : mix(side.color, "#ffffff", 0.35) });
     const r = Math.min(s * 0.085, wide * 0.07);
-    const lives = Math.max(3, side.lives ?? 0);
-    for (let k = 0; k < lives; k += 1) {
-      const [hx, hy] = [a + wide * 0.07 + r * 1.2 + k * r * 2.9, b + high * 0.86];
-      if (k < side.lives) p.heart(hx, hy, r * 1.15, "#ff3b52");
+    for (let k = 0; k < Math.max(3, lives); k += 1) {
+      const [hx, hy] = [left + r * 1.2 + k * r * 2.9, b + high * 0.86];
+      if (k < lives) p.heart(hx, hy, r * 1.15, "#ff3b52");
       else p.heart(hx, hy, r * 1.05, "rgba(222,228,245,.25)", { line: Math.max(1.5, r * 0.16) });
     }
-    if (side.killer) {
-      const [kx, ky, kr] = [a + wide - s * 0.2, b + high * 0.47, s * 0.15];
-      p.ring(kx, ky, kr, kr * 0.17, "#ff3b52");
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ])
-        p.line(
-          [
-            [kx + dx * kr * 0.55, ky + dy * kr * 0.55],
-            [kx + dx * kr * 1.4, ky + dy * kr * 1.4],
-          ],
-          kr * 0.17,
-          "#ff3b52",
-        );
-      p.disc(kx, ky, kr * 0.16, "#ff3b52");
-    }
+    const [tag, tall] = [`D${side.number ?? "?"}`, s * 0.2];
+    const across = p.wide(tag, tall * 0.62) + tall * 0.75;
+    p.plate(right - across, b + high * 0.51 - s * 0.22, across, tall, side.up ? mix(side.color, "#ffffff", 0.75) : side.color, 0.2);
+    p.text(tag, right - across / 2, b + high * 0.51 - s * 0.12, tall * 0.62, { align: "center", color: DARK });
+    if (side.killer) crosshair(p, right - across / 2, b + high * 0.51 + s * 0.14, s * 0.085, "#ff3b52");
     if (side.out)
       p.line(
         [
@@ -375,6 +436,18 @@ function killer(p, { x, y, w, h }, model) {
       );
     if (side.up || side.won) p.round(a + 1.5, b + 1.5, wide - 3, high - 3, 0, side.up ? WHITE : side.color, { line: Math.max(2, s * 0.018) });
     c.restore();
+  });
+  // The sign before the words says what the same sign on a card means.
+  const hunts = model.up.killer && model.noteKind === "aim";
+  const size = line * 0.62;
+  const from = x + (hunts ? size * 1.9 : 0);
+  if (hunts) crosshair(p, x + size * 0.75, y + all - line / 2, size * 0.52, "#ff3b52");
+  const long = p.wide(model.note, size) > (x + w - from) * 1.5;
+  p.text(long ? model.short : model.note, from, y + all - line / 2, size, {
+    color: LOUD[model.noteKind] ?? MUTED,
+    max: x + w - from,
+    narrow: 0.75,
+    small: 0.7,
   });
   return null;
 }
@@ -463,7 +536,7 @@ function bullOff(p, { x, y, w, h }, model) {
           align: "right",
           color: one.color,
         });
-    } else if (one.up) p.text("▶ BULL", x + w - high * 0.24, middle, size, { align: "right", color: one.color });
+    } else if (one.up) p.text(model.paused ? model.note : "▶ BULL", x + w - high * 0.24, middle, size, { align: "right", color: one.color, max: w * 0.45 });
   });
   return null;
 }

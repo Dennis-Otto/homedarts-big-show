@@ -236,7 +236,7 @@ export class Light {
     }
     Object.assign(c, { lineWidth: unit * 0.02, strokeStyle: clear(color, tense ? 0.25 : 0.95), lineCap: "butt" });
     c.stroke();
-    for (const bed of this.beds) this.bed(c, unit, bed, color, tense);
+    for (const bed of this.beds) this.bed(c, unit, bed, this.model.owners?.[bed] ?? color, tense);
     this.darts.forEach((dart, n) => this.dart(c, unit, dart, n, color));
     c.restore();
   }

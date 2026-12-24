@@ -88,15 +88,20 @@ test("the words of the show are there in five languages", () => {
 // A pen that remembers what it wrote, and refuses what is no number.
 function context() {
   const said = [];
+  const sizes = [];
   const check = (...values) => values.forEach((value) => assert.ok(typeof value !== "number" || Number.isFinite(value), "a place that is no number"));
   const pen = new Proxy(
     {
       said,
+      sizes, // of each text that it wrote
       measureText: (text) => ({ width: [...text].length * 62 }),
       createLinearGradient: () => ({ addColorStop() {} }),
-      fillText: (text, ...at) => (check(...at), said.push(text)),
+      fillText: (text, ...at) => (check(...at), said.push(text), sizes.push(parseFloat(pen.now))),
     },
-    { get: (all, key) => (key in all ? all[key] : (...values) => check(...values)), set: (all, key, value) => (check(value), true) },
+    {
+      get: (all, key) => (key in all ? all[key] : (...values) => check(...values)),
+      set: (all, key, value) => (check(value), key === "font" && (all.now = value.replace(/^\d+ /, "")), true),
+    },
   );
   return pen;
 }
@@ -128,6 +133,85 @@ test("the screen says who throws and how it stands, in every game and every room
       }
     }
   }
+});
+
+// What the screen writes for a state, in a room.
+function screen(state, [width, height] = [1850, 730]) {
+  const model = modelOf(state, ui, themeOf());
+  const { panel, high } = placesOf(width, height, model.sides.length);
+  const pen = context();
+  const unit = height / high;
+  paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense: model.stakes?.decides ?? null });
+  return { model, said: pen.said, sizes: pen.sizes };
+}
+
+test("the places for the darts have only darts, and what to throw next stands for itself", () => {
+  for (const [name, state] of Object.entries(states)) {
+    const { slots } = modelOf(state, ui, themeOf());
+    const thrown = state.darts.map(({ bed }) => bed);
+    for (const [n, text] of slots.entries()) assert.equal(text, thrown[n] ?? "", `${name}, place ${n}`);
+  }
+  // Two darts are thrown, and the third one can only prepare the finish.
+  for (const room of ROOMS.slice(0, 8)) {
+    const { model, said } = screen(states.catch_40, room);
+    assert.deepEqual(model.advice, { beds: ["S1"], leaves: "Rest 8" });
+    for (const text of ["S12", "S1", "REST 8"]) assert.ok(said.includes(text), `${text} in ${room}: ${said}`);
+  }
+  const route = structuredClone(states.x01_4);
+  Object.assign(route.game, { route: ["T20", "T11", "D14"], leaves: 0, note: "T20 T11 D14", noteKind: "aim" });
+  assert.deepEqual(modelOf({ ...route, darts: [] }, ui, themeOf()).advice, { beds: ["T20", "T11", "D14"], leaves: "" });
+  // After the third dart, the next one is somebody else's.
+  assert.equal(modelOf({ ...route, visit: { ...route.visit, done: true } }, ui, themeOf()).advice, null);
+});
+
+test("in Killer, the lives are the large number, the double is a tag, and one line says what to do", () => {
+  for (const [name, task] of [
+    ["killer_8", ["TRIFF DEIN D16, DANN BIST DU KILLER", "TRIFF DEIN D16"]],
+    ["killer_3", ["KILLER – TRIFF FREMDE DOUBLES", "TRIFF FREMDE DOUBLES"]],
+  ]) {
+    const { sides } = states[name].game;
+    for (const room of ROOMS) {
+      const { said, sizes } = screen(states[name], room);
+      const large = Math.max(...sizes);
+      assert.deepEqual(
+        said.filter((_, n) => sizes[n] > large * 0.99),
+        sides.map((side) => String(side.lives)),
+        `${name} in ${room}`,
+      );
+      for (const side of sides) assert.ok(said.includes(`D${side.number}`), `D${side.number} in ${room}`);
+      assert.ok(
+        task.some((text) => said.includes(text)),
+        `${name} in ${room}: ${said}`,
+      );
+    }
+    // On the board, each double shines in the color of its owner.
+    const { owners } = modelOf(states[name], ui, themeOf());
+    for (const side of sides) assert.equal(owners[`D${side.number}`], side.out ? undefined : themeOf().seats[side.players[0].seat - 1]);
+  }
+});
+
+test("while the board counts no darts, the hall asks for none and holds no breath", () => {
+  for (const [name, state] of Object.entries(states)) {
+    for (const status of ["stopped", "problem", "offline", "calibrating"]) {
+      const { model, said } = screen({ ...state, board: { ...state.board, status } });
+      const over = state.match?.result || state.game.over;
+      assert.equal(model.stakes, null, name);
+      assert.deepEqual([model.note, model.advice], over ? [state.game.note, null] : ["Board pausiert", { beds: ["Board"], leaves: "pausiert" }], name);
+      assert.ok(!said.includes("▶ BULL"), name);
+    }
+  }
+  const { match } = states;
+  assert.ok(stakesOf(match));
+  const { said } = screen({ ...states.x01, board: { status: "stopped" } });
+  assert.ok(said.includes("BOARD") && said.includes("PAUSIERT"), `${said}`);
+  assert.ok(screen({ ...states.killer_8, board: { status: "stopped" } }).said.includes("BOARD PAUSIERT"));
+  // Whoever enters the darts by hand goes on, and so does everybody with a status that is new.
+  for (const more of [
+    { board: { status: "of_next_year" } },
+    { board: { status: "stopped", byHand: true } },
+    { board: { status: "stopped" }, room: { keypad: "keys" } },
+  ])
+    assert.ok(stakesOf({ ...match, ...more }), JSON.stringify(more));
 });
 
 test("a game that nobody knows yet is drawn by its sides, their score and the note", () => {

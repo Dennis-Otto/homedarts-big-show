@@ -32,9 +32,9 @@ Some of them grow: the first breakfast is toast, the third one a buffet.
 
 ## Every game
 
-<img src="pictures/en/games.jpg" alt="Four games on the screen of the hall: Cricket with its marks, Killer for eight with numbers, hearts and crosshairs, Golf with the card of eight players, and Bob's 27 with its target" width="100%">
+<img src="pictures/en/games.jpg" alt="Four games on the screen of the hall: Cricket with its marks, Killer for eight with the lives in large, the double of each player as a tag and crosshairs, Golf with the card of four players, and Bob's 27 with its target" width="100%">
 
-X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch.
+X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
 
 ## On a phone, and on an old tablet
 
@@ -81,7 +81,7 @@ skin_big-show:
 - **The game never waits.** The next dart, a tap or an undo ends every moment.
 - **4 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, and your browser keeps them. Nothing comes from the internet.
 - **60 pictures a second** on a computer with a graphics card. A smaller device gives up people at the back, the mirror of the floor and every second picture by itself. The board and the scores are always as sharp as your screen.
-- **Nothing large flashes** more than three times a second, and with less motion everything stands still.
+- **No light flashes** more than three times a second. In a big moment the camera flies and large letters pass close by, so for about a second a part of the picture can change more often than that. If that isn't good for you, ask your device for less motion: then everything stands still.
 - **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
 - **A second screen** that shows only the big moments works as well, in 3D from HomeDarts 2.14.1 on and in the light version before.
 - **Something is wrong?** [Tell me about it](https://github.com/Dennis-Otto/homedarts-big-show/issues). With **Look → Standard**, the scoreboard is as before.

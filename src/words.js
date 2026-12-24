@@ -43,6 +43,10 @@ const WORDS = {
     max: "One hundred and eighty",
     second: "again",
     third: "unstoppable",
+    leaves: "leaves",
+    paused: "Board paused",
+    become: "Hit your {bed} to be a killer",
+    own: "Hit your {bed}",
   },
   de: {
     round: "Runde",
@@ -87,6 +91,10 @@ const WORDS = {
     max: "Hundertachtzig",
     second: "schon wieder",
     third: "nicht zu stoppen",
+    leaves: "Rest",
+    paused: "Board pausiert",
+    become: "Triff dein {bed}, dann bist du Killer",
+    own: "Triff dein {bed}",
   },
   es: {
     round: "Ronda",
@@ -131,6 +139,10 @@ const WORDS = {
     max: "Ciento ochenta",
     second: "otra vez",
     third: "imparable",
+    leaves: "deja",
+    paused: "Diana en pausa",
+    become: "Acierta tu {bed} y serás killer",
+    own: "Acierta tu {bed}",
   },
   fr: {
     round: "Tour",
@@ -175,6 +187,10 @@ const WORDS = {
     max: "Cent quatre-vingts",
     second: "encore",
     third: "inarrêtable",
+    leaves: "laisse",
+    paused: "Cible en pause",
+    become: "Touchez votre {bed} pour devenir killer",
+    own: "Touchez votre {bed}",
   },
   nl: {
     round: "Ronde",
@@ -219,6 +235,10 @@ const WORDS = {
     max: "Honderdtachtig",
     second: "alweer",
     third: "niet te stoppen",
+    leaves: "rest",
+    paused: "Bord pauzeert",
+    become: "Raak je {bed} en je bent killer",
+    own: "Raak je {bed}",
   },
 };
 export const words = (language) => ({ ...WORDS.en, ...WORDS[String(language).slice(0, 2)] });

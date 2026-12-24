@@ -77,8 +77,13 @@ export function beside(beds, x, y) {
   return list.length ? Math.min(...list) * 170 : null;
 }
 
+// The board counts no darts now, and nobody enters them by hand: then nothing here may ask for a dart.
+export const pausedOf = ({ board, room }) => ["stopped", "problem", "offline", "calibrating"].includes(board?.status) && !board.byHand && !room?.keypad;
+
 // What the next dart can win, and with which beds. A HomeDarts that doesn't name the beds leaves those of the game.
-export function stakesOf({ game, match }) {
+export function stakesOf(state) {
+  const { game, match } = state;
+  if (pausedOf(state)) return null;
   const decides = match?.stakes?.decides ?? match?.stakes ?? null;
   if (!decides) return null;
   const beds = (match.stakesBeds ?? match.stakes.beds ?? []).filter((bed) => bed !== "MISS");
@@ -86,4 +91,4 @@ export function stakesOf({ game, match }) {
 }
 
 // The beds that count now: those that win, or those that the game asks for.
-export const bedsOf = (state) => stakesOf(state)?.beds ?? state.game.aim ?? [];
+export const bedsOf = (state) => (pausedOf(state) ? [] : (stakesOf(state)?.beds ?? state.game.aim ?? []));
