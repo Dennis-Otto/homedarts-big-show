@@ -46,85 +46,161 @@ class Hall {
 }
 
 /*
- * Watches how long the pictures take, and gives up what nobody misses first: people at the back and the haze, then the mirror of the
- * floor, then every second picture. Only then the hall itself loses pixels, never more than three of ten in each direction, and what
- * one reads lies over it from then on, as sharp as the screen: the board and the scores, by the painter of the light version. Whoever
- * can't do that either gets the light version.
+ * What the hall gives up on a device that is too slow, one after the other: by what it takes of the graphics card, measured, against
+ * what one sees of it from three metres. The finest edges take 6 of 100 and nobody misses them; then the haze takes 5, and the mirror
+ * of the floor 6, and a quarter of the script. Then every second picture stays away. After that, what one reads lies over the hall as
+ * a picture of its own, as sharp as the screen, and only then the hall behind it loses the smoothing of its edges, which leaves half,
+ * and at last its pixels, which leaves a third. The people take nothing that one could measure, so they stay. Whoever can't do that
+ * either gets the light version.
  */
-const STEPS = [{}, { few: true }, { few: true, dull: true }, { few: true, dull: true, half: true }];
-STEPS.push({ ...STEPS[3], flat: true, sharp: 0.85 }, { ...STEPS[3], flat: true, sharp: 0.7 });
-// Where it ended is where the next page begins, one step above it: so a device doesn't stumble each time, and may get better.
-const KEPT = "homedarts-big-show pace";
+const STEPS = [{}, { edges: 2 }];
+STEPS.push({ ...STEPS[1], haze: false });
+STEPS.push({ ...STEPS[2], mirror: false });
+STEPS.push({ ...STEPS[3], half: true });
+STEPS.push({ ...STEPS[4], flat: true, edges: 0 });
+STEPS.push({ ...STEPS[5], sharp: 0.7 });
+const [FLAT, LAST] = [5, 6];
+// Where it ended is where the next page begins.
+const KEPT = "homedarts-big-show quality";
 const kept = {
-  get step() {
+  get() {
     try {
-      return Math.max(0, Math.min(STEPS.length, Number(localStorage.getItem(KEPT)) || 0) - 1);
+      const said = localStorage.getItem(KEPT) ?? "";
+      return { step: Math.max(0, Math.min(LAST, Number.parseInt(said) || 0)), thrift: said.endsWith("+") };
     } catch {
-      return 0;
+      return { step: 0, thrift: false };
     }
   },
-  set step(step) {
+  set({ step, thrift }) {
     try {
-      localStorage.setItem(KEPT, String(step));
+      localStorage.setItem(KEPT, `${step}${thrift ? "+" : ""}`);
     } catch {
       // A browser that keeps nothing begins anew.
     }
   },
 };
+// All in milliseconds. A script that needs longer than this for a picture isn't helped by a cheaper one, only by fewer.
+const LONG = 9;
+// So long everything has to go well, while somebody plays, until the hall tries to be richer again. Each try in vain doubles it.
+const PATIENCE = 300_000;
+const LONGEST = 16 * PATIENCE;
+// So many pictures don't count while something new is made: a moment, or the hall in another size.
+const JOLT = 60;
 
 export class Pace {
   constructor(hall) {
     this.hall = hall;
-    this.list = [];
+    this.beat = 16.7; // how long a picture of this screen stays when nobody draws
+    this.list = []; // how long the last pictures took, and those while nothing happened
+    this.still = [];
+    this.work = 0; // what the script took for the ones of the list
     this.step = 0;
-    this.calm = 0;
+    this.thrift = false; // every second picture, as the script is what takes long
+    this.slow = 0; // lists in a row that were too slow
+    this.calm = JOLT;
     this.waits = 0;
+    this.rests = false;
+    this.next = false;
+    this.fine = 0;
+    this.patience = PATIENCE;
+    this.tried = false;
   }
 
-  // How long it is since the last picture, or 0 where the next one is to be left out.
-  due(delta) {
+  // How long it is since the last picture, or 0 where the next one is to be left out. While nothing happens but that the camera
+  // breathes, every second one is enough, which saves nearly half of the power.
+  due(delta, rests = false) {
     this.waits += delta;
-    if (this.half && this.waits < 28) return 0;
+    this.rests = rests;
+    if ((this.half || rests) && !this.next && this.waits < 28) return 0;
     const { waits } = this;
     this.waits = 0;
+    this.next = false;
     return waits;
   }
 
-  frame(delta) {
+  // Something new is there, such as a score: the next picture has it, whoever's turn it is.
+  hurry() {
+    this.next = true;
+  }
+
+  // Something large is being made: that says nothing about the device.
+  jolt() {
+    this.calm = JOLT;
+    this.list = [];
+    this.work = 0;
+  }
+
+  // `delta` is how long the picture took, and `work` how long the script of it. Returns whether the hall goes on.
+  frame(delta, work = 0) {
     if (delta <= 0) return true;
     if (this.calm > 0) {
       this.calm -= 1;
       return true;
     }
-    this.list.push(delta);
-    if (this.list.length < (delta > 70 ? 20 : 45)) return true;
-    const middle = [...this.list].sort((one, two) => one - two)[this.list.length >> 1];
-    this.list = [];
-    if (middle < (this.half ? 42 : 21)) return true;
-    return this.less(middle);
+    const { rests } = this;
+    const list = rests ? this.still : this.list;
+    list.push(delta);
+    if (!rests) {
+      this.work += work;
+      this.fine += delta;
+    }
+    if (list.length < (delta > 45 ? 20 : 45)) return true;
+    const middle = [...list].sort((one, two) => one - two)[list.length >> 1];
+    const script = this.work / this.list.length;
+    list.length = 0;
+    if (!rests) this.work = 0;
+    // A television with 30 pictures a second isn't slow.
+    if (middle < Math.max(this.half || rests ? 42 : 21, this.beat * 1.26)) {
+      this.slow = 0;
+      return rests ? this.more() : true;
+    }
+    this.fine = 0;
+    this.slow += 1;
+    // One bad second is no slow device, but two in a row are.
+    if (this.slow < 2) return true;
+    this.slow = 0;
+    return this.less(middle, script);
   }
 
-  less(took) {
-    // The last step is tried by everybody before the hall closes.
-    const last = STEPS.length - 1;
-    this.step = this.step < last ? Math.min(last, this.step + (took > 70 ? 3 : took > 45 ? 2 : 1)) : last + 1;
-    this.calm = 20;
-    kept.step = this.step;
-    if (this.step >= STEPS.length) {
+  less(took, script = 0) {
+    // What came back a while ago was too much: the next try is later.
+    this.patience = this.tried ? Math.min(LONGEST, this.patience * 2) : PATIENCE;
+    this.tried = false;
+    if (script > LONG && !this.half) this.thrift = true;
+    // A device that is much too slow gets there at once. The last step is tried by everybody before the hall closes.
+    else if (this.step < LAST) this.step = Math.min(LAST, Math.max(this.step + 1, took > 62 ? LAST : took > 45 ? FLAT : 0));
+    else {
       state.slow = true;
+      setTimeout(() => (state.slow = false), LONGEST);
       return false;
     }
     this.apply();
     return true;
   }
 
-  apply(step = this.step) {
-    this.step = step;
-    const { few, dull, half = false, flat = false, sharp = 1 } = STEPS[step];
+  // A scoreboard is on for weeks, and what one bad evening took away comes back: one thing at a time, while nobody throws.
+  more() {
+    if ((!this.step && !this.thrift) || this.fine < this.patience) return true;
+    this.fine = 0;
+    this.tried = true;
+    if (this.thrift) this.thrift = false;
+    else this.step -= 1;
+    this.apply();
+    return true;
+  }
+
+  begin() {
+    Object.assign(this, kept.get());
+    this.apply();
+  }
+
+  apply() {
+    kept.set(this);
+    this.jolt();
+    const { half = false, flat = false, sharp = 1, ...beauty } = STEPS[this.step];
     const { stage, director } = this.hall;
-    if (few) stage.simple();
-    if (dull) stage.quality = 1;
-    this.half = half;
+    stage.beauty(beauty);
+    this.half = half || this.thrift;
     director.flat = flat;
     state.sharp = sharp;
     // A moment has a room of its own, larger than the one of the scene.
@@ -136,6 +212,22 @@ export class Pace {
     else director.room(width, height, ratio);
   }
 }
+
+// How long this screen shows a picture, while nothing is drawn: the quickest of some, as the page may be busy.
+export const beatOf = () =>
+  new Promise((soon) => {
+    const list = [];
+    let before = null;
+    const look = (time) => {
+      if (before !== null) list.push(time - before);
+      before = time;
+      if (list.length < 12) requestAnimationFrame(look);
+      else soon(list.sort((one, two) => one - two)[3]);
+    };
+    requestAnimationFrame(look);
+    // Nobody sees the page.
+    setTimeout(soon, 2000, 16.7);
+  });
 
 // What a hall was opened with, to open it again after its context was lost.
 let opened = null;
@@ -161,7 +253,8 @@ export async function open(ui, theme, breathe) {
   const { stage, director } = hall;
   await stage.warm(breathe);
   await director.warm(breathe);
-  hall.pace.apply(kept.step);
+  hall.pace.beat = await beatOf();
+  hall.pace.begin();
   hall.ready = !hall.lost;
 }
 
@@ -214,13 +307,14 @@ export const scene = (about) => ({
     };
     const frame = (time, delta) => {
       if (hall.lent) return true;
-      const since = hall.pace.due(delta);
+      const since = hall.pace.due(delta, director.resting);
       if (delta > 0 && since === 0) return true;
+      const began = performance.now();
       glaze(hall, home, since);
       director.move(seconds(since));
       director.draw();
       if (ui.motion === "reduced") return false;
-      if (!hall.lost && hall.pace.frame(since)) return true;
+      if (!hall.lost && hall.pace.frame(since, performance.now() - began)) return true;
       // Too slow for 3D, or the context is gone: the light version takes over in the same picture.
       leave(hall, home);
       titles.off();
@@ -242,6 +336,7 @@ export const scene = (about) => ({
           ui.frame(frame);
           return;
         }
+        hall.pace.hurry();
         director.show(now, change, ui2);
         if (change.animate) for (const event of change.events) react(director, event, now, change, ui2);
         if ((change.cause === "first" || change.before?.game.id !== now.game.id) && ui2.motion !== "reduced" && !now.room.preview) director.walkon(now);
@@ -274,6 +369,7 @@ function sizeOf({ root, ui }, { width, height }) {
 
 // What one reads, in every pixel of the screen, over a hall that has fewer: the board, the darts and the scores.
 function glaze({ director }, home, since) {
+  if (!director.flat && home.glass) home.glass.root.style.visibility = "hidden";
   if (!director.flat || !home.last) return;
   if (!home.glass) {
     home.glass = new Light(home.root, home.ui, home.theme, { glass: true });
@@ -365,19 +461,22 @@ export function show(name, theme, tell, { over = "screen", ms }, flat) {
         if (gone) return false;
         const since = hall.pace.due(delta);
         if (delta > 0 && since === 0) return true;
+        const began = performance.now();
         director.move(seconds(since));
         director.draw();
-        hall.pace.frame(since);
+        hall.pace.frame(since, performance.now() - began);
         if (moment.time < moment.long && !hall.lost) return true;
         end();
         return false;
       };
+      hall.pace.jolt();
       frame(0, 0);
       ui.frame(frame);
       const release = (hall.release = () => {
         if (gone) return;
         gone = true;
         director.close();
+        hall.pace.jolt();
         hall.lent = false;
         enter(hall);
       });

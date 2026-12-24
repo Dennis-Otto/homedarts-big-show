@@ -5,14 +5,16 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { Pace, state as hallState } from "../src/hall.js";
+import { beatOf, Pace, state as hallState } from "../src/hall.js";
 import { heatOf } from "../src/heat.js";
 import { shadow } from "../src/light.js";
+import { Color } from "three";
+import { Director } from "../src/engine/director.js";
 import { Letters } from "../src/engine/letters.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
-import { beside, placesOf, stakesOf } from "../src/places.js";
+import { bedsOf, beside, placesOf, stakesOf } from "../src/places.js";
 import { plan } from "../src/plan.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
@@ -366,45 +368,226 @@ test("the hall is loaded only where a graphics card draws it", async () => {
     assert.deepEqual(await asks(card), ["big-show-hall.js"]);
 });
 
-test("a slow device gives up what nobody misses first, and never the sharpness of what one reads", () => {
+// A hall that only counts what it was asked for.
+function counted({ width = 800, height = 300, moment = null } = {}) {
   const calls = [];
   const director = {
-    width: 800,
-    height: 300,
+    width,
+    height,
+    moment,
     now: { width: 1280, height: 720 },
-    moment: {},
     resize: (room) => calls.push(["moment", room.width, room.height, room.ratio]),
     room: (...room) => calls.push(["scene", ...room]),
   };
-  const stage = { quality: 3, few: false, simple: () => (stage.few = true) };
+  const stage = { beauty: (wanted) => (stage.wanted = wanted) };
   const pace = new Pace({ director, stage, ratio: () => hallState.sharp });
-  const run = (delta, pictures) => Array.from({ length: pictures }, () => pace.frame(delta)).every(Boolean);
+  // The first pictures don't count; `seconds` of play, or at rest.
+  const run = (delta, pictures, { work = 0, rests = false } = {}) => {
+    pace.rests = rests;
+    return Array.from({ length: pictures }, () => pace.frame(delta, work)).every(Boolean);
+  };
+  run(16.7, 60);
+  return { calls, director, stage, pace, run };
+}
+
+test("a slow device gives up what nobody misses first, and never the sharpness of what one reads", () => {
+  const { calls, director, stage, pace, run } = counted({ moment: {} });
   assert.ok(run(16.7, 90) && !calls.length, "60 pictures a second are fine");
-  assert.ok(run(30, 45) && stage.few && stage.quality === 3);
+  // Two seconds that are too slow take one thing, and the pictures right after it don't count.
+  const slower = (delta) => run(delta, 90) && run(delta, 60);
+  assert.ok(slower(30));
+  assert.deepEqual(stage.wanted, { edges: 2 });
   assert.deepEqual(calls.at(-1), ["moment", 1280, 720, 1], "a moment has a room of its own");
   director.moment = null;
-  assert.ok(run(30, 65) && stage.quality === 1 && !pace.half);
-  assert.ok(run(30, 65) && pace.half && !director.flat);
+  assert.ok(slower(30) && stage.wanted.haze === false && !("mirror" in stage.wanted));
+  assert.ok(slower(30) && stage.wanted.mirror === false && !pace.half);
+  assert.ok(slower(30) && pace.half && !director.flat);
   // Every second picture is left out now, and 30 of them a second are fine.
   assert.deepEqual([pace.due(16.7), Math.round(pace.due(16.7)), pace.due(16.7)], [0, 33, 0]);
   assert.ok(run(33.4, 90) && !director.flat);
-  assert.ok(run(44, 65) && director.flat, "before the hall loses pixels, what one reads lies over it");
-  assert.deepEqual(calls.at(-1), ["scene", 800, 300, 0.85]);
-  assert.ok(run(44, 65));
+  // A score doesn't wait for its turn.
+  pace.hurry();
+  assert.deepEqual([pace.due(16.7) > 33, pace.due(16.7)], [true, 0]);
+  assert.ok(slower(44) && director.flat && stage.wanted.edges === 0, "before the hall loses its edges, what one reads lies over it");
+  assert.deepEqual(calls.at(-1), ["scene", 800, 300, 1]);
+  assert.ok(slower(44));
   assert.deepEqual(calls.at(-1), ["scene", 800, 300, 0.7]);
-  // A second screen has no scene, and nothing to make smaller.
-  assert.ok(!run(44, 65), "and in the end it stays light");
-  assert.equal(calls.length, 5);
 });
 
-test("a very slow device doesn't stumble through every step", () => {
-  const director = { width: 0, height: 0, moment: null };
-  const pace = new Pace({ director, stage: { simple() {} }, ratio: () => 1 });
-  assert.ok(Array.from({ length: 20 }, () => pace.frame(100)).every(Boolean));
-  assert.equal(pace.step, 3);
-  assert.ok(Array.from({ length: 40 }, () => pace.frame(100)).every(Boolean));
-  assert.equal(pace.step, 5, "the smallest hall is tried before it closes");
-  assert.ok(!Array.from({ length: 40 }, () => pace.frame(100)).every(Boolean));
+test("a hall that is too slow whatever it gives up closes, and may try again much later", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { pace, run } = counted({ width: 0 });
+  assert.ok(run(100, 20) && pace.step === 0, "one bad second");
+  assert.ok(run(100, 20));
+  assert.equal(pace.step, 6, "a very slow device doesn't stumble through every step, and the smallest hall is tried before it closes");
+  assert.ok(!run(100, 100) && hallState.slow);
+  t.mock.timers.tick(80 * 60_000);
+  assert.ok(!hallState.slow && pace.step === 6);
+  hallState.sharp = 1;
+});
+
+test("in the hall in 3D, each double of Killer shines in the color of its owner, too", () => {
+  const shines = (state) => {
+    let beds;
+    const board = { light: { uniforms: { color: { value: new Color() } } }, glow: (given) => (beds = given), mark: { position: { set() {} } } };
+    Director.prototype.aim.call({ stage: { board }, desk: {} }, state, modelOf(state, ui, themeOf()));
+    // The color alone, however bright it shines.
+    return Object.fromEntries(Object.entries(beds).map(([bed, [r, g, b]]) => [bed, [r, g, b].map((part) => Math.round((part / Math.max(r, g, b)) * 100))]));
+  };
+  const pure = (color) => {
+    const { r, g, b } = new Color(color);
+    return [r, g, b].map((part) => Math.round((part / Math.max(r, g, b)) * 100));
+  };
+  const [first, second, third] = themeOf().seats.map(pure);
+  const { killer_8: many, x01 } = states;
+  assert.deepEqual(shines({ ...many, game: { ...many.game, aim: ["D7", "D20", "D11"] } }), { D7: first, D20: second, D11: third });
+  assert.deepEqual(Object.values(shines({ ...x01, game: { ...x01.game, aim: ["T20"] } })), [pure(themeOf().seats[x01.game.up.seat - 1])]);
+});
+
+test("one jolt is no slow device, and neither is a television with few pictures", () => {
+  const jolted = counted();
+  for (let n = 0; n < 5; n += 1) assert.ok(jolted.run(30, 45) && jolted.run(16.7, 45));
+  // A moment is made: its first second doesn't count, nor what came right before it.
+  jolted.run(30, 44);
+  jolted.pace.jolt();
+  assert.ok(jolted.run(60, 60) && jolted.run(16.7, 45));
+  assert.equal(jolted.pace.step, 0);
+  const television = counted();
+  television.pace.beat = 33.3;
+  assert.ok(television.run(33.4, 500));
+  assert.deepEqual([television.pace.step, television.pace.due(33.4)], [0, 33.4]);
+  assert.ok(television.run(50, 45) && television.pace.step === 5);
+});
+
+test("a script that takes long gets fewer pictures, as cheaper ones wouldn't help it", () => {
+  const { pace, run, stage } = counted();
+  assert.ok(run(30, 90, { work: 12 }));
+  assert.deepEqual([pace.half, pace.step, stage.wanted], [true, 0, {}]);
+  // If that isn't enough, the hall gives up the rest as well.
+  assert.ok(run(44, 160, { work: 12 }));
+  assert.deepEqual([pace.half, pace.step], [true, 1]);
+});
+
+test("what a bad evening took away comes back while nobody throws, and stays away longer each time that it was too much", () => {
+  const { pace, run } = counted();
+  const minutes = (count) => run(16.7, Math.ceil((count * 60_000) / 16.7));
+  const slow = () => run(30, 150) && run(16.7, 60);
+  const rest = () => run(33.4, 45, { rests: true });
+  slow();
+  slow();
+  assert.equal(pace.step, 2);
+  assert.ok(minutes(4) && rest() && pace.step === 2, "too early");
+  assert.ok(minutes(2) && pace.step === 2, "never while somebody throws");
+  assert.ok(rest() && pace.step === 1);
+  // It was too much: from now on ten minutes, and then twenty.
+  slow();
+  assert.ok(minutes(6) && rest() && pace.step === 2);
+  assert.ok(minutes(5) && rest() && pace.step === 1);
+  slow();
+  assert.ok(minutes(15) && rest() && pace.step === 2);
+  assert.ok(minutes(6) && rest() && pace.step === 1);
+  // A slow second in between begins the wait anew.
+  assert.ok(minutes(19) && run(30, 45) && minutes(2) && rest() && pace.step === 1);
+  assert.ok(minutes(19) && rest() && pace.step === 0);
+  assert.ok(minutes(60) && rest() && pace.step === 0);
+  const thrifty = counted();
+  thrifty.run(30, 90, { work: 12 });
+  thrifty.run(33.4, 11000);
+  thrifty.run(33.4, 45, { rests: true });
+  assert.deepEqual([thrifty.pace.thrift, thrifty.pace.half], [false, false]);
+});
+
+test("while nothing happens, every second picture is enough, and that is no sign of a slow device", () => {
+  const { pace } = counted({ width: 0 });
+  for (let n = 0; n < 200; n += 1) {
+    const since = pace.due(16.7, true);
+    assert.equal(since > 0, n % 2 === 1);
+    if (since) assert.ok(pace.frame(since));
+  }
+  // A dart lands: its first picture comes at once.
+  pace.due(16.7, true);
+  assert.ok(pace.due(16.7, false) > 33);
+  assert.ok(pace.due(16.7, false) > 16);
+  assert.equal(pace.step, 0);
+  // Whoever doesn't manage half of the pictures at rest is slow.
+  const slow = counted({ width: 0 }).pace;
+  for (let n = 0; n < 45; n += 1) slow.frame(slow.due(60, true));
+  assert.ok(slow.step > 0);
+});
+
+test("the next page begins where this one ended, and one that can't be kept begins anew", () => {
+  const kept = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const store = (value) => Object.defineProperty(globalThis, "localStorage", { configurable: true, value });
+  const begin = () => {
+    const { pace, stage } = counted();
+    pace.begin();
+    return [pace.step, pace.half, stage.wanted.edges ?? 4];
+  };
+  try {
+    store({ getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) });
+    assert.deepEqual(begin(), [0, false, 4]);
+    counted().run(30, 90, { work: 12 });
+    assert.deepEqual(begin(), [0, true, 4]);
+    counted().run(30, 90);
+    assert.deepEqual(begin(), [1, false, 2]);
+    for (const odd of ["nonsense", "99", "-3"]) {
+      kept.set([...kept.keys()][0], odd);
+      assert.ok([0, 6].includes(begin()[0]));
+    }
+    store({
+      getItem() {
+        throw new Error("no store");
+      },
+    });
+    assert.deepEqual(begin(), [0, false, 4]);
+  } finally {
+    if (before) Object.defineProperty(globalThis, "localStorage", before);
+    else delete globalThis.localStorage;
+    hallState.sharp = 1;
+  }
+});
+
+test("a screen is asked how many pictures it shows, while nothing is drawn", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const before = globalThis.requestAnimationFrame;
+  let time = 0;
+  try {
+    globalThis.requestAnimationFrame = (callback) => queueMicrotask(() => callback((time += time > 150 && time < 320 ? 90 : 33.3)));
+    assert.equal(Math.round((await beatOf()) * 10), 333);
+    globalThis.requestAnimationFrame = () => {};
+    const unseen = beatOf();
+    t.mock.timers.tick(2000);
+    assert.equal(await unseen, 16.7);
+  } finally {
+    globalThis.requestAnimationFrame = before;
+  }
+});
+
+test("a loop is cut once, however many legs it plays in", async () => {
+  const [fetched, before] = [[], { fetch: globalThis.fetch, context: globalThis.OfflineAudioContext }];
+  let away = true;
+  globalThis.fetch = async (address) => (fetched.push(String(address)), { ok: !away, arrayBuffer: async () => new ArrayBuffer(8) });
+  globalThis.OfflineAudioContext = class {
+    decodeAudioData = async () => ({ numberOfChannels: 1, getChannelData: () => Float32Array.from({ length: 600000 }, (_, n) => [0, 0.5, -0.5, 2][n % 4]) });
+  };
+  try {
+    await assert.rejects(sounds.heart(), /heart\.m4a didn't load/);
+    away = false;
+    const bytes = await sounds.heart();
+    const view = new DataView(bytes);
+    assert.equal(bytes.byteLength, 44 + 211200 * 4);
+    // Both sides of the first four moments, as a WAV has them.
+    assert.deepEqual(
+      Array.from({ length: 8 }, (_, n) => view.getInt16(44 + n * 2, true)),
+      [0, 0, 16383, 16383, -16383, -16383, 32767, 32767],
+    );
+    assert.equal(await sounds.heart(), bytes);
+    assert.equal(fetched.length, 2, "once in vain, and once");
+  } finally {
+    globalThis.fetch = before.fetch;
+    globalThis.OfflineAudioContext = before.context;
+  }
 });
 
 test("what the next dart can win, in both forms that HomeDarts had", () => {

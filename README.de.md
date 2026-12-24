@@ -80,7 +80,7 @@ skin_big-show:
 - **Der Caller geht vor.** Musik, Publikum und große Momente treten weit zurück, während er spricht.
 - **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
 - **4 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, und dein Browser behält sie. Aus dem Internet kommt nichts.
-- **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf Leute hinten, den Spiegel im Boden und jedes zweite Bild. Board und Punkte sind immer so scharf wie dein Bildschirm.
+- **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf den Dunst, den Spiegel im Boden und jedes zweite Bild, eins nach dem anderen, und holt sie zurück, sobald es wieder Luft hat. Solange niemand wirft, reicht die Hälfte der Bilder, das spart Strom. Board und Punkte sind immer so scharf wie dein Bildschirm.
 - **Kein Licht blitzt** öfter als dreimal pro Sekunde. In einem großen Moment fliegt die Kamera, und große Buchstaben ziehen dicht vorbei; dann kann sich ein Teil des Bildes etwa eine Sekunde lang öfter ändern. Wenn dir das nicht guttut, stell auf deinem Gerät weniger Bewegung ein: Dann steht alles still.
 - **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.
 - **Ein zweiter Bildschirm,** der nur die großen Momente zeigt, geht auch, ab HomeDarts 2.14.1 in 3D und davor in der leichten Fassung.

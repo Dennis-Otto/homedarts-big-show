@@ -8,7 +8,7 @@ const NAMES = `dart1 dart2 dart3 wall ping sting ohh rise walk max max2 max3 win
 
 const RATE = 48000;
 const BARS = (60 / 112) * 16; // four bars of the music of the game
-const loop = (name, seconds) => async () => {
+const cut = async (name, seconds) => {
   const address = new URL(`${name}.m4a`, import.meta.url);
   address.search = new URL(import.meta.url).search;
   const answer = await fetch(address);
@@ -29,10 +29,24 @@ const loop = (name, seconds) => async () => {
   bytes.setUint16(34, 16, true);
   word(36, "data");
   bytes.setUint32(40, long * 4, true);
-  const sides = [0, 1].map((n) => buffer.getChannelData(Math.min(n, buffer.numberOfChannels - 1)));
-  for (let n = 0; n < long; n += 1)
-    for (const [k, side] of sides.entries()) bytes.setInt16(44 + n * 4 + k * 2, Math.max(-1, Math.min(1, side[from + n] ?? 0)) * 32767, true);
+  // Every computer that has a browser stores the numbers as a WAV does, so they go in as they are, which is much quicker than one by one.
+  const all = new Int16Array(bytes.buffer, 44);
+  for (const k of [0, 1]) {
+    const side = buffer.getChannelData(Math.min(k, buffer.numberOfChannels - 1));
+    for (let n = 0; n < long; n += 1) all[n * 2 + k] = Math.max(-1, Math.min(1, side[from + n] ?? 0)) * 32767;
+  }
   return bytes.buffer;
+};
+// Each one is cut once for the page: a leg begins and ends its music many times. One that didn't load is asked for again.
+const loop = (name, seconds) => {
+  let made = null;
+  return () => {
+    made ??= cut(name, seconds).catch((error) => {
+      made = null;
+      throw error;
+    });
+    return made;
+  };
 };
 
 export const sounds = {

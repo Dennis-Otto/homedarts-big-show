@@ -86,6 +86,16 @@ export class Director {
     if (this.moment?.own) this.close();
   }
 
+  // Nothing moves but the breath of the camera, the light and the people.
+  get resting() {
+    return !this.moment && !this.tense && this.rest > 2.5;
+  }
+
+  // No dart is on its way, neither into the board nor out of it.
+  get still() {
+    return !this.moment && !this.flights.length && this.rest > 0.2;
+  }
+
   colorOf(player) {
     return this.theme.seats[(player.seat - 1) % this.theme.seats.length];
   }
@@ -200,6 +210,8 @@ export class Director {
     stage.panel.stand(panel.x, panel.y, panel.z, panel.turn);
     this.home.from.set(0, lift + (places.tall ? 0.1 : 0.16), this.far);
     this.home.to.set(0, lift, 0);
+    // The board has another place, and so has its shadow.
+    stage.renderer.shadowMap.needsUpdate = true;
     this.write();
   }
 
@@ -283,7 +295,7 @@ export class Director {
     const { model, say, ui } = this;
     if (!model || !ui || this.height < 300) return;
     const facts = model.sides.flatMap((side) => (side.average === null ? [] : [[side.name, side.color, [`${say.average} ${ui.number(side.average, 1)}`]]]));
-    if (model.next) facts.push([model.next, this.theme.second, [say.next]]);
+    if (model.next && !model.paused) facts.push([model.next, this.theme.second, [say.next]]);
     facts.push(["Big Show", this.theme.seats[0], [model.name]]);
     this.chats = ((this.chats ?? -1) + 1) % facts.length;
     this.plate(`chat ${this.time}`, ...facts[this.chats], null, 5);
@@ -429,10 +441,14 @@ export class Director {
   aim(state, model) {
     const stakes = stakesOf(state);
     const beds = {};
-    const c = this.stage.board.light.uniforms.color.value.clone().set(model.up.color);
+    const c = this.stage.board.light.uniforms.color.value.clone();
     const list = bedsOf(state);
-    const power = stakes ? (stakes.decides === "match" ? 7 : 4) : 1.1;
-    for (const bed of list ?? []) beds[bed] = [c.r * power, c.g * power, c.b * power, 1];
+    // The colors of the owners in Killer have to be told apart from the board's own green and red.
+    const power = stakes ? (stakes.decides === "match" ? 7 : 4) : model.owners ? 2.6 : 1.1;
+    for (const bed of list ?? []) {
+      c.set(model.owners?.[bed] ?? model.up.color);
+      beds[bed] = [c.r * power, c.g * power, c.b * power, 1];
+    }
     this.stage.board.glow(beds);
     this.target = list?.length ? middleOf(list[0]) : [0, 0];
     this.desk.target = this.target;
@@ -548,6 +564,7 @@ export class Director {
 
   draw() {
     this.stage.bare = this.flat && !this.moment;
+    this.stage.still = this.still;
     this.stage.draw(this.time);
   }
 }
