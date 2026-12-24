@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { Pace, state as hallState } from "../src/hall.js";
 import { heatOf } from "../src/heat.js";
+import { shadow } from "../src/light.js";
 import { Letters } from "../src/engine/letters.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
@@ -328,6 +329,26 @@ test("what the next dart can win, in both forms that HomeDarts had", () => {
   assert.equal(stakesOf({ game, match: { stakes: null, stakesBeds: [] } }), null);
   assert.deepEqual(stakesOf({ game, match: { stakes: "leg", stakesBeds: ["D16", "MISS"] } }), { decides: "leg", beds: ["D16"] });
   assert.deepEqual(stakesOf({ game, match: { stakes: { decides: "set", beds: [] } } }), { decides: "set", beds: ["D20"] });
+});
+
+test("the shadow of a dart begins where its point sticks, and lies close below it", () => {
+  let matrix = null;
+  const drawn = [];
+  const place = (x, y) => [matrix[0] * x + matrix[2] * y, matrix[1] * x + matrix[3] * y].map((value) => value + 0);
+  shadow({ transform: (...values) => (matrix = values), drawImage: (picture, x, y, w, h) => drawn.push([picture, x, y, w, h]) }, ["body", "flight"], 100);
+  // The flight alone would be a spot far away from its dart.
+  assert.deepEqual(
+    drawn.map(([picture]) => picture),
+    ["body", "flight"],
+  );
+  for (const [, x, y, w, h] of drawn) {
+    // In the pictures, the point is a ninth of the size away from the lower left corner.
+    const [px, py] = place(x + w / 9, y + h - h / 9);
+    assert.ok(Math.hypot(px, py) < 0.01, "the point");
+    const [ex, ey] = place(x + w, y);
+    assert.ok(ex > 0 && ey > 0, "to the right and down");
+    assert.ok(Math.hypot(ex, ey) < 0.75 * Math.hypot(w, h) * (8 / 9), "shorter than the dart");
+  }
 });
 
 test("how far a dart was beside its bed, in millimetres", () => {

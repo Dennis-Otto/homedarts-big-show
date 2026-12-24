@@ -27,6 +27,15 @@ export const LIGHT = `
   .hall.set > .plate, .hall.match > .plate { opacity: .16; } .hall.set > .tone, .hall.match > .tone { opacity: .12; } .hall:is(.leg, .set, .match) > .ray { display: none; }
 `;
 
+/*
+ * The shadow of a dart whose point is at 0, 0: all of the dart, not only its flight, laid down to the right and shorter than the dart. So
+ * it begins where the point sticks, as the light of the hall comes from above.
+ */
+export function shadow(c, pictures, size) {
+  c.transform(0.49, 0.2, 0.01, -0.53, 0, 0);
+  for (const picture of pictures) c.drawImage(picture, -size * DART.x, -size * (1 - DART.y), size, size);
+}
+
 // A canvas doesn't ask for a font by itself.
 export const lettersReady = () => Promise.all([900, 600].map((weight) => document.fonts.load(`${weight} 20px "Big Show"`, "0Aß"))).catch(() => {});
 
@@ -272,18 +281,22 @@ export class Light {
       const k = (age - 0.13) / 0.32;
       this.pen.ring(0, 0, unit * (0.05 + k * 0.3), unit * 0.03 * (1 - k), clear(mix(color, "#ffffff", 0.5), 1 - k));
     }
+    if (part >= 1 && there(body) && there(flight)) {
+      // It lies on the board, and not on the hall behind it.
+      c.save();
+      c.beginPath();
+      c.arc(-x * unit, y * unit, unit * 1.4, 0, 7);
+      c.clip();
+      c.globalAlpha = 0.42;
+      c.rotate((n - 1) * 0.16);
+      shadow(c, [tinted(body, "#000000"), tinted(flight, "#000000")], size);
+      c.restore();
+    }
     c.rotate((n - 1) * 0.16 + swing);
     if (!there(body) || !there(flight)) {
       this.pen.disc(0, 0, unit * 0.035, color);
       c.restore();
       return;
-    }
-    if (part >= 1) {
-      c.save();
-      c.globalAlpha = 0.4;
-      c.transform(0.78, 0.36, -0.5, -0.86, 0, 0);
-      c.drawImage(tinted(flight, "#000000"), -size * DART.x, -size * (1 - DART.y), size, size);
-      c.restore();
     }
     c.drawImage(body, -size * DART.x, -size * (1 - DART.y), size, size);
     c.drawImage(tinted(flight, color), -size * DART.x, -size * (1 - DART.y), size, size);
