@@ -3,7 +3,7 @@
  * whatever a game has besides. Nothing here knows how it looks. A game that this file has never heard
  * of comes out right as well, by its sides, their score and the note.
  */
-import { stakesOf } from "../places.js";
+import { pausedOf, stakesOf } from "../places.js";
 import { words } from "../words.js";
 
 const colorOf = (side, colors) => colors[((side.players?.[0] ?? side).seat - 1) % colors.length] ?? colors[0];
@@ -52,6 +52,7 @@ export function modelOf(state, ui, theme) {
     result: match?.result ?? null,
     bust: visit.bust,
     chips: [],
+    advice: null,
     number: up?.score ?? null,
     label: "",
     stats: [],
@@ -103,7 +104,12 @@ export function modelOf(state, ui, theme) {
       if (known(up?.left)) stat(say.togo, up.left);
     }
     if (game.kind === "round_the_world") model.steps = { at: up?.done ?? 0, of: game.targets, label: say.targets };
-    if (game.kind === "killer") model.phase = game.phase;
+    if (game.kind === "killer") {
+      // The double of each player shines in the color of its owner, as the tag beside the lives.
+      model.owners = Object.fromEntries(sides.filter((side) => side.number && !side.out).map((side) => [`D${side.number}`, side.color]));
+      // "Killer – hit the others' doubles" has the task behind the dash.
+      if (up?.killer) model.short = model.note.split(" – ").pop();
+    }
   } else if (game.mode === "training") {
     if (game.plan) model.plan = game.plan;
     if (known(game.steps)) model.steps = { at: Math.min(game.done + (game.over ? 0 : 1), game.steps), of: game.steps, label: "" };
@@ -121,17 +127,27 @@ export function modelOf(state, ui, theme) {
   } else {
     model.target = known(game.target) ? model.target : null;
   }
-  // Three places for three darts: what they brought, then the way that is left.
-  const place = (text, kind) => ({ text, kind });
-  const thrown = state.darts.map((dart) => place(ui.bed(dart.bed), "done"));
-  const way = model.chips.length ? model.chips : model.target ? [model.target, model.target, model.target] : [];
-  const still = visit.done || game.over ? [] : way.slice(0, 3 - thrown.length).map((text, n) => place(text, n ? "later" : "next"));
-  model.slots = game.over && !thrown.length ? [] : [...thrown, ...still];
-  while (model.slots.length && model.slots.length < 3) model.slots.push(place("", "later"));
-  if (!model.slots.length && !game.over) model.slots = [0, 1, 2].map(() => place("", "later"));
+  // Three places for the three darts of the visit, and nothing else: advice there would look like a dart that somebody threw.
+  const thrown = state.darts.map((dart) => ui.bed(dart.bed));
+  model.slots = game.over && !thrown.length ? [] : [0, 1, 2].map((n) => thrown[n] ?? "");
   if (visit.done && !visit.bust && !model.result && game.next && !model.alone) model.note = model.short = `${say.next} ▶ ${game.next.name}`;
-  // The chips say the way; a note that says the same would only repeat it.
-  if (model.noteKind === "aim" && !visit.done && model.chips.length) model.note = model.short = "";
-  if (model.noteKind === "aim" && !visit.done && model.target) model.note = model.short = "";
+  const beds = visit.done || game.over ? [] : model.chips.length ? model.chips.slice(0, 3 - thrown.length) : model.target ? [model.target] : [];
+  if (beds.length) {
+    model.advice = { beds, leaves: model.chips.length && game.leaves ? `${say.leaves} ${ui.number(game.leaves)}` : "" };
+    // It stands beside the score, so a note that says the same would only repeat it. In Killer, the note says why.
+    if (model.kind === "killer") Object.assign(model, { note: say.become.replace("{bed}", beds[0]), short: say.own.replace("{bed}", beds[0]) });
+    else if (model.noteKind === "aim") model.note = model.short = "";
+  }
+  if (pausedOf(state) && !model.result && !game.over) {
+    const [first, ...rest] = say.paused.split(" ");
+    Object.assign(model, {
+      paused: true,
+      aimRow: -1,
+      note: say.paused,
+      short: say.paused,
+      noteKind: "paused",
+      advice: { beds: [first], leaves: rest.join(" ") },
+    });
+  }
   return model;
 }

@@ -32,9 +32,9 @@ Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
 
 ## Jedes Spiel
 
-<img src="pictures/de/games.jpg" alt="Vier Spiele auf der Leinwand der Halle: Cricket mit seinen Zeichen, Killer zu acht mit Zahlen, Herzen und Fadenkreuzen, Golf mit der Karte von acht Spielern und Bob's 27 mit seinem Ziel" width="100%">
+<img src="pictures/de/games.jpg" alt="Vier Spiele auf der Leinwand der Halle: Cricket mit seinen Zeichen, Killer zu acht mit den Leben als große Zahl, dem Double jedes Spielers als Schild und Fadenkreuzen, Golf mit der Karte von vier Spielern und Bob's 27 mit seinem Ziel" width="100%">
 
-X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch.
+X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
 
 ## Auf dem Handy und auf einem alten Tablet
 
@@ -81,7 +81,7 @@ skin_big-show:
 - **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
 - **4 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, und dein Browser behält sie. Aus dem Internet kommt nichts.
 - **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf Leute hinten, den Spiegel im Boden und jedes zweite Bild. Board und Punkte sind immer so scharf wie dein Bildschirm.
-- **Nichts Großes blitzt** öfter als dreimal pro Sekunde, und bei weniger Bewegung steht alles still.
+- **Kein Licht blitzt** öfter als dreimal pro Sekunde. In einem großen Moment fliegt die Kamera, und große Buchstaben ziehen dicht vorbei; dann kann sich ein Teil des Bildes etwa eine Sekunde lang öfter ändern. Wenn dir das nicht guttut, stell auf deinem Gerät weniger Bewegung ein: Dann steht alles still.
 - **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.
 - **Ein zweiter Bildschirm,** der nur die großen Momente zeigt, geht auch, ab HomeDarts 2.14.1 in 3D und davor in der leichten Fassung.
 - **Etwas stimmt nicht?** [Sag mir Bescheid](https://github.com/Dennis-Otto/homedarts-big-show/issues). Mit **Look → Standard** ist die Anzeigetafel wie zuvor.
