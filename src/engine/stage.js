@@ -415,7 +415,12 @@ export class Number3D {
       if (same) old[old.indexOf(from)] = null;
       return slot;
     });
-    for (const one of old) if (one && !this.slots.some((slot) => slot.before === one.group)) this.group.remove(one.group);
+    for (const one of old) {
+      if (!one) continue;
+      // A score that comes while the one before still turns: the digit that was on its way out is gone now.
+      if (one.before) this.group.remove(one.before);
+      if (!this.slots.some((slot) => slot.before === one.group)) this.group.remove(one.group);
+    }
     this.text = text;
     this.place();
   }

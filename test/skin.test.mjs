@@ -11,6 +11,7 @@ import { shadow } from "../src/light.js";
 import { Color } from "three";
 import { Director } from "../src/engine/director.js";
 import { Letters } from "../src/engine/letters.js";
+import { Number3D } from "../src/engine/stage.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
@@ -442,6 +443,33 @@ test("in the hall in 3D, each double of Killer shines in the color of its owner,
   const { killer_8: many, x01 } = states;
   assert.deepEqual(shines({ ...many, game: { ...many.game, aim: ["D7", "D20", "D11"] } }), { D7: first, D20: second, D11: third });
   assert.deepEqual(Object.values(shines({ ...x01, game: { ...x01.game, aim: ["T20"] } })), [pure(themeOf().seats[x01.game.up.seat - 1])]);
+});
+
+test("scores that come faster than the digits turn leave nothing of the ones before", () => {
+  const letters = new Letters(new Uint8Array(readFileSync(new URL("big-show-900.ttf", DIST))).buffer);
+  const number = new Number3D(letters);
+  number.set("361");
+  for (const [text, pause] of [
+    ["301", 0.03],
+    ["261", 0.12],
+    ["241", 0],
+    ["99", 0.2],
+    ["101", 0.05],
+    ["41", 1],
+  ]) {
+    number.set(text, true);
+    for (let time = 0; time < pause; time += 1 / 60) number.move(1 / 60);
+  }
+  assert.equal(number.move(1 / 60), false);
+  const ids = (groups) => groups.map(({ id }) => id).sort();
+  assert.deepEqual(ids(number.group.children), ids(number.slots.map(({ group }) => group)));
+  assert.deepEqual(
+    number.slots.map(({ sign, group }) => [sign, group.visible, group.rotation.x]),
+    [
+      ["4", true, 0],
+      ["1", true, 0],
+    ],
+  );
 });
 
 test("one jolt is no slow device, and neither is a television with few pictures", () => {
