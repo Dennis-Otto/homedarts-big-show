@@ -114,7 +114,7 @@ export class Director {
   // A plate at the edge of the picture, for a while.
   plate(key, name, color, more, small = null, long = 2.6) {
     const { titles } = this;
-    titles.third(key, name, color, more, small);
+    titles.third(key, name, color, more, small, this.clear());
     this.later.push({ at: this.time + long, run: () => titles.shown === key && titles.off() });
   }
 
@@ -186,6 +186,12 @@ export class Director {
     if (width) this.room(width, height, this.ratio);
   }
 
+  // Where a plate covers nothing that one reads: upright, on the ring with the numbers of the board, just above the screen.
+  clear() {
+    const { board, high, tall } = this.places;
+    return tall ? `${(0.5 - (board.y - this.home.to.y - 1.17 * board.scale) / high) * 100}%` : "";
+  }
+
   room(width, height, ratio) {
     Object.assign(this, { width, height, ratio });
     this.stage.size(width, height, ratio);
@@ -195,7 +201,7 @@ export class Director {
   // Everything goes to its place in this room.
   settle() {
     const { stage, width, height, ratio } = this;
-    const places = (this.places = placesOf(width, height, this.model?.sides.length ?? 2));
+    const places = (this.places = placesOf(width, height, this.model?.sides.length, this.model?.shape));
     // On a tall screen everything stands higher, so that the floor stays below it.
     const lift = Math.max(0, FLOOR + 0.1 - (places.panel.y - places.panel.h / 2));
     places.board.y += lift;
@@ -310,7 +316,7 @@ export class Director {
     this.heat = heatOf(state);
     const model = (this.model = modelOf(state, ui, this.theme));
     const { stage, desk } = this;
-    if (before?.sides.length !== model.sides.length) this.settle();
+    if (before?.sides.length !== model.sides.length || before.shape !== model.shape) this.settle();
     this.say = model.say;
     const { animate } = change;
     const tense = model.stakes?.decides ?? null;

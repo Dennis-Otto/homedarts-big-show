@@ -42,7 +42,8 @@ export class Pen {
 
   /*
    * Writes a text with its capitals `size` high, in the middle of `y`. Where it is wider than `max`, it gets
-   * narrower first, then smaller, and at last it ends with three dots. Returns how wide it is.
+   * narrower first, then smaller, and at last it ends with three dots, behind four letters at least: then it gets as small as it
+   * has to be, as a number does at once, because half a number is a wrong one. Returns how wide it is.
    */
   text(value, x, y, size, { weight = 900, color = WHITE, align = "left", max = Infinity, spacing = 0, narrow = 0.8, small = 0.62, glow = 0 } = {}) {
     let text = String(value).toLocaleUpperCase();
@@ -57,12 +58,17 @@ export class Pen {
         const less = Math.max(small, max / (wide * squeeze));
         em *= less;
         wide *= less;
-        while (wide * squeeze > max * 1.005 && [...text].length > 2) {
+        const least = /\p{L}/u.test(text) ? 5 : Infinity;
+        while (wide * squeeze > max * 1.005 && [...text].length > least) {
           text = `${[...text]
             .slice(0, text.endsWith("…") ? -2 : -1)
             .join("")
             .trimEnd()}…`;
           wide = this.measure(text, weight, spacing) * em;
+        }
+        if (wide * squeeze > max * 1.005) {
+          em *= max / (wide * squeeze);
+          wide = max / squeeze;
         }
       }
     }

@@ -96,7 +96,7 @@ export class Light {
 
   settle() {
     if (!this.width || !this.height) return;
-    const places = (this.places = placesOf(this.width, this.height, this.model.sides.length));
+    const places = (this.places = placesOf(this.width, this.height, this.model.sides.length, this.model.shape));
     const unit = (this.unit = this.height / places.high);
     const cover = Math.max(1, this.width / (PLATE.w * unit), this.height / (PLATE.h * unit));
     Object.assign(this.plate.style, { width: `${PLATE.w * unit * cover}px`, height: `${PLATE.h * unit * cover}px` });
@@ -121,7 +121,7 @@ export class Light {
       .filter((dart) => dart.bed !== null)
       .map((dart, n) => ({ at: placeOf(dart, n), since: change.animate && this.thrown[n] !== thrown[n] ? this.time : -9 }));
     if (room) this.room(room.width, room.height);
-    else if (!this.places || before?.sides.length !== model.sides.length) this.settle();
+    else if (!this.places || before?.sides.length !== model.sides.length || before.shape !== model.shape) this.settle();
     else this.write();
     this.aim();
     this.moves = change.animate && this.darts.some((dart) => dart.since === this.time);

@@ -125,7 +125,7 @@ test("the screen says who throws and how it stands, in every game and every room
   for (const [name, state] of Object.entries(states)) {
     const model = modelOf(state, ui, themeOf());
     for (const [width, height] of ROOMS) {
-      const { panel, high } = placesOf(width, height, model.sides.length);
+      const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
       const unit = height / high;
       assert.ok(panel.w * unit > 60 && panel.h * unit > 40, `${name} in ${width} × ${height} has no room`);
       for (const tense of [null, "match"]) {
@@ -141,7 +141,7 @@ test("the screen says who throws and how it stands, in every game and every room
 // What the screen writes for a state, in a room.
 function screen(state, [width, height] = [1850, 730]) {
   const model = modelOf(state, ui, themeOf());
-  const { panel, high } = placesOf(width, height, model.sides.length);
+  const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
   const pen = context();
   const unit = height / high;
   paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense: model.stakes?.decides ?? null });
@@ -165,6 +165,97 @@ test("the places for the darts have only darts, and what to throw next stands fo
   assert.deepEqual(modelOf({ ...route, darts: [] }, ui, themeOf()).advice, { beds: ["T20", "T11", "D14"], leaves: "" });
   // After the third dart, the next one is somebody else's.
   assert.equal(modelOf({ ...route, visit: { ...route.visit, done: true } }, ui, themeOf()).advice, null);
+});
+
+// Beside the keypad: an iPad and a tablet, lying down and upright, with and without the side menu of Home Assistant.
+const BESIDE = [
+  [659, 510],
+  [516, 576],
+  [724, 490],
+  [580, 550],
+  [780, 520],
+  [520, 700],
+  [380, 420],
+];
+
+// Where each text stands on the screen, with letters that are as wide as those of the mock above.
+function texts(state, [width, height], more = {}) {
+  const model = { ...modelOf(state, ui, themeOf()), ...more };
+  const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
+  const unit = height / high;
+  const [w, h] = [Math.round(panel.w * unit), Math.round(panel.h * unit)];
+  const found = [];
+  const at = {};
+  const pen = context();
+  const spy = new Proxy(pen, {
+    get: (all, key) =>
+      ({
+        translate: (x, y) => Object.assign(at, { x, y }),
+        scale: (x) => (at.squeeze = x),
+        fillText(text, dx, dy) {
+          const em = parseFloat(pen.now);
+          // Of the layers of the large number, the last one is its face.
+          if (found.at(-1)?.text === text && Math.abs(found.at(-1).y - at.y - dy + em * 0.7) < em * 0.1) found.pop();
+          found.push({ text, x: at.x + dx, y: at.y + dy - em * 0.7, w: [...text].length * 0.62 * em * at.squeeze, h: em * 0.7 });
+        },
+      })[key] ?? all[key],
+    set: (all, key, value) => ((all[key] = value), true),
+  });
+  paint(new Pen(spy), w, h, model);
+  return { found, w, h };
+}
+
+// The same game with another number of sides, called as Brian called his.
+function party(state, count) {
+  const sides = Array.from({ length: count }, (_, n) => {
+    const side = state.game.sides[n % state.game.sides.length];
+    const player = { ...side.players[0], seat: n + 1, name: `Test ${n + 1}` };
+    return { ...side, key: `p${n}`, name: player.name, up: n === 0, players: [player] };
+  });
+  return { ...state, game: { ...state.game, sides } };
+}
+
+test("beside the keypad, no text is cut, lies over another one or leaves the screen, in any game", () => {
+  for (const [name, state] of Object.entries(states))
+    for (const count of [null, 2, 3, 4, 8].filter((one) => !one || (state.game.sides.length > 1 && !state.game.throws)))
+      for (const room of [...BESIDE, ...ROOMS.slice(0, 6)]) {
+        const where = `${name} with ${count ?? "its"} sides in ${room.join(" × ")}`;
+        const { found, w, h } = texts(count ? party(state, count) : state, room);
+        for (const [n, one] of found.entries()) {
+          assert.ok(!/^.{0,3}…/u.test(one.text), `${where}: "${one.text}" is cut`);
+          assert.ok(one.x > -1 && one.x + one.w < w + 1 && one.y > -1 && one.y + one.h < h + 1, `${where}: "${one.text}" leaves the screen`);
+          for (const two of found.slice(n + 1)) {
+            const over = [Math.min(one.x + one.w, two.x + two.w) - Math.max(one.x, two.x), Math.min(one.y + one.h, two.y + two.h) - Math.max(one.y, two.y)];
+            assert.ok(Math.min(...over) < 1.5, `${where}: "${one.text}" lies over "${two.text}"`);
+          }
+        }
+      }
+});
+
+test("beside the keypad, Baseball, Golf and Tactics keep their names, their heading and rows that one can read", () => {
+  for (const room of BESIDE.slice(0, 6)) {
+    for (const name of ["golf", "baseball_6"]) {
+      const { found } = texts(party(states[name], 2), room);
+      const said = found.map(({ text }) => text);
+      for (const text of ["TEST 1", "TEST 2"]) assert.ok(said.includes(text), `${name} in ${room}: ${said}`);
+    }
+  }
+  for (const room of BESIDE.slice(0, 6)) {
+    const row = texts(party(states.tactics, 2), room).found.find(({ text }) => text === "15");
+    assert.ok(row.h > 14, `Tactics in ${room}: a row of twelve is ${row.h} high`);
+  }
+});
+
+test("the lowest rows of the screen in the hall are as bright as the others", () => {
+  // The rows go dark one by one while the screen goes off; the noise of the lowest one is 0, as is the power of a screen that is on.
+  assert.match(readFileSync(new URL("../src/engine/stage.js", import.meta.url), "utf8"), /step\(h\(row [^;]*\) \+ \.001, off \* \.9\)/);
+});
+
+test("a plate hangs over nothing that one reads: at the lower edge, or upright on the numbers of the board", () => {
+  const { board, panel, high, tall } = placesOf(516, 597, 2);
+  assert.ok(tall);
+  const ring = board.y - 1.17 * board.scale;
+  assert.ok(ring < board.y - board.scale && ring > panel.y + panel.h / 2 - high * 0.03);
 });
 
 test("in Killer, the lives are the large number, the double is a tag, and one line says what to do", () => {

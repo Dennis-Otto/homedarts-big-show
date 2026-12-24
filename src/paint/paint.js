@@ -16,7 +16,7 @@ export function paint(p, w, h, model, { solid = false } = {}) {
   if (model.kind === "killer") return killer(p, area, model);
   if (model.rows) return cricket(p, area, model);
   if (model.throws) return bullOff(p, area, model);
-  if (model.card) return scorecard(p, area, model, solid);
+  if (model.card) return scorecard(p, area, model);
   return usual(p, area, model, solid);
 }
 
@@ -351,7 +351,7 @@ function cricket(p, { x, y, w, h }, model) {
     if (aim) p.fill(x, top + high * 0.06, w, high * 0.88, clear(model.up.color, 0.22));
     p.fill(x, top, w, Math.max(1, h * 0.002), LINE);
     if (aim) p.plate(number + middle * 0.06, top + high * 0.1, middle * 0.88, high * 0.8, model.up.color, 0.14);
-    p.text(one.name, number + middle / 2, top + high / 2, high * 0.5, {
+    p.text(one.name, number + middle / 2, top + high / 2, high * (model.shape === "table" ? 0.6 : 0.5), {
       align: "center",
       color: aim ? DARK : one.dead ? "rgba(222,228,245,.3)" : one.open ? MUTED : WHITE,
       max: middle * 0.78,
@@ -454,63 +454,85 @@ function killer(p, { x, y, w, h: all }, model) {
 }
 
 /* Golf and Baseball ----------------------------------------------------------------------------------------------- */
-function scorecard(p, { x, y, w, h }, model, solid) {
+// The first of some texts that fits, so that a word is left out before it is cut.
+const fitting = (p, texts, size, max) => texts.find((text) => p.wide(text, size) * 0.56 <= max) ?? texts.at(-1);
+
+function scorecard(p, { x, y, w, h }, model) {
   const { sides, card, steps } = model;
-  const top = Math.min(h * 0.3, Math.max(h * 0.2, h - sides.length * h * 0.16));
+  const top = Math.min(h * 0.3, w * 0.4, Math.max(h * 0.2, h - sides.length * h * 0.16));
   // The head: who throws, which hole, and what the darts in the board are worth.
   const high = top * 0.46;
   const name = plate(p, x, y, w, high, model.up, { max: w * 0.6 });
-  p.text(`${steps.more || steps.label} ${card.at}`, x + w, y + high / 2, high * 0.62, { align: "right", max: w - name - high * 0.6 });
+  const left = w - name - high * 0.6;
+  const head = fitting(p, [`${steps.more || steps.label} ${card.at}`, `${card.at}/${card.of}`], high * 0.62, left);
+  p.text(head, x + w, y + high / 2, high * 0.62, { align: "right", max: left });
   progress(p, x, y + high + top * 0.12, w, Math.max(3, top * 0.05), steps, model.up.color);
   const line = y + high + top * 0.25;
   const area = { y: line, h: y + h - line };
-  const row = area.h / (sides.length + 0.7);
-  const names = Math.min(w * 0.24, row * 4.2);
-  const sum = Math.min(w * 0.13, row * 1.9);
+  // Where a row is high for its width, the name stands above its values, and both have the whole width.
+  const title = Math.min(area.h * 0.14, w * 0.11);
+  const row = Math.min((area.h - title) / sides.length, w * 0.55);
+  const inset = Math.min(row, w * 0.2) * 0.32;
+  const longest = Math.max(...sides.map((side) => p.wide(side.name, row * 0.32)));
+  const over = w < row * 4.2 || (longest * 0.55 > w * 0.34 - inset * 1.6 && row > w * 0.15);
+  const names = over ? 0 : Math.min(w * 0.34, longest + inset * 1.6);
+  const tall = over ? row * 0.6 : row; // the part of a row that has the values
+  const digits = tall * (over ? 0.62 : 0.5);
+  const sum = Math.min(w * 0.34, Math.max(...sides.map((side) => p.wide(side.score, digits))) + row * 0.4);
   const all = Math.max(card.of, card.at);
-  const least = Math.max(13, row * 0.62);
-  const fit = Math.min(all, Math.floor((w - names - sum) / least));
+  const least = Math.max(13, tall * 0.8);
+  const fit = Math.max(1, Math.min(all, Math.floor((w - names - sum) / least)));
   const from = Math.max(0, Math.min(all - fit, card.at - Math.ceil(fit * 0.7)));
   const cell = (w - names - sum) / fit;
   for (let n = 0; n < fit; n += 1) {
     const hole = from + n + 1;
     const now = hole === card.at;
-    if (now) p.fill(x + names + n * cell, area.y, cell, area.h, clear(model.up.color, 0.2));
-    p.text(hole, x + names + (n + 0.5) * cell, area.y + row * 0.36, Math.min(row * 0.28, cell * 0.3), {
+    if (now) p.fill(x + names + n * cell, area.y, cell, title + row * sides.length, clear(model.up.color, 0.2));
+    p.text(hole, x + names + (n + 0.5) * cell, area.y + title * 0.5, Math.min(title * 0.52, cell * 0.4), {
       align: "center",
       weight: now ? 900 : 600,
       color: now ? WHITE : MUTED,
+      max: cell * 0.9,
     });
   }
   const best = card.lowest ? Math.min : Math.max;
   const lead = best(...sides.map((side) => side.value ?? 0));
   sides.forEach((side, k) => {
-    const middle = area.y + row * (k + 1.2);
+    const begin = area.y + title + row * k;
+    const middle = over ? begin + row * 0.66 : begin + row / 2;
     p.fill(
       x,
-      middle - row * 0.46,
+      begin + row * 0.04,
       w,
       row * 0.92,
       side.up ? p.across(x, 0, w, clear(side.color, 0.5), clear(side.color, 0.1)) : k % 2 ? "rgba(222,228,245,.035)" : "rgba(222,228,245,.065)",
     );
-    p.fill(x, middle - row * 0.46, Math.max(3, row * 0.09), row * 0.92, side.color);
+    p.fill(x, begin + row * 0.04, Math.max(3, Math.min(row, w * 0.2) * 0.09), row * 0.92, side.color);
     if (side.out) p.c.globalAlpha = 0.4;
-    p.text(side.name, x + row * 0.32, middle, row * 0.32, { max: names - row * 0.45, small: 0.72 });
+    if (over) p.text(side.name, x + inset, begin + row * 0.22, row * 0.2, { max: w - inset * 2, small: 0.72 });
+    else p.text(side.name, x + inset, middle, row * 0.32, { max: names - inset * 1.4, small: 0.72 });
     for (let n = 0; n < fit; n += 1) {
       const at = from + n;
       const running = side.up && at + 1 === card.at && card.now !== null && card.now !== undefined;
       const value = running ? card.now : side.card?.[at];
       if (value === undefined) continue;
       const good = card.lowest ? value <= 2 : value >= 4;
-      const [cx, size] = [x + names + (n + 0.5) * cell, Math.min(row * 0.62, cell * 0.8)];
+      const [cx, size] = [x + names + (n + 0.5) * cell, Math.min(tall * 0.66, cell * 0.84)];
       if (good)
         p.round(cx - size / 2, middle - size / 2, size, size, card.lowest && value === 1 ? size / 2 : size * 0.12, running ? WHITE : clear(side.color, 0.92));
-      p.text(value, cx, middle, size * 0.52, { align: "center", color: good ? DARK : running ? WHITE : "rgba(245,247,252,.8)" });
+      p.text(value, cx, middle, size * 0.54, {
+        align: "center",
+        color: good ? DARK : running ? WHITE : "rgba(245,247,252,.8)",
+        max: size * 0.84,
+      });
     }
-    p.text(side.score, x + w - row * 0.2, middle, row * 0.5, { align: "right", color: side.value === lead ? WHITE : "rgba(245,247,252,.72)", max: sum });
+    p.text(side.score, x + w - row * 0.2, middle, digits, {
+      align: "right",
+      color: side.value === lead ? WHITE : "rgba(245,247,252,.72)",
+      max: sum - row * 0.3,
+    });
     p.c.globalAlpha = 1;
   });
-  void solid;
   return null;
 }
 
@@ -525,7 +547,9 @@ function bullOff(p, { x, y, w, h }, model) {
     p.fill(x, a + high * 0.05, w, high * 0.9, one.up ? p.across(x, 0, w, clear(one.color, 0.55), clear(one.color, 0.12)) : "rgba(222,228,245,.05)");
     p.fill(x, a + high * 0.05, Math.max(4, high * 0.07), high * 0.9, one.color);
     const size = Math.min(high * 0.3, w * 0.07);
-    p.text(one.name, x + high * 0.24, middle - (one.bed ? high * 0.13 : 0), size, { max: w * 0.56 });
+    // The name has what the distance, and the star of who is closest, leave.
+    const more = one.bed ? p.wide(one.text, size * 1.1, { max: w * 0.4 }) + size * (one.leads ? 1.9 : 0.6) : one.up ? w * 0.48 : 0;
+    p.text(one.name, x + high * 0.24, middle - (one.bed ? high * 0.13 : 0), size, { max: w - high * 0.5 - more });
     if (one.bed) {
       // The closer, the longer.
       const long = one.distance === null ? 0.5 : Math.max(0.03, 1 - one.distance / far);

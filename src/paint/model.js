@@ -138,6 +138,8 @@ export function modelOf(state, ui, theme) {
     if (model.kind === "killer") Object.assign(model, { note: say.become.replace("{bed}", beds[0]), short: say.own.replace("{bed}", beds[0]) });
     else if (model.noteKind === "aim") model.note = model.short = "";
   }
+  // What needs a larger screen in a small room, see placesOf().
+  model.shape = model.card ? "card" : model.rows?.length > 8 ? "table" : null;
   if (pausedOf(state) && !model.result && !game.over) {
     const [first, ...rest] = say.paused.split(" ");
     Object.assign(model, {

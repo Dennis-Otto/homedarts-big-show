@@ -5,16 +5,23 @@ export const roomOf = (ui, root) => ui.room ?? { width: root.clientWidth, height
  * Where everything stands, in a room of so many pixels, for both versions alike: the picture is `high` units high at the
  * board, and one unit is the outer edge of the double ring. So the 3D hall comes to life in the very picture that the light
  * version has shown before.
+ *
+ * A game with many rows or columns has a `shape`: "table" for more numbers than Cricket has, "card" for the innings of
+ * Baseball and the holes of Golf. In a small room, such as the one beside the keypad, its screen gets what it needs, and the
+ * board makes do with less.
  */
-export function placesOf(width, height, sides = 2) {
+export function placesOf(width, height, sides = 2, shape = null) {
   const wide = width / height;
-  if (wide >= 1.12) {
+  const beside = shape === "table" || (shape === "card" && sides > 3) ? 0.72 : 1.12;
+  if (wide >= beside) {
     const low = height < 330;
     const high = low ? 3.1 : height < 520 ? 3.4 : 3.72;
     const across = high * wide;
     const one = low ? 2.86 : 3.5;
-    // The screen gets at least 54 of 100, or the board a smaller place.
-    const scale = Math.min(1, (across * 0.46) / one);
+    // The screen gets at least 54 of 100, and for a table or a card as much as it needs, or the board a smaller place.
+    const need = shape === "card" ? 1.15 : shape === "table" ? 0.56 + sides * 0.12 : 0;
+    const share = Math.min(0.46, Math.max(0.3, 0.94 - (need * 0.86) / wide));
+    const scale = Math.min(1, (across * share) / one);
     const edge = low ? 0.08 : 0.17;
     const x = -across / 2 + edge + (one * scale) / 2;
     const left = x + (one * scale) / 2 + (low ? 0.08 : 0.2);
@@ -30,7 +37,7 @@ export function placesOf(width, height, sides = 2) {
   // Upright: the board above, the screen below.
   const across = 3.62;
   const high = across / wide;
-  const many = sides > 4 ? 0.36 : sides > 2 ? 0.42 : 0.48;
+  const many = (sides > 4 ? 0.36 : sides > 2 ? 0.42 : 0.48) * (shape === "table" ? 0.8 : 1);
   // On a screen that is broad for an upright one, such as a turned monitor, the board takes what the scores don't fill.
   const need = sides > 4 ? 3.1 : sides > 2 ? 2.8 : 2.45;
   const share = Math.min(wide > 0.62 ? Math.max(many, 1 - (need + 0.16) / high) : many, 3.35 / high);

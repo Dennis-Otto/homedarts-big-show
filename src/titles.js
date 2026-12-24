@@ -8,6 +8,8 @@ export const TITLES = `
   .titles.low { --u: min(1cqw, 2.5cqh); }
   .third { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translateX(-50%); display: flex; align-items: stretch; filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * 1.4) #000a); max-width: 94%; }
   .low > .third { bottom: calc(var(--u) * 1); }
+  .third.aside { bottom: calc(var(--u) * 1); }
+  .third.aside.tall { top: var(--at); bottom: auto; translate: 0 -50%; }
   .third > * { clip-path: polygon(calc(var(--u) * 1.1) 0, 100% 0, calc(100% - var(--u) * 1.1) 100%, 0 100%); padding: calc(var(--u) * 1.15) calc(var(--u) * 2.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: calc(var(--u) * -0.7); }
   .third b { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c), #fff 34%)); color: #07080c; font-size: calc(var(--u) * 3.4); }
   .third i { font-style: normal; background: #090a11ee; font-size: calc(var(--u) * 2.3); display: grid; align-items: center; }
@@ -48,11 +50,13 @@ export class Titles {
     if (make) make(this.root);
   }
 
-  // A name on its color, and what there is to say about it.
-  third(key, name, color, more = [], small = null) {
+  // A name on its color, and what there is to say about it; `at` is where it hangs in the hall, "" for the lower edge.
+  third(key, name, color, more = [], small = null, at = null) {
     this.show(key, (root) => {
       const box = el("div", "third", root);
       box.style.setProperty("--c", color);
+      if (at !== null) box.className = at ? "third aside tall" : "third aside";
+      box.style.setProperty("--at", at || "auto");
       el("b", "", box).textContent = name;
       for (const text of more.filter(Boolean)) el("i", "", box).textContent = text;
       if (small) el("small", "", box).textContent = small;
