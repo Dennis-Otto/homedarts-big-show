@@ -188,7 +188,7 @@ function hero(p, { x, y, w, h }, model, { solid, slim }) {
 export function number(p, { x, y, size, text, color }) {
   const edge = Math.max(1, size * 0.028);
   p.text(text, x + edge * 1.4, y + edge * 1.4, size, { color: mix(color, "#000000", 0.62) });
-  p.text(text, x, y, size, { color, glow: size * 0.16 });
+  p.text(text, x, y, size, { color, glow: size * 0.06 });
   p.text(text, x, y, size, { color: mix(color, "#ffffff", 0.75) });
   p.text(text, x, y + size * 0.012, size, { color: p.down(0, -size, size, "#ffffff", "#fffaf0", mix(color, "#ffffff", 0.45), color) });
 }

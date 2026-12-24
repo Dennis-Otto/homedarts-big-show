@@ -31,14 +31,16 @@ export function placesOf(width, height, sides = 2) {
   const across = 3.62;
   const high = across / wide;
   const many = sides > 4 ? 0.36 : sides > 2 ? 0.42 : 0.48;
-  const share = Math.min(many, 3.35 / high);
+  // On a screen that is broad for an upright one, such as a turned monitor, the board takes what the scores don't fill.
+  const need = sides > 4 ? 3.1 : sides > 2 ? 2.8 : 2.45;
+  const share = Math.min(wide > 0.62 ? Math.max(many, 1 - (need + 0.16) / high) : many, 3.35 / high);
   const scale = Math.min(1, (high * share) / 3.3);
   const line = high / 2 - high * share;
   return {
     high,
     tall: true,
     board: { x: 0, y: high / 2 - (high * share) / 2, scale },
-    panel: { x: 0, y: (line - high / 2 + 0.16) / 2 + 0.04, w: across - 0.24, h: line + high / 2 - 0.26, z: -0.2, turn: 0 },
+    panel: { x: 0, y: (line - high / 2 + 0.08) / 2 + 0.04, w: across - 0.24, h: line + high / 2 - 0.18, z: -0.2, turn: 0 },
   };
 }
 

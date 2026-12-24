@@ -53,6 +53,7 @@ export class Director {
     this.number = stage.number = new Number3D(stage.letters);
     stage.panel.group.add(this.number.group);
     this.time = 0;
+    this.flat = false; // whether what one reads lies over the hall, see hall.js
     this.flights = [];
     this.kick = 0;
     this.model = null;
@@ -546,6 +547,7 @@ export class Director {
   }
 
   draw() {
+    this.stage.bare = this.flat && !this.moment;
     this.stage.draw(this.time);
   }
 }

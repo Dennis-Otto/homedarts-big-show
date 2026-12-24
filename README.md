@@ -80,7 +80,7 @@ skin_big-show:
 - **The caller comes first.** Music, crowd and big moments step far back while he speaks.
 - **The game never waits.** The next dart, a tap or an undo ends every moment.
 - **4 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, and your browser keeps them. Nothing comes from the internet.
-- **60 pictures a second** on a computer with a graphics card. A smaller device gives up sharpness and mirrors by itself, before it gives up the hall.
+- **60 pictures a second** on a computer with a graphics card. A smaller device gives up people at the back, the mirror of the floor and every second picture by itself. The board and the scores are always as sharp as your screen.
 - **Nothing large flashes** more than three times a second, and with less motion everything stands still.
 - **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
 - **A second screen** that shows only the big moments works as well, in 3D from HomeDarts 2.14.1 on and in the light version before.

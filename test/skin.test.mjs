@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { Pace } from "../src/hall.js";
+import { Pace, state as hallState } from "../src/hall.js";
 import { heatOf } from "../src/heat.js";
 import { Letters } from "../src/engine/letters.js";
 import { modelOf } from "../src/paint/model.js";
@@ -281,31 +281,45 @@ test("the hall is loaded only where a graphics card draws it", async () => {
     assert.deepEqual(await asks(card), ["big-show-hall.js"]);
 });
 
-test("a slow device gives up sharpness in the room that the hall has now: that of the moment, or that of the scene", () => {
+test("a slow device gives up what nobody misses first, and never the sharpness of what one reads", () => {
   const calls = [];
   const director = {
     width: 800,
     height: 300,
     now: { width: 1280, height: 720 },
     moment: {},
-    resize: (room) => calls.push(["moment", room.width, room.height]),
-    room: (width, height) => calls.push(["scene", width, height]),
+    resize: (room) => calls.push(["moment", room.width, room.height, room.ratio]),
+    room: (...room) => calls.push(["scene", ...room]),
   };
-  const pace = new Pace({ director, stage: { simple() {} }, ratio: () => 1 });
-  const slow = (delta, pictures = 45) => Array.from({ length: pictures }, () => pace.frame(delta)).every(Boolean);
-  assert.ok(slow(16.7) && calls.length === 0, "60 pictures a second are fine");
-  assert.ok(slow(30));
+  const stage = { quality: 3, few: false, simple: () => (stage.few = true) };
+  const pace = new Pace({ director, stage, ratio: () => hallState.sharp });
+  const run = (delta, pictures) => Array.from({ length: pictures }, () => pace.frame(delta)).every(Boolean);
+  assert.ok(run(16.7, 90) && !calls.length, "60 pictures a second are fine");
+  assert.ok(run(30, 45) && stage.few && stage.quality === 3);
+  assert.deepEqual(calls.at(-1), ["moment", 1280, 720, 1], "a moment has a room of its own");
   director.moment = null;
-  assert.ok(slow(30, 75));
-  assert.deepEqual(calls, [
-    ["moment", 1280, 720],
-    ["scene", 800, 300],
-  ]);
-  // A second screen has no scene, and nothing to make sharper.
-  Object.assign(director, { width: 0, height: 0 });
-  assert.ok(slow(30, 75));
-  assert.equal(calls.length, 2);
-  assert.ok(!slow(60, 160), "and in the end it stays light");
+  assert.ok(run(30, 65) && stage.quality === 1 && !pace.half);
+  assert.ok(run(30, 65) && pace.half && !director.flat);
+  // Every second picture is left out now, and 30 of them a second are fine.
+  assert.deepEqual([pace.due(16.7), Math.round(pace.due(16.7)), pace.due(16.7)], [0, 33, 0]);
+  assert.ok(run(33.4, 90) && !director.flat);
+  assert.ok(run(44, 65) && director.flat, "before the hall loses pixels, what one reads lies over it");
+  assert.deepEqual(calls.at(-1), ["scene", 800, 300, 0.85]);
+  assert.ok(run(44, 65));
+  assert.deepEqual(calls.at(-1), ["scene", 800, 300, 0.7]);
+  // A second screen has no scene, and nothing to make smaller.
+  assert.ok(!run(44, 65), "and in the end it stays light");
+  assert.equal(calls.length, 5);
+});
+
+test("a very slow device doesn't stumble through every step", () => {
+  const director = { width: 0, height: 0, moment: null };
+  const pace = new Pace({ director, stage: { simple() {} }, ratio: () => 1 });
+  assert.ok(Array.from({ length: 20 }, () => pace.frame(100)).every(Boolean));
+  assert.equal(pace.step, 3);
+  assert.ok(Array.from({ length: 40 }, () => pace.frame(100)).every(Boolean));
+  assert.equal(pace.step, 5, "the smallest hall is tried before it closes");
+  assert.ok(!Array.from({ length: 40 }, () => pace.frame(100)).every(Boolean));
 });
 
 test("what the next dart can win, in both forms that HomeDarts had", () => {

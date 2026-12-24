@@ -189,13 +189,12 @@ export class Stage {
     list.forEach((one, n) => (one.visible = seen[n]));
   }
 
-  // Less for a small graphics card: hard edges, fewer people, no shadow that moves.
+  // Less for a small graphics card: fewer people, no haze, a smaller shadow. The edges stay smooth.
   simple() {
     if (this.plain) return;
     this.plain = true;
-    this.film.main.samples = 0;
-    this.film.main.dispose();
-    this.crowd.mesh.geometry.instanceCount = 900;
+    this.haze.mesh.visible = false;
+    this.crowd.fewer(1400);
     this.key.shadow.mapSize.set(1024, 1024);
     this.key.shadow.map?.dispose();
     this.key.shadow.map = null;
@@ -221,9 +220,15 @@ export class Stage {
     this.rig.shared.time.value = time;
     this.board.crown.uniforms.time.value = time;
     film.set.time.value = time % 97;
+    // Where a sharp picture of them lies over the hall, the board and the screen aren't here.
+    const [board, panel] = [this.board.group, this.panel.group];
+    const seen = [board.visible, panel.visible];
+    if (this.bare) board.visible = panel.visible = false;
+    renderer.shadowMap.autoUpdate = !this.bare;
     if (this.quality > 1) floor.reflect(renderer, scene, camera, [this.crowd.mesh, this.haze.mesh]);
     else floor.uniforms.on.value = 0;
     film.draw(scene, camera);
+    [board.visible, panel.visible] = seen;
   }
 
   destroy() {

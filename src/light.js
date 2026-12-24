@@ -22,6 +22,7 @@ export const LIGHT = `
   .hall > .ring { position: absolute; border-radius: 50%; border: .35cqh solid #fff; translate: -50% -50%; box-shadow: 0 0 2cqh var(--c), inset 0 0 1cqh var(--c); animation: ring 1.1s ease-out infinite; }
   @keyframes ring { from { scale: 3.6; opacity: 0; } 30% { opacity: 1; } 70% { scale: 1; opacity: 1; } to { scale: 1; opacity: .2; } }
   .hall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(75% 90% at 50% 45%, transparent 55%, #000b); pointer-events: none; }
+  .hall.glass { background: none; } .hall.glass > :is(.plate, .tone, .ray), .hall.glass::after { display: none; }
   .hall.leg > .plate { opacity: .45; } .hall.leg > .tone { opacity: .2; }
   .hall.set > .plate, .hall.match > .plate { opacity: .16; } .hall.set > .tone, .hall.match > .tone { opacity: .12; } .hall:is(.leg, .set, .match) > .ray { display: none; }
 `;
@@ -48,10 +49,12 @@ export function picture(address) {
 const there = (image) => image.complete && image.naturalWidth > 0;
 
 export class Light {
-  constructor(root, ui, theme) {
+  // `glass`: only the board and the screen, for a hall in 3D that lies below.
+  constructor(root, ui, theme, { glass = false } = {}) {
     this.theme = theme;
+    this.kind = glass ? "hall glass" : "hall";
     this.root = document.createElement("div");
-    this.root.className = "hall";
+    this.root.className = this.kind;
     this.root.innerHTML =
       '<div class="plate"></div><div class="tone"></div><div class="ray" style="left:12%"></div><div class="ray" style="left:46%"></div><div class="ray" style="left:76%"></div><canvas></canvas>';
     root.append(this.root);
@@ -99,7 +102,7 @@ export class Light {
     const before = this.model;
     const model = (this.model = modelOf(state, ui, this.theme));
     model.tense = model.stakes?.decides ?? null;
-    this.root.className = `hall ${model.tense ?? ""}`;
+    this.root.className = `${this.kind} ${model.tense ?? ""}`;
     this.root.style.setProperty("--c", model.up.color);
     this.beds = bedsOf(state);
     const { darts, visit } = state;
@@ -112,7 +115,13 @@ export class Light {
     else if (!this.places || before?.sides.length !== model.sides.length) this.settle();
     else this.write();
     this.aim();
-    return change.animate && this.darts.some((dart) => dart.since === this.time);
+    this.moves = change.animate && this.darts.some((dart) => dart.since === this.time);
+    return this.moves;
+  }
+
+  // The same as move(), and nothing while nothing moves.
+  go(delta) {
+    if (this.moves) this.moves = this.move(delta);
   }
 
   // One dart can win: rings close in on its bed.

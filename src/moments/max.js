@@ -97,8 +97,10 @@ export function max(d, { darts, name, color, count = 1, version = 0 }) {
       if (people) {
         // From the middle of the crowd.
         const k = after - 1.75;
-        view.from.set(1.5 - k * 0.5, -1.3 + k * 0.06, 16.4 / slim - k * 0.3);
-        view.to.set(0.1, 0.75, 0);
+        // From the middle of the people; on an upright screen from above them, where they would hide the number.
+        const tall = d.wide < 1;
+        view.from.set(1.5 - k * 0.5, tall ? 1.3 + k * 0.1 : -1.3 + k * 0.06, (tall ? far[2] : 16.4 / slim) - k * 0.3);
+        view.to.set(0.1, tall ? 0.35 : 0.75, 0);
         view.fov = 27;
       } else if (after >= 3.5) {
         const k = after - 3.5;

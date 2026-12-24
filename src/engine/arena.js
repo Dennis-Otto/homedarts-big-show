@@ -605,6 +605,17 @@ export class Crowd {
     );
     this.mesh.frustumCulled = false;
   }
+
+  // So many of them, from every row, and still the far ones first.
+  fewer(count) {
+    const { geometry } = this.mesh;
+    const all = geometry.instanceCount;
+    if (count >= all) return;
+    for (const { array } of [geometry.attributes.place, geometry.attributes.kind])
+      for (let k = 0; k < count; k += 1) array.copyWithin(k * 4, Math.floor((k * all) / count) * 4, Math.floor((k * all) / count) * 4 + 4);
+    geometry.attributes.place.needsUpdate = geometry.attributes.kind.needsUpdate = true;
+    geometry.instanceCount = count;
+  }
 }
 
 /* Haze that hangs in the hall ---------------------------------------------------------------------------------------- */

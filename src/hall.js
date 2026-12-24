@@ -46,49 +46,94 @@ class Hall {
 }
 
 /*
- * Watches how long the pictures take, and gives up what is seen least: first sharpness, then the mirror of the floor, then the
- * smooth edges. Below that the hall closes, and the light version goes on.
+ * Watches how long the pictures take, and gives up what nobody misses first: people at the back and the haze, then the mirror of the
+ * floor, then every second picture. Only then the hall itself loses pixels, never more than three of ten in each direction, and what
+ * one reads lies over it from then on, as sharp as the screen: the board and the scores, by the painter of the light version. Whoever
+ * can't do that either gets the light version.
  */
+const STEPS = [{}, { few: true }, { few: true, dull: true }, { few: true, dull: true, half: true }];
+STEPS.push({ ...STEPS[3], flat: true, sharp: 0.85 }, { ...STEPS[3], flat: true, sharp: 0.7 });
+// Where it ended is where the next page begins, one step above it: so a device doesn't stumble each time, and may get better.
+const KEPT = "homedarts-big-show pace";
+const kept = {
+  get step() {
+    try {
+      return Math.max(0, Math.min(STEPS.length, Number(localStorage.getItem(KEPT)) || 0) - 1);
+    } catch {
+      return 0;
+    }
+  },
+  set step(step) {
+    try {
+      localStorage.setItem(KEPT, String(step));
+    } catch {
+      // A browser that keeps nothing begins anew.
+    }
+  },
+};
+
 export class Pace {
   constructor(hall) {
     this.hall = hall;
     this.list = [];
     this.step = 0;
     this.calm = 0;
+    this.waits = 0;
+  }
+
+  // How long it is since the last picture, or 0 where the next one is to be left out.
+  due(delta) {
+    this.waits += delta;
+    if (this.half && this.waits < 28) return 0;
+    const { waits } = this;
+    this.waits = 0;
+    return waits;
   }
 
   frame(delta) {
-    if (delta <= 0 || delta >= 99) return true;
+    if (delta <= 0) return true;
     if (this.calm > 0) {
       this.calm -= 1;
       return true;
     }
     this.list.push(delta);
-    if (this.list.length < 45) return true;
-    const middle = [...this.list].sort((a, b) => a - b)[22];
+    if (this.list.length < (delta > 70 ? 20 : 45)) return true;
+    const middle = [...this.list].sort((one, two) => one - two)[this.list.length >> 1];
     this.list = [];
-    if (middle < 21) return true;
+    if (middle < (this.half ? 42 : 21)) return true;
     return this.less(middle);
   }
 
   less(took) {
-    const { stage, director } = this.hall;
-    this.step += took > 45 ? 2 : 1;
-    this.calm = 30;
-    if (this.step > 5) {
+    // The last step is tried by everybody before the hall closes.
+    const last = STEPS.length - 1;
+    this.step = this.step < last ? Math.min(last, this.step + (took > 70 ? 3 : took > 45 ? 2 : 1)) : last + 1;
+    this.calm = 20;
+    kept.step = this.step;
+    if (this.step >= STEPS.length) {
       state.slow = true;
       return false;
     }
-    if (this.step >= 1) state.sharp = this.step >= 4 ? 0.5 : this.step >= 3 ? 0.62 : this.step >= 2 ? 0.75 : 0.85;
-    if (this.step >= 3) stage.quality = 1;
-    if (this.step >= 4) stage.simple();
+    this.apply();
+    return true;
+  }
+
+  apply(step = this.step) {
+    this.step = step;
+    const { few, dull, half = false, flat = false, sharp = 1 } = STEPS[step];
+    const { stage, director } = this.hall;
+    if (few) stage.simple();
+    if (dull) stage.quality = 1;
+    this.half = half;
+    director.flat = flat;
+    state.sharp = sharp;
     // A moment has a room of its own, larger than the one of the scene.
     if (director.width) director.ratio = this.hall.ratio(director.width, director.height);
     const { width, height } = director.moment ? director.now : director;
+    if (!width) return;
     const ratio = this.hall.ratio(width, height);
     if (director.moment) director.resize({ width, height, ratio });
-    else if (width) director.room(width, height, ratio);
-    return true;
+    else director.room(width, height, ratio);
   }
 }
 
@@ -116,6 +161,7 @@ export async function open(ui, theme, breathe) {
   const { stage, director } = hall;
   await stage.warm(breathe);
   await director.warm(breathe);
+  hall.pace.apply(kept.step);
   hall.ready = !hall.lost;
 }
 
@@ -168,10 +214,13 @@ export const scene = (about) => ({
     };
     const frame = (time, delta) => {
       if (hall.lent) return true;
-      director.move(seconds(delta));
+      const since = hall.pace.due(delta);
+      if (delta > 0 && since === 0) return true;
+      glaze(hall, home, since);
+      director.move(seconds(since));
       director.draw();
       if (ui.motion === "reduced") return false;
-      if (!hall.lost && hall.pace.frame(delta)) return true;
+      if (!hall.lost && hall.pace.frame(since)) return true;
       // Too slow for 3D, or the context is gone: the light version takes over in the same picture.
       leave(hall, home);
       titles.off();
@@ -187,6 +236,7 @@ export const scene = (about) => ({
         }
         home.last = [now, change];
         sized();
+        home.glass?.show(now, change, ui2, sizeOf(home, home.glass));
         if (hall.lent) {
           photograph(home);
           ui.frame(frame);
@@ -216,6 +266,24 @@ function photograph(home) {
   home.under.show(home.last[0], { animate: false }, home.ui, width === home.under.width && height === home.under.height ? null : { width, height });
 }
 
+// The room of a scene, where the picture in it has another one.
+function sizeOf({ root, ui }, { width, height }) {
+  const room = roomOf(ui, root);
+  return room.width === width && room.height === height ? null : room;
+}
+
+// What one reads, in every pixel of the screen, over a hall that has fewer: the board, the darts and the scores.
+function glaze({ director }, home, since) {
+  if (!director.flat || !home.last) return;
+  if (!home.glass) {
+    home.glass = new Light(home.root, home.ui, home.theme, { glass: true });
+    home.titles.root.before(home.glass.root);
+    home.glass.show(home.last[0], { animate: false }, home.ui, sizeOf(home, home.glass));
+  }
+  home.glass.root.style.visibility = director.moment ? "hidden" : "";
+  if (since > 0) home.glass.go(since);
+}
+
 // The hall comes to the scene that has it, as it stands there, or rests where there is none.
 function enter(hall) {
   const { director, canvas, home } = hall;
@@ -227,9 +295,11 @@ function enter(hall) {
   director.wear(home.theme);
   director.titles = home.titles;
   director.ui = home.ui;
-  home.titles.root.before(canvas); // the letters stand in front of the hall
+  // The letters stand in front of the hall, and so does what one reads.
+  (home.glass?.root ?? home.titles.root).before(canvas);
   if (home.under) home.under.root.style.visibility = "hidden";
   if (!home.last) return;
+  glaze(hall, home, 0);
   const { clientWidth: width, clientHeight: height } = home.root;
   if (width && height) director.room(width, height, hall.ratio(width, height));
   director.show(home.last[0], { cause: "other", events: [], animate: false }, home.ui);
@@ -240,6 +310,7 @@ function leave(hall, home) {
   if (hall.home !== home) return;
   hall.home = null;
   home.under?.destroy();
+  home.glass?.destroy();
   if (!hall.lent) enter(hall);
 }
 
@@ -263,6 +334,7 @@ export function show(name, theme, tell, { over = "screen", ms }, flat) {
       const { director, canvas, home } = hall;
       // Until the hall is back, its photograph stands in its place.
       if (home?.last) photograph(home);
+      if (home?.glass) home.glass.root.style.visibility = "hidden";
       hall.lent = true;
       hall.card = cardOf(root);
       if (director.moment) director.close();
@@ -291,9 +363,11 @@ export function show(name, theme, tell, { over = "screen", ms }, flat) {
       let gone = false;
       const frame = (time, delta) => {
         if (gone) return false;
-        director.move(seconds(delta));
+        const since = hall.pace.due(delta);
+        if (delta > 0 && since === 0) return true;
+        director.move(seconds(since));
         director.draw();
-        hall.pace.frame(delta);
+        hall.pace.frame(since);
         if (moment.time < moment.long && !hall.lost) return true;
         end();
         return false;
