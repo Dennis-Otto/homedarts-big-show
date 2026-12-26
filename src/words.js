@@ -1,4 +1,4 @@
-/* The words of the show that the card doesn't have, in its five languages. */
+/* The words of the show that the card doesn't have, in its five languages. Three of them are for none, one and many. */
 const WORDS = {
   en: {
     round: "Round",
@@ -22,7 +22,6 @@ const WORDS = {
     set: "For the set",
     missed: "missed by",
     record: "Board record",
-    before: "before",
     average: "Average",
     checkout: "Checkout",
     winner: "Winner",
@@ -47,6 +46,9 @@ const WORDS = {
     paused: "Board paused",
     become: "Hit your {bed} to be a killer",
     own: "Hit your {bed}",
+    mark: ["No marks", "mark", "marks"],
+    stroke: ["No strokes", "stroke", "strokes"],
+    run: ["No runs", "run", "runs"],
   },
   de: {
     round: "Runde",
@@ -70,7 +72,6 @@ const WORDS = {
     set: "Zum Satz",
     missed: "daneben um",
     record: "Board-Rekord",
-    before: "bisher",
     average: "Average",
     checkout: "Checkout",
     winner: "Sieger",
@@ -95,6 +96,9 @@ const WORDS = {
     paused: "Board pausiert",
     become: "Triff dein {bed}, dann bist du Killer",
     own: "Triff dein {bed}",
+    mark: ["Keine Marks", "Mark", "Marks"],
+    stroke: ["Kein Schlag", "Schlag", "Schläge"],
+    run: ["Keine Runs", "Run", "Runs"],
   },
   es: {
     round: "Ronda",
@@ -118,7 +122,6 @@ const WORDS = {
     set: "Por el set",
     missed: "por",
     record: "Récord de la diana",
-    before: "antes",
     average: "Media",
     checkout: "Cierre",
     winner: "Ganador",
@@ -143,6 +146,9 @@ const WORDS = {
     paused: "Diana en pausa",
     become: "Acierta tu {bed} y serás killer",
     own: "Acierta tu {bed}",
+    mark: ["Sin marcas", "marca", "marcas"],
+    stroke: ["Sin golpes", "golpe", "golpes"],
+    run: ["Sin carreras", "carrera", "carreras"],
   },
   fr: {
     round: "Tour",
@@ -166,7 +172,6 @@ const WORDS = {
     set: "Pour le set",
     missed: "manqué de",
     record: "Record de la cible",
-    before: "avant",
     average: "Moyenne",
     checkout: "Checkout",
     winner: "Vainqueur",
@@ -191,6 +196,9 @@ const WORDS = {
     paused: "Cible en pause",
     become: "Touchez votre {bed} pour devenir killer",
     own: "Touchez votre {bed}",
+    mark: ["Aucune marque", "marque", "marques"],
+    stroke: ["Aucun coup", "coup", "coups"],
+    run: ["Aucun point", "point", "points"],
   },
   nl: {
     round: "Ronde",
@@ -214,7 +222,6 @@ const WORDS = {
     set: "Voor de set",
     missed: "ernaast",
     record: "Bordrecord",
-    before: "eerst",
     average: "Gemiddelde",
     checkout: "Checkout",
     winner: "Winnaar",
@@ -239,6 +246,9 @@ const WORDS = {
     paused: "Bord pauzeert",
     become: "Raak je {bed} en je bent killer",
     own: "Raak je {bed}",
+    mark: ["Geen marks", "mark", "marks"],
+    stroke: ["Geen slagen", "slag", "slagen"],
+    run: ["Geen runs", "run", "runs"],
   },
 };
 export const words = (language) => ({ ...WORDS.en, ...WORDS[String(language).slice(0, 2)] });

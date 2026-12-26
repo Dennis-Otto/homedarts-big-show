@@ -11,7 +11,7 @@ const spot = (darts) => {
   return [known.reduce((sum, dart) => sum + dart.x, 0) / known.length, known.reduce((sum, dart) => sum + dart.y, 0) / known.length];
 };
 
-export function max(d, { darts, name, color, count = 1, version = 0 }) {
+export function max(d, { darts, name, color, count = 1, version = 0, record = null }) {
   const { stage, set, desk } = d;
   const { view, board } = stage;
   // 0: the number falls behind the third dart. 1: one, eight, nought, each with its own stroke. 2: time stands still around the darts.
@@ -30,7 +30,7 @@ export function max(d, { darts, name, color, count = 1, version = 0 }) {
   desk.colors("#ffa51f", d.theme.second, true);
   set.colors("#ffb52e", "#fff4d6", color, "#ffd98a");
   board.glow({ T20: [3.2, 1.5, 0.3, 1] });
-  wallWords(stage.wall, "180", "#ffb63d");
+  wallWords(stage.wall, record ?? "180", "#ffb63d");
   const LAND = [0.98, 1.52, 1.78][style];
   const lands = [
     [LAND, LAND + 0.012, LAND + 0.024],
@@ -166,8 +166,8 @@ export function max(d, { darts, name, color, count = 1, version = 0 }) {
           { long: 2.4 + count, fast: 9.5 },
         )
         .at(after - 0.28);
-      if (count > 1 || style === 2) set.rain.at(after - 0.9);
-      if (after > 0.7) d.titles.third("max", name, color, [count > 1 ? `${count} × 180` : d.say.max]);
+      if (count > 1 || style === 2 || record) set.rain.at(after - 0.9);
+      if (after > 0.7) d.titles.third("max", name, color, [count > 1 ? `${count} × 180` : d.say.max], record);
     },
     end() {
       gold.group.removeFromParent();

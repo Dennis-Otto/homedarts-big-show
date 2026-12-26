@@ -51,11 +51,6 @@ export function react(d, event, state, change, ui) {
       d.sound("sting", 0.2);
       third(event.player.name, color, say.throws);
       break;
-    case "personal_best":
-      d.wave("#ffb52e", 1.6);
-      d.sound("ping", 0.4);
-      third(ui.number(event.value, Number.isInteger(event.value) ? 0 : 1), color, say.record, event.player.name);
-      break;
     default:
   }
 }

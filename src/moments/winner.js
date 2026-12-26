@@ -7,7 +7,7 @@ import { wallWords } from "../engine/arena.js";
 import { encore } from "./encore.js";
 import { clamp, FLOOR, hit, into, mix, out, smooth, span } from "./kit.js";
 
-export function winner(d, { darts, names, color, line = "", guests = [], own = {} }) {
+export function winner(d, { darts, names, color, line = "", record = null, guests = [], own = {} }) {
   const { stage, set, desk } = d;
   const { view, board } = stage;
   const wide = d.wide;
@@ -163,7 +163,7 @@ export function winner(d, { darts, names, color, line = "", guests = [], own = {
         .at(after - 0.2);
       void span;
       if (after > 4.2) d.titles.off();
-      else if (after > 1.2) d.titles.third("winner", d.say.winner, "#ffb52e", [line]);
+      else if (after > 1.2) d.titles.third("winner", d.say.winner, "#ffb52e", [line], record);
     },
     end() {
       for (const word of words) word.group.removeFromParent();

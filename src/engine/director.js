@@ -226,7 +226,7 @@ export class Director {
     const { stage, model, pen, number } = this;
     if (!model) return;
     const { canvas } = stage.panel;
-    const hero = paint(pen, canvas.width, canvas.height, model, { solid: true });
+    const hero = paint(pen, canvas.width, canvas.height, model, { solid: true, blocks: this.places.blocks });
     stage.panel.shown();
     number.group.visible = hero !== null;
     if (!hero) return;

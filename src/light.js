@@ -153,7 +153,7 @@ export class Light {
   }
 
   write() {
-    paint(this.screenPen, this.screen.width, this.screen.height, this.model);
+    paint(this.screenPen, this.screen.width, this.screen.height, this.model, { blocks: this.places.blocks });
     this.draw();
   }
 

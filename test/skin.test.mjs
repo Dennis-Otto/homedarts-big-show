@@ -125,12 +125,12 @@ test("the screen says who throws and how it stands, in every game and every room
   for (const [name, state] of Object.entries(states)) {
     const model = modelOf(state, ui, themeOf());
     for (const [width, height] of ROOMS) {
-      const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
+      const { panel, high, blocks } = placesOf(width, height, model.sides.length, model.shape);
       const unit = height / high;
       assert.ok(panel.w * unit > 60 && panel.h * unit > 40, `${name} in ${width} × ${height} has no room`);
       for (const tense of [null, "match"]) {
         const pen = context();
-        paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense });
+        paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense }, { blocks });
         assert.ok(pen.said.length, `${name} says nothing`);
         assert.ok(!pen.said.some((text) => /undefined|NaN|null|\[object/.test(text)), `${name}: ${pen.said.join(" | ")}`);
       }
@@ -141,10 +141,10 @@ test("the screen says who throws and how it stands, in every game and every room
 // What the screen writes for a state, in a room.
 function screen(state, [width, height] = [1850, 730]) {
   const model = modelOf(state, ui, themeOf());
-  const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
+  const { panel, high, blocks } = placesOf(width, height, model.sides.length, model.shape);
   const pen = context();
   const unit = height / high;
-  paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense: model.stakes?.decides ?? null });
+  paint(new Pen(pen), Math.round(panel.w * unit), Math.round(panel.h * unit), { ...model, tense: model.stakes?.decides ?? null }, { blocks });
   return { model, said: pen.said, sizes: pen.sizes };
 }
 
@@ -168,6 +168,16 @@ test("the places for the darts have only darts, and what to throw next stands fo
 });
 
 // Beside the keypad: an iPad and a tablet, lying down and upright, with and without the side menu of Home Assistant.
+const PHONES = [
+  [399, 260],
+  [399, 239],
+  [399, 218],
+  [806, 299],
+  [806, 283],
+  [382, 349],
+  [382, 313],
+  [382, 662],
+];
 const BESIDE = [
   [659, 510],
   [516, 576],
@@ -181,7 +191,7 @@ const BESIDE = [
 // Where each text stands on the screen, with letters that are as wide as those of the mock above.
 function texts(state, [width, height], more = {}) {
   const model = { ...modelOf(state, ui, themeOf()), ...more };
-  const { panel, high } = placesOf(width, height, model.sides.length, model.shape);
+  const { panel, high, blocks } = placesOf(width, height, model.sides.length, model.shape);
   const unit = height / high;
   const [w, h] = [Math.round(panel.w * unit), Math.round(panel.h * unit)];
   const found = [];
@@ -201,7 +211,7 @@ function texts(state, [width, height], more = {}) {
       })[key] ?? all[key],
     set: (all, key, value) => ((all[key] = value), true),
   });
-  paint(new Pen(spy), w, h, model);
+  paint(new Pen(spy), w, h, model, { blocks });
   return { found, w, h };
 }
 
@@ -218,7 +228,7 @@ function party(state, count) {
 test("beside the keypad, no text is cut, lies over another one or leaves the screen, in any game", () => {
   for (const [name, state] of Object.entries(states))
     for (const count of [null, 2, 3, 4, 8].filter((one) => !one || (state.game.sides.length > 1 && !state.game.throws)))
-      for (const room of [...BESIDE, ...ROOMS.slice(0, 6)]) {
+      for (const room of [...BESIDE, ...PHONES, ...ROOMS.slice(0, 6)]) {
         const where = `${name} with ${count ?? "its"} sides in ${room.join(" × ")}`;
         const { found, w, h } = texts(count ? party(state, count) : state, room);
         for (const [n, one] of found.entries()) {
@@ -243,6 +253,78 @@ test("beside the keypad, Baseball, Golf and Tactics keep their names, their head
   for (const room of BESIDE.slice(0, 6)) {
     const row = texts(party(states.tactics, 2), room).found.find(({ text }) => text === "15");
     assert.ok(row.h > 14, `Tactics in ${room}: a row of twelve is ${row.h} high`);
+  }
+});
+
+test("on a phone, twelve rows stand in two blocks, so that one can read them", () => {
+  const rowsOf = (count, room) => {
+    const game = party(states.tactics, count);
+    for (const side of game.game.sides) side.score = 300;
+    return texts(game, room).found.filter(({ text }) => /^1\d$|^20$/.test(text));
+  };
+  for (const count of [2, 3, 4])
+    for (const room of PHONES.slice(0, 7)) {
+      const rows = rowsOf(count, room);
+      const tops = [...new Set(rows.map(({ y, h }) => Math.round(y + h / 2)))].sort((one, two) => one - two);
+      assert.equal(tops.length, 6, `${count} in ${room}`);
+      const steps = tops.slice(1).map((top, n) => top - tops[n]);
+      assert.ok(Math.max(...steps) - Math.min(...steps) <= 1, `${steps}: all rows have the same height`);
+      // Before, a row was 15 pixels high.
+      assert.ok(steps[0] > 23, `${count} in ${room}: ${steps[0]}`);
+    }
+  assert.equal(new Set(rowsOf(2, [1850, 730]).map(({ y }) => y)).size, 11, "a large screen has all of them below each other");
+});
+
+// Names that begin the same: a table has to tell them apart in every room.
+const CALLED = {
+  "TEST 1": Array.from({ length: 8 }, (_, n) => `Test ${n + 1}`),
+  "TEST 8 to 15": Array.from({ length: 8 }, (_, n) => `Test ${n + 8}`),
+  "one word": ["Alexandra", "Alexander", "Alexa", "Alex", "Alexandrine", "Alexis", "Alexej", "Alexia"],
+  "two words": ["Christopher James", "Christopher Jones", "Christoph", "Christa", "Christian", "Christiane", "Christina", "Christel"],
+  long: [
+    "Wolfeschlegelstein",
+    "Alexandra-Marie",
+    "Maximilian der II.",
+    "Bartholomäus",
+    "Christopher James",
+    "Konstantinopel",
+    "Mia & der Papagei",
+    "Anna-Lena Müller",
+  ],
+};
+// Whether somebody who reads the label can mean this name: it is the name, or its parts between the dots stand in it in this order.
+const means = (label, name) => {
+  if (label === name) return true;
+  const parts = label.split(".").map((part) => part.trim());
+  if (parts.length < 2 || !name.startsWith(parts[0])) return false;
+  const last = parts.at(-1);
+  if (last) return name.endsWith(last) && name.length >= parts[0].length + last.length;
+  return parts.length < 3 || name.indexOf(parts[1], parts[0].length) >= 0;
+};
+test("in every table and every room, a name is told from all others", () => {
+  for (const [name, state] of Object.entries(states)) {
+    if (state.game.throws || state.game.sides.length < 2) continue;
+    for (const [kind, all] of Object.entries(CALLED))
+      for (const count of [2, 3, 4, 6, 8]) {
+        const game = party(state, count);
+        const list = all.slice(0, count).map((one) => one.toLocaleUpperCase());
+        game.game.sides = game.game.sides.map((side, n) => ({ ...side, name: all[n], players: [{ ...side.players[0], name: all[n] }] }));
+        for (const room of [...BESIDE, ...PHONES, ...ROOMS.slice(0, 6)]) {
+          const where = `${name} for ${count}, ${kind}, in ${room.join(" × ")}`;
+          const said = texts(game, room).found.map(({ text }) => text);
+          const labels = said.filter((text) => list.some((one) => means(text, one)));
+          for (const label of labels) {
+            assert.equal(list.filter((one) => means(label, one)).length, 1, `${where}: ${label}`);
+            assert.doesNotMatch(label, /\d\.$/, `${where}: half a number`);
+          }
+          for (const one of list)
+            assert.ok(
+              labels.some((label) => means(label, one)),
+              `${where}: ${one} is missing in ${said}`,
+            );
+          assert.ok(!said.some((text) => text.includes("…")), `${where}: ${said}`);
+        }
+      }
   }
 });
 
@@ -360,13 +442,12 @@ test("every event has an answer, small ones stay in the hall, and an unknown one
     ["leg_won", { decides: "set", checkout: 121, darts: 12 }, "finish"],
     ["leg_tied", {}, "word"],
     ["drill_finished", { completed: true, score: 312, darts: 60 }, "finish"],
-    ["personal_best", { record: "bobs_27", value: 400, previous: 300 }, "finish"],
     ["player_out", {}, "out"],
     ["sent_back", { from: 120 }, "half"],
     ["score_halved", { from: 80, to: 40 }, "half"],
     ["bust", {}, "bust"],
-    ["visit", { points: 180, beds: [], bust: false }, "max"],
-    ["visit", { points: 140, beds: [], bust: false }, "ton"],
+    ["visit", { points: 180, scored: 180, marks: null, beds: [], bust: false }, "max"],
+    ["visit", { points: 140, scored: 140, marks: null, beds: [], bust: false }, "ton"],
     ["trick", { trick: "breakfast", value: 26, golden: false, dice: 0.4, times: 1 }, "trick"],
   ]) {
     const answer = ask(type, more);
@@ -378,11 +459,101 @@ test("every event has an answer, small ones stay in the hall, and an unknown one
   }
   for (const [type, more] of [
     ["dart", { bed: "T20", points: 60 }],
-    ["visit", { points: 60, beds: [], bust: false }],
+    ["visit", { points: 60, scored: 60, marks: null, beds: [], bust: false }],
   ])
     assert.equal(ask(type, more), null, `${type} makes no confetti`);
   for (const type of ["number_closed", "life_lost", "killer_made", "something_new"]) assert.equal(ask(type, { target: "20", lives: 2 }), undefined);
-  assert.equal(ask("personal_best", { record: "highest_checkout", value: 40, previous: 32 }), undefined, "a small best is a line in the hall");
+  assert.equal(ask("personal_best", { record: "bobs_27", value: 400, previous: 300 }), undefined, "it would cover the next player");
+});
+
+// What comes with a visit or a leg: the best of the board that it has set.
+const bestIn = (state, ...bests) => ({
+  ...state,
+  visit: { ...state.visit, events: bests.map(([record, value], n) => ({ id: 60 + n, visit: 3, dart: 3, type: "personal_best", record, value, previous: 1 })) },
+});
+test("a best of the board is said with the visit or the leg that sets it, and never by itself", () => {
+  const [player] = states.match.game.players;
+  const ask = (type, more, state = states.match, visit = 3) => plan({ id: 50, visit, dart: 3, type, player, winners: [player], ...more }, state, ui, themeOf());
+  const visit = (points) => ({ points, scored: points, marks: null, beds: [], bust: false });
+  const leg = { decides: "leg", checkout: 40, darts: 15 };
+  for (const [type, more, bests, facts] of [
+    ["visit", visit(180), [["highest_visit", 180]]],
+    ["visit", visit(140), [["highest_visit", 140]]],
+    ["leg_won", leg, [["fewest_darts_501", 15]], ["in 15 Darts"]],
+    [
+      "leg_won",
+      leg,
+      [
+        ["highest_visit", 100],
+        ["fewest_darts_501", 15],
+        ["highest_checkout", 40],
+      ],
+      ["Checkout 40"],
+    ],
+    ["leg_won", { ...leg, checkout: null }, [["best_cricket_mpr", 3.456]], ["MPR 3.46"]],
+    ["leg_won", { ...leg, checkout: 121 }, [["highest_checkout", 121]], ["Checkout"]],
+    ["match_won", {}, [["highest_checkout", 40]]],
+    ["drill_finished", { completed: true, score: 312, darts: 60 }, [["bobs_27", 312]]],
+  ]) {
+    const answer = ask(type, more, bestIn(states.match, ...bests));
+    assert.equal(answer.best, true, `${type}: the card would say it once more`);
+    // The end of a match says what the best is about, as nothing else there does.
+    const words = type === "match_won" ? "Board-Rekord: Checkout 40" : "Board-Rekord";
+    assert.equal(answer.tell.record, words);
+    assert.ok(answer.light.by.endsWith(words), `${type}: ${answer.light.by}`);
+    if (facts) assert.deepEqual(answer.tell.more, facts);
+    // Without one, and for one of another visit, nobody says so.
+    for (const none of [ask(type, more), ask(type, more, bestIn(states.match, ...bests), 2)]) {
+      assert.ok(!("best" in none) && none.tell.record === null, type);
+      assert.ok(!/Rekord/.test(none.light.by ?? ""), type);
+    }
+  }
+});
+
+test("a visit is worth what the game counts: marks in Cricket, and nothing where it counts nothing", () => {
+  const cricket = states.tactics;
+  const [player] = cricket.game.players;
+  const event = (marks, points, more = {}) => ({
+    id: 70,
+    visit: 3,
+    dart: null,
+    type: "visit",
+    beds: [],
+    points,
+    scored: null,
+    marks,
+    bust: false,
+    player,
+    ...more,
+  });
+  const ask = (one, state = cricket, language = "de") => plan(one, { ...state, match: state.match ?? {} }, { ...ui, language }, themeOf());
+  // T18 S18 Bull: 122 points on the board.
+  assert.deepEqual([ask(event(6, 122)).full, ask(event(6, 122)).tell.text, ask(event(6, 122)).light.title], ["ton", "6 Marks", "6 Marks"]);
+  assert.equal(ask(event(5, 100), cricket, "fr").tell.text, "5 marques");
+  assert.deepEqual([ask(event(6, 122)).tell.hot, ask(event(7, 140)).tell.hot], [false, true]);
+  assert.deepEqual([ask(event(9, 180)).full, ask(event(9, 180)).tell.text], ["finish", "9 Marks"], "the 180 of Cricket");
+  // T12 T14 T13 count nothing, and neither do three T20 in Killer.
+  for (const [marks, points] of [
+    [0, 117],
+    [0, 180],
+    [4, 160],
+  ])
+    assert.equal(ask(event(marks, points)), null);
+  assert.equal(ask(event(null, 180), states.killer_8), null);
+  // A HomeDarts that says it by itself knows best.
+  const told = { worth: { value: 6, unit: "marks", words: "6 Treffer" }, great: 1 };
+  assert.equal(ask(event(6, 122, told)).tell.text, "6 Treffer");
+  assert.equal(ask(event(null, 180, { scored: 180, worth: { value: 0, unit: "lives", words: "Kein Leben" }, great: 0 })), null);
+  // The line below a surprise.
+  const by = (state, visit) =>
+    plan({ id: 5, visit: 3, type: "trick", trick: "straight", player, dice: 0 }, { ...state, visit: { ...state.visit, ...visit } }, ui, themeOf()).tell.by;
+  assert.equal(by(cricket, { points: 117, scored: null, marks: 0 }), `${player.name} · Keine Marks`);
+  assert.equal(by(cricket, { points: 60, scored: null, marks: 1 }), `${player.name} · 1 Mark`);
+  assert.equal(by(states.golf, { points: 9, scored: 1, marks: null }), `${player.name} · 1 Schlag`);
+  assert.equal(by(states.baseball_6, { points: 36, scored: 2, marks: null }), `${player.name} · 2 Runs`);
+  assert.equal(by(states.match, { points: 26, scored: 26, marks: null }), `${player.name} · 26`);
+  assert.equal(by(states.killer_8, { points: 41, scored: null, marks: null }), player.name, "points are nothing in Killer");
+  assert.equal(by(states.match, { points: 57, scored: 0, marks: null, bust: true }), player.name);
 });
 
 test("the clip of the board camera says what it shows", () => {
@@ -403,7 +574,7 @@ test("on a second screen, which has no scene, the small things take the picture 
   assert.equal(ask("life_lost", { by: player, lives: 2 }).tell.text, "♥♥");
   assert.equal(ask("life_lost", { by: player, lives: 0 }).tell.text, player.name);
   assert.equal(ask("bull_off_won", {}).light.title, player.name);
-  assert.equal(ask("personal_best", { record: "highest_checkout", value: 40, previous: 32 }).tell.text, "40");
+  assert.equal(ask("personal_best", { record: "highest_checkout", value: 40, previous: 32 }), undefined);
   // Nothing may lie over a scene that isn't there.
   const bust = ask("bust", {});
   assert.deepEqual([bust.over, bust.light.over], ["card", "card"]);
@@ -415,7 +586,8 @@ test("on a second screen, which has no scene, the small things take the picture 
 test("the second 180 of a match knows that it is the second, also when the card asks twice", () => {
   const state = { ...states.match, game: { ...states.match.game, id: "again" } };
   const [player] = state.game.players;
-  const ask = (id) => plan({ id, type: "visit", visit: 1, dart: null, points: 180, beds: [], bust: false, player }, state, ui, themeOf()).tell.count;
+  const ask = (id) =>
+    plan({ id, type: "visit", visit: 1, dart: null, points: 180, scored: 180, marks: null, beds: [], bust: false, player }, state, ui, themeOf()).tell.count;
   assert.deepEqual([ask(1), ask(1), ask(2), ask(2), ask(3)], [1, 1, 2, 2, 3]);
 });
 

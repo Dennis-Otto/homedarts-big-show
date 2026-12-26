@@ -26,6 +26,8 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 
 Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich.
 
+Ein neuer Rekord deines Boards steht an der Wand der Halle, gleich im Film der 180 oder des Legs, die ihn gebracht haben.
+
 <img src="pictures/de/surprises.jpg" alt="Neun Überraschungen: ein Toaster, der eine 2 und eine 6 auswirft, während ein Spiegelei auf dem Board landet, ein Doppeldecker, eine Schnecke, die ein Rennen gewinnt, drei tanzende Zwanziger, ein Stier mit Nasenring, ein Hund, der einen Dart zurückbringt, eine Ente in einer überlaufenden Badewanne, ein Burger mit einem Dart zwischen den Lagen, und ein Dartboard, das sich duckt, mit Pflastern an der Wand" width="100%">
 
 Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
@@ -34,7 +36,7 @@ Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
 
 <img src="pictures/de/games.jpg" alt="Vier Spiele auf der Leinwand der Halle: Cricket mit seinen Zeichen, Killer zu acht mit den Leben als große Zahl, dem Double jedes Spielers als Schild und Fadenkreuzen, Golf mit der Karte von vier Spielern und Bob's 27 mit seinem Ziel" width="100%">
 
-X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
+X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Eine Aufnahme ist, was das Spiel daraus macht: T18, S18 und das Bull sind bei Cricket *6 Marks*. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
 
 ## Auf dem Handy und auf einem alten Tablet
 
