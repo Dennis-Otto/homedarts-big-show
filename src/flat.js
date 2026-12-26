@@ -56,5 +56,5 @@ function flash({ look = "plain", title, top, by, color: own = "#ffa51f", picture
 
 export const flat = {
   scene: (theme) => ({ mount: (root, state, ui) => still(root, ui, theme) }),
-  moment: ({ light }, ui) => (light ? flash(light, ui) : undefined),
+  moment: ({ light, best }, ui) => (light ? { ...flash(light, ui), best } : undefined),
 };

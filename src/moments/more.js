@@ -31,7 +31,7 @@ const shock = (d, t, at, y = 0.4, power = 0.045) => {
 };
 
 // A word that falls out of the roof, with as much of a party as it deserves.
-export function word(d, { darts = [], text, metal = "silver", color, name = "", more = [], sound = "sting", big = false }) {
+export function word(d, { darts = [], text, metal = "silver", color, name = "", more = [], sound = "sting", big = false, record = null }) {
   const { set, stage, desk } = d;
   const slim = behind(d, { darts, color, colors: [color, d.theme.second] });
   const made = stand(d, text, metal, color, { room: 8.4 * slim, high: big ? 2.2 : 1.8 });
@@ -64,20 +64,20 @@ export function word(d, { darts = [], text, metal = "silver", color, name = "", 
       set.smoke.uniforms.from.value.set(0, FLOOR, 1.9);
       set.smoke.at(t - LAND);
       if (big) set.paper.at(t - LAND);
-      if (t > 0.6) d.titles.third("word", name || more[0] || "", color, name ? more : more.slice(1));
+      if (t > 0.6) d.titles.third("word", name || more[0] || "", color, name ? more : more.slice(1), record);
     },
     end: () => made.group.removeFromParent(),
   };
 }
 
 // A leg, or a set: the dart that did it once more, then the name in the color of the player.
-export function leg(d, { darts, name, color, more = [], text, big }) {
+export function leg(d, { darts, name, color, more = [], text, big, record = null }) {
   const { set, stage, desk } = d;
   const { board } = stage;
   const slim = behind(d, { darts, color, colors: [color, d.theme.second] });
   const made = stand(d, name, "own", color, { room: 8.2 * slim, high: big ? 2.1 : 1.7 });
   set.colors(color, "#ffffff", color, "#ffd98a");
-  wallWords(stage.wall, text, "#ffffff");
+  wallWords(stage.wall, record ?? text, record ? "#ffb63d" : "#ffffff");
   const last = darts.at(-1);
   const place = last && last.x !== null ? [last.x, last.y] : [0, 0];
   const at = [place[0] * 1.08, 1.35 + place[1] * 1.08, -2.4];
@@ -141,21 +141,22 @@ export function leg(d, { darts, name, color, more = [], text, big }) {
           { long: 1.4, fast: 8 },
         )
         .at(t - LAND);
-      if (t > LAND + 0.15) d.titles.third("leg", text, color, more);
+      if (record) set.rain.at(t - LAND);
+      if (t > LAND + 0.15) d.titles.third("leg", text, color, more, record);
     },
     end: () => made.group.removeFromParent(),
   };
 }
 
-// A high finish, a record: the way there dart by dart, then its number in gold.
-export function finish(d, { darts, name, color, text, more = [], record = false, metal = "gold" }) {
+// A high finish, nine marks, a training that is done: the way there dart by dart, then its number in gold.
+export function finish(d, { darts, name, color, text, more = [], record = null, metal = "gold" }) {
   const { set, stage, desk } = d;
   const { board } = stage;
   const slim = behind(d, { darts, color, colors: ["#ffa51f", d.theme.second], y: 1.2, z: -1.6, size: 1.15 });
   const made = stand(d, text, metal, color, { room: 7 * slim, high: 2.3, z: 1.9 });
   set.colors("#ffb52e", "#fff4d6", color, "#ffd98a");
-  wallWords(stage.wall, text, "#ffffff");
-  const way = record ? [] : darts.filter((dart) => dart.x !== null && dart.x !== undefined);
+  wallWords(stage.wall, record ?? text, record ? "#ffb63d" : "#ffffff");
+  const way = darts.filter((dart) => dart.x !== null && dart.x !== undefined);
   const STEP = 0.52;
   const RISE = way.length * STEP + 0.05;
   const LAND = RISE + 0.5;
@@ -228,18 +229,20 @@ export function finish(d, { darts, name, color, text, more = [], record = false,
           { long: 2.4 },
         )
         .at(t - LAND - 0.2);
-      if (t > LAND + 0.5) d.titles.third("finish", name, color, more);
+      if (record) set.rain.at(t - LAND - 0.6);
+      if (t > LAND + 0.5) d.titles.third("finish", name, color, more, record);
     },
     end: () => made.group.removeFromParent(),
   };
 }
 
 // A hundred and more: the number comes in like a train; from 140 on, it burns.
-export function ton(d, { darts, name, color, text, hot }) {
+export function ton(d, { darts, name, color, text, hot, record = null }) {
   const { set, stage, desk } = d;
   const slim = behind(d, { darts, color, colors: [color, d.theme.second], y: 1.1, z: -1.8, size: 1.12 });
   const made = stand(d, text, "silver", color, { room: 6.6 * slim, high: 2.1, z: 1.7 });
   const STOP = 0.3;
+  if (record) wallWords(stage.wall, record, "#ffb63d");
   const wide = (made.width * made.size) / 2;
   if (hot)
     set.fire.set(
@@ -251,7 +254,7 @@ export function ton(d, { darts, name, color, text, hot }) {
         ]),
     );
   return {
-    long: hot ? 2.9 : 2.3,
+    long: record ? 3.4 : hot ? 2.9 : 2.3,
     sounds: [
       [0, "whoosh"],
       [STOP, hot ? "fire" : "sting"],
@@ -269,12 +272,14 @@ export function ton(d, { darts, name, color, text, hot }) {
       view.roll = 0;
       view.shake = 1.5 * hit(t, STOP, 5);
       set.metals.shine(0.4 + t);
-      desk.cue("party", { pace: 14, more: hot ? { cool: 0.25, people: 1.1 } : { burst: 0.2, beams: 0.5, people: 0.7, wild: 0.45, cool: 0.6 }, mode: "fan" });
+      const more = hot ? { cool: 0.25, people: 1.1 } : { burst: 0.2, beams: 0.5, people: 0.7, wild: 0.45, cool: 0.6 };
+      desk.cue("party", { pace: 14, more: record ? { ...more, words: 0.5 } : more, mode: "fan" });
       set.sparks.burst(wide * 0.6, FLOOR + 0.04, 1.9, { fast: 9, wide: 0.7, fall: 6, life: 0.8, way: [1, 0.45, 0.4], size: 1.1 }).at(t - STOP + 0.08);
       shock(d, t, STOP);
       set.fire.mesh.material.uniforms.tall.value = 3.4;
       set.fire.at(hot ? t : -1);
-      if (t > 0.45) d.titles.third("ton", name, color);
+      if (record) set.rain.at(t - STOP);
+      if (t > 0.45) d.titles.third("ton", name, color, [], record);
     },
     end: () => {
       made.group.removeFromParent();

@@ -26,6 +26,8 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 
 You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you.
 
+A new record of your board stands on the wall of the hall, in the very film of the 180 or the leg that has set it.
+
 <img src="pictures/en/surprises.jpg" alt="Nine surprises: a toaster that throws out a 2 and a 6 while a fried egg lands on the board, a biplane, a snail that wins a race, three dancing twenties, a bull with a ring in its nose, a dog that brings a dart back, a duck in an overflowing bath, a burger with a dart between the layers, and a dartboard that ducks, with plasters on the wall" width="100%">
 
 Some of them grow: the first breakfast is toast, the third one a buffet.
@@ -34,7 +36,7 @@ Some of them grow: the first breakfast is toast, the third one a buffet.
 
 <img src="pictures/en/games.jpg" alt="Four games on the screen of the hall: Cricket with its marks, Killer for eight with the lives in large, the double of each player as a tag and crosshairs, Golf with the card of four players, and Bob's 27 with its target" width="100%">
 
-X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
+X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. A visit is what the game makes of it: T18, S18 and the bull are *6 marks* in Cricket. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
 
 ## On a phone, and on an old tablet
 

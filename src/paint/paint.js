@@ -2,22 +2,38 @@
  * The painter: what the screen of the hall shows, in any shape from a phone to a wall. The number of who
  * throws is left out where the hall has it in solid digits (`solid`); then the painter only says where it stands.
  */
+import { shortNames } from "../names.js";
 import { clear, LINE, mix, MUTED, WHITE } from "./pen.js";
 
 const DARK = "#07080c";
 // The colors of a note, by what it is about.
 const LOUD = { bust: "#ff4a4a", paused: "#ff4a4a", aim: WHITE };
 
-export function paint(p, w, h, model, { solid = false } = {}) {
+export function paint(p, w, h, model, { solid = false, blocks = 1 } = {}) {
   p.c.clearRect(0, 0, w, h);
   const pad = Math.min(w * 0.045, h * 0.07);
   const area = { x: pad, y: pad, w: w - pad * 2, h: h - pad * 2 };
   if (model.tense) return tense(p, area, model, solid);
   if (model.kind === "killer") return killer(p, area, model);
-  if (model.rows) return cricket(p, area, model);
+  if (model.rows) return cricket(p, area, model, blocks);
   if (model.throws) return bullOff(p, area, model);
   if (model.card) return scorecard(p, area, model);
   return usual(p, area, model, solid);
+}
+
+/*
+ * The name of a side, or of whoever throws for the bull. It gets narrower and smaller first, as every text; where that isn't enough,
+ * it loses letters, so that nobody takes it for another one that stands beside it, and those that stay are a little larger.
+ */
+function nameIn(p, model, { name }, x, y, size, { max, narrow = 0.8, small = 0.62, ...more }) {
+  const least = p.wide(name, size) * narrow * small;
+  if (least <= max) return p.text(name, x, y, size, { max, narrow, small, ...more });
+  const names = (model.throws ?? model.sides).map((one) => one.name);
+  for (const less of [1.18, 1, 0.8, 0.6, 0.45]) {
+    const text = shortNames(names, (sign) => p.wide(sign, 1), max / (size * narrow * small * less))[names.indexOf(name)];
+    if (text) return p.text(text, x, y, size, { max, narrow, small: small * Math.min(1, less), ...more });
+  }
+  return p.text(name, x, y, size, { max, narrow, small, ...more });
 }
 
 /*
@@ -44,7 +60,7 @@ function usual(p, { x, y, w, h }, model, solid) {
 function tense(p, { x, y, w, h }, model, solid) {
   const { color } = model.up;
   const line = h * 0.13;
-  p.text(model.up.name, x, y + line / 2, line * 0.62, { color, max: w * 0.52 });
+  nameIn(p, model, model.up, x, y + line / 2, line * 0.62, { color, max: w * 0.52 });
   p.text(model.say[model.tense], x + w, y + line / 2, line * 0.42, { align: "right", weight: 600, color: WHITE, max: w * 0.44, spacing: 0.1 });
   p.fill(x, y + line * 1.12, w, Math.max(2, h * 0.006), clear(color, 0.8));
   const text = model.number;
@@ -68,12 +84,12 @@ function tense(p, { x, y, w, h }, model, solid) {
 }
 
 /* Who throws ------------------------------------------------------------------------------------------------- */
-function plate(p, x, y, w, h, side, { max = w } = {}) {
+function plate(p, x, y, w, h, side, model, { max = w } = {}) {
   const size = h * 0.56;
   const inside = Math.min(max - h * 0.9, p.wide(side.name, size));
   const wide = inside + h * 0.95;
   p.plate(x, y, wide, h, p.across(x, y, wide, side.color, mix(side.color, "#ffffff", 0.32)));
-  p.text(side.name, x + h * 0.48, y + h * 0.5, size, { color: DARK, max: inside * 1.01 });
+  nameIn(p, model, side, x + h * 0.48, y + h * 0.5, size, { color: DARK, max: inside * 1.01 });
   return wide;
 }
 
@@ -149,7 +165,7 @@ function hero(p, { x, y, w, h }, model, { solid, slim }) {
   const { up, noteKind } = model;
   const { color } = up;
   const top = Math.min(h * (slim ? 0.17 : 0.18), w * 0.13);
-  let at = x + plate(p, x, y, w, top, up, { max: w * (model.stats.length || model.legs ? 0.56 : 1) }) + top * 0.22;
+  let at = x + plate(p, x, y, w, top, up, model, { max: w * (model.stats.length || model.legs ? 0.56 : 1) }) + top * 0.22;
   const pips = [...(model.sets ? [up.sets] : []), ...(model.legs ? [up.legs] : [])];
   pips.forEach((value, n) => {
     pip(p, at, y, top, value, color, n === 0 && pips.length > 1);
@@ -260,7 +276,7 @@ function cell(p, x, y, w, h, side, model) {
     // A card: the name above, the score below.
     const size = Math.min(h * 0.22, w * 0.15);
     const box = size * 1.55;
-    p.text(side.name, left, y + h * 0.26, size, { color: WHITE, max: right - left - pips.length * box * 1.1 });
+    nameIn(p, model, side, left, y + h * 0.26, size, { color: WHITE, max: right - left - pips.length * box * 1.1 });
     pips.forEach((value, n) =>
       pip(p, right - (pips.length - n) * box * 1.08 + box * 0.08, y + h * 0.26 - box / 2, box, value, color, n === 0 && pips.length > 1),
     );
@@ -276,13 +292,15 @@ function cell(p, x, y, w, h, side, model) {
       pip(p, at, y + h / 2 - box / 2, box, value, color, n === 0 && pips.length > 1);
       at -= box * 0.12;
     }
-    if (side.average !== null && w > h * 6.5) {
-      const text = model.say.format(side.average);
+    const text = side.average === null ? "" : model.say.format(side.average);
+    const taken = name * 1.4 + p.wide(text, name, { weight: 600 }) + p.wide("Ø", name, { weight: 600 });
+    // The average gives way to a name before that loses a letter.
+    if (text && w > h * 6.5 && at - taken - left - name * 0.4 > p.wide(side.name, name) * 0.6) {
       p.text(text, at - name * 0.4, y + h / 2, name, { align: "right", weight: 600, color: "rgba(245,247,252,.8)" });
       p.text("Ø", at - name * 0.7 - p.wide(text, name, { weight: 600 }), y + h / 2, name, { align: "right", weight: 600, color: MUTED });
-      at -= name * 1.4 + p.wide(text, name, { weight: 600 }) + p.wide("Ø", name, { weight: 600 });
+      at -= taken;
     }
-    p.text(side.name, left, y + h / 2, name, { max: at - left - name * 0.4, small: 0.7 });
+    nameIn(p, model, side, left, y + h / 2, name, { max: at - left - name * 0.4, small: 0.7 });
   }
   if (side.won) p.round(x + 1, y + 1, w - 2, h - 2, 0, color, { line: Math.max(2, h * 0.04) });
   c.restore();
@@ -320,47 +338,80 @@ export function mark(p, x, y, r, count, color, dead) {
     );
 }
 
-function cricket(p, { x, y, w, h }, model) {
+// More than eight numbers on a low screen stand in two blocks side by side, with rows twice as high.
+function cricket(p, { x, y, w, h }, model, blocks) {
   const { rows, sides } = model;
+  const each = Math.ceil(rows.length / blocks);
   const two = sides.length === 2;
-  const head = Math.min(h * 0.24, (h / (rows.length + 2.4)) * 2.5);
-  const high = (h - head) / rows.length;
-  const middle = Math.min(w * (two ? 0.2 : 0.16), high * 3.4);
-  const wide = (w - middle) / sides.length;
-  const at = (n) => (two ? x + n * (wide + middle) : x + middle + n * wide);
+  const head = blocks > 1 ? h * (two ? 0.17 : 0.25) : Math.min(h * 0.24, (h / (each + 2.4)) * 2.5);
+  const high = (h - head) / each;
+  const gap = blocks > 1 ? w * 0.03 : 0;
+  const part = (w - gap * (blocks - 1)) / blocks;
+  const middle = Math.min(part * (two ? 0.2 : 0.16) * (blocks > 1 ? 1.7 : 1), high * 3.4);
+  // "Doubles" and "3 in a bed" have no room between two narrow blocks: there they are D and 3×.
+  const lettering = high * (model.shape === "table" ? 0.6 : 0.5);
+  const nameOf = ({ name, short }) => (p.wide(name, lettering) * 0.6 > middle * 0.78 ? short : name);
+  const wide = (part - middle) / sides.length;
+  const at = (n) => (two ? n * (wide + middle) : middle + n * wide);
+  const titles = blocks > 1 ? w / sides.length : wide;
   sides.forEach((side, n) => {
-    const left = at(n);
-    if (side.up) p.fill(left, y, wide, h, p.down(left, y, h, clear(side.color, 0.34), clear(side.color, 0.05)));
-    const size = Math.min(head * 0.24, wide * 0.17);
-    if (side.up) p.fill(left, y, wide, head * 0.42, side.color);
-    p.text(side.name, left + wide / 2, y + head * 0.21, size, { align: "center", color: side.up ? DARK : side.color, max: wide * 0.88 });
-    if (side.score !== null) p.text(side.score, left + wide / 2, y + head * 0.7, Math.min(head * 0.4, wide * 0.32), { align: "center", max: wide * 0.8 });
-    if (model.legs || model.sets) {
-      const box = Math.min(head * 0.3, wide * 0.16);
-      const list = model.sets ? [side.sets, side.legs] : [side.legs];
-      if (wide > box * 6)
-        list.forEach((value, k) =>
-          pip(p, left + wide - (list.length - k) * box * 1.12 - box * 0.1, y + head * 0.7 - box / 2, box, value, side.color, k === 0 && list.length > 1),
-        );
+    const left = blocks > 1 ? x + n * titles : x + at(n);
+    for (let block = 0; block < blocks; block += 1) {
+      const [column, top] = [x + block * (part + gap) + at(n), blocks > 1 ? y + head : y];
+      if (side.up) p.fill(column, top, wide, y + h - top, p.down(column, top, y + h - top, clear(side.color, 0.34), clear(side.color, 0.05)));
+      // Below names that stand elsewhere, a column has the color of its side.
+      if (blocks > 1) p.fill(column, top, wide, Math.max(2, h * 0.012), side.color);
     }
+    if (blocks > 1 && two) beside(p, { x: left, y, w: titles, h: head * 0.86 }, side, model);
+    else above(p, { x: left, y, w: titles, h: head }, side, model);
   });
   rows.forEach((one, n) => {
-    const top = y + head + n * high;
+    const left = x + Math.floor(n / each) * (part + gap);
+    const top = y + head + (n % each) * high;
     const aim = n === model.aimRow;
-    const number = two ? x + wide : x;
-    if (aim) p.fill(x, top + high * 0.06, w, high * 0.88, clear(model.up.color, 0.22));
-    p.fill(x, top, w, Math.max(1, h * 0.002), LINE);
+    const number = two ? left + wide : left;
+    if (aim) p.fill(left, top + high * 0.06, part, high * 0.88, clear(model.up.color, 0.22));
+    p.fill(left, top, part, Math.max(1, h * 0.002), LINE);
     if (aim) p.plate(number + middle * 0.06, top + high * 0.1, middle * 0.88, high * 0.8, model.up.color, 0.14);
-    p.text(one.name, number + middle / 2, top + high / 2, high * (model.shape === "table" ? 0.6 : 0.5), {
+    p.text(nameOf(one), number + middle / 2, top + high / 2, lettering, {
       align: "center",
       color: aim ? DARK : one.dead ? "rgba(222,228,245,.3)" : one.open ? MUTED : WHITE,
       max: middle * 0.78,
       narrow: 0.6,
     });
-    sides.forEach((side, k) => mark(p, at(k) + wide / 2, top + high / 2, Math.min(high * 0.41, wide * 0.3), side.marks[n], side.color, one.dead));
-    if (one.dead) p.fill(x, top + high / 2 - high * 0.02, w, high * 0.04, "rgba(222,228,245,.22)");
+    sides.forEach((side, k) => mark(p, left + at(k) + wide / 2, top + high / 2, Math.min(high * 0.41, wide * 0.3), side.marks[n], side.color, one.dead));
+    if (one.dead) p.fill(left, top + high / 2 - high * 0.02, part, high * 0.04, "rgba(222,228,245,.22)");
   });
   return null;
+}
+
+// The name of a side and below it the score, or beside it where there is little height.
+function above(p, { x, y, w, h }, side, model) {
+  const size = Math.min(h * 0.24, w * 0.17);
+  if (side.up) p.fill(x, y, w, h * 0.42, side.color);
+  nameIn(p, model, side, x + w / 2, y + h * 0.21, size, { align: "center", color: side.up ? DARK : side.color, max: w * 0.88 });
+  if (side.score !== null) p.text(side.score, x + w / 2, y + h * 0.7, Math.min(h * 0.4, w * 0.32), { align: "center", max: w * 0.8 });
+  const list = [...(model.sets ? [side.sets] : []), ...(model.legs ? [side.legs] : [])];
+  const box = Math.min(h * 0.3, w * 0.16);
+  if (w > box * 6)
+    list.forEach((value, k) =>
+      pip(p, x + w - (list.length - k) * box * 1.12 - box * 0.1, y + h * 0.7 - box / 2, box, value, side.color, k === 0 && list.length > 1),
+    );
+}
+function beside(p, { x, y, w, h }, side, model) {
+  const [middle, pad] = [y + h / 2, w * 0.05];
+  if (side.up) p.fill(x, y, w, h, side.color);
+  const points = side.score === null ? 0 : p.text(side.score, x + w - pad, middle, h * 0.62, { align: "right", color: side.up ? DARK : WHITE, max: w * 0.4 });
+  const list = [...(model.sets ? [side.sets] : []), ...(model.legs ? [side.legs] : [])];
+  const box = h * 0.62;
+  let end = x + w - pad - points - pad;
+  for (const value of list.reverse()) {
+    if (end - box < x + w * 0.5) break;
+    end -= box;
+    pip(p, end, middle - box / 2, box, value, side.color, false);
+    end -= pad;
+  }
+  nameIn(p, model, side, x + pad, middle, h * 0.46, { color: side.up ? DARK : side.color, max: end - x - pad });
 }
 
 /* Killer ------------------------------------------------------------------------------------------------------- */
@@ -411,7 +462,7 @@ function killer(p, { x, y, w, h: all }, model) {
     p.fill(a, b, wide, Math.max(3, high * 0.035), side.color);
     const s = Math.min(high, wide / 1.15);
     const [left, right] = [a + wide * 0.07, a + wide * 0.93];
-    p.text(side.name, left, b + high * 0.17, s * 0.145, { max: wide * 0.86, color: WHITE });
+    nameIn(p, model, side, left, b + high * 0.17, s * 0.145, { max: wide * 0.86, color: WHITE });
     const lives = side.lives ?? 0;
     p.text(lives, left, b + high * 0.505, s * 0.45, { color: side.killer || side.up ? "#ffffff" : mix(side.color, "#ffffff", 0.35) });
     const r = Math.min(s * 0.085, wide * 0.07);
@@ -462,7 +513,7 @@ function scorecard(p, { x, y, w, h }, model) {
   const top = Math.min(h * 0.3, w * 0.4, Math.max(h * 0.2, h - sides.length * h * 0.16));
   // The head: who throws, which hole, and what the darts in the board are worth.
   const high = top * 0.46;
-  const name = plate(p, x, y, w, high, model.up, { max: w * 0.6 });
+  const name = plate(p, x, y, w, high, model.up, model, { max: w * 0.6 });
   const left = w - name - high * 0.6;
   const head = fitting(p, [`${steps.more || steps.label} ${card.at}`, `${card.at}/${card.of}`], high * 0.62, left);
   p.text(head, x + w, y + high / 2, high * 0.62, { align: "right", max: left });
@@ -509,8 +560,8 @@ function scorecard(p, { x, y, w, h }, model) {
     );
     p.fill(x, begin + row * 0.04, Math.max(3, Math.min(row, w * 0.2) * 0.09), row * 0.92, side.color);
     if (side.out) p.c.globalAlpha = 0.4;
-    if (over) p.text(side.name, x + inset, begin + row * 0.22, row * 0.2, { max: w - inset * 2, small: 0.72 });
-    else p.text(side.name, x + inset, middle, row * 0.32, { max: names - inset * 1.4, small: 0.72 });
+    if (over) nameIn(p, model, side, x + inset, begin + row * 0.22, row * 0.2, { max: w - inset * 2, small: 0.72 });
+    else nameIn(p, model, side, x + inset, middle, row * 0.32, { max: names - inset * 1.4, small: 0.72 });
     for (let n = 0; n < fit; n += 1) {
       const at = from + n;
       const running = side.up && at + 1 === card.at && card.now !== null && card.now !== undefined;
@@ -549,7 +600,7 @@ function bullOff(p, { x, y, w, h }, model) {
     const size = Math.min(high * 0.3, w * 0.07);
     // The name has what the distance, and the star of who is closest, leave.
     const more = one.bed ? p.wide(one.text, size * 1.1, { max: w * 0.4 }) + size * (one.leads ? 1.9 : 0.6) : one.up ? w * 0.48 : 0;
-    p.text(one.name, x + high * 0.24, middle - (one.bed ? high * 0.13 : 0), size, { max: w - high * 0.5 - more });
+    nameIn(p, model, one, x + high * 0.24, middle - (one.bed ? high * 0.13 : 0), size, { max: w - high * 0.5 - more });
     if (one.bed) {
       // The closer, the longer.
       const long = one.distance === null ? 0.5 : Math.max(0.03, 1 - one.distance / far);

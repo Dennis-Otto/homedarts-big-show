@@ -4,6 +4,7 @@
  */
 import { words } from "./words.js";
 import { titleOf, TOYS } from "./tricks.js";
+import { bestOf, worthOf } from "./worth.js";
 
 // What the 180s of a match were so far, for each player: the second and the third one get more of everything.
 const counted = new Map();
@@ -63,11 +64,16 @@ function aside(event, about, say, ui) {
       return show("♥".repeat(event.lives) || name, [say.life], { metal: "red", sound: "bust1" });
     case "bull_off_won":
       return show(name, [say.throws]);
-    case "personal_best":
-      return show(ui.number(event.value, Number.isInteger(event.value) ? 0 : 1), [say.record]);
     default:
       return undefined;
   }
+}
+
+// What a best of the board is about.
+function wordsOf({ record, value }, say, ui) {
+  if (record.startsWith("fewest_darts")) return say.darts_in.replace("{count}", value);
+  if (record === "highest_checkout") return `${say.checkout} ${value}`;
+  return record === "best_cricket_mpr" ? `MPR ${ui.number(value, 2)}` : ui.number(value, Number.isInteger(value) ? 0 : 1);
 }
 
 export function plan(event, state, ui, theme) {
@@ -78,16 +84,24 @@ export function plan(event, state, ui, theme) {
   const color = colorOf(player);
   const name = player.name;
   const about = { darts: darts.filter((dart) => dart.bed !== null), name, color, id: event.id };
+  // A best of the board is said with the visit or the leg that has set it.
+  const best = bestOf(event, state);
+  const what = best && wordsOf(best, say, ui);
+  const record = best ? say.record : null;
+  const told = best ? { best: true } : {};
+  const line = (...texts) => [...texts, record].filter(Boolean).join(" · ");
   switch (event.type) {
     case "match_won": {
       const names = event.winners.map((one) => one.name);
-      const line = result(state, event.winners, ui);
+      const score = result(state, event.winners, ui);
+      const news = best ? `${record}: ${what}` : null;
       return {
+        ...told,
         full: "winner",
         over: "screen",
         ms: 18000,
-        tell: { ...about, names, line, color: colorOf(event.winners[0] ?? player), guests: guestsOf(state) },
-        light: { look: "winner", title: names.join(" & "), top: say.winner, by: line, ms: 7000, sound: "win" },
+        tell: { ...about, names, line: score, record: news, color: colorOf(event.winners[0] ?? player), guests: guestsOf(state) },
+        light: { look: "winner", title: names.join(" & "), top: say.winner, by: [score, news].filter(Boolean).join(" · "), ms: 7000, sound: "win" },
       };
     }
     case "match_drawn":
@@ -101,22 +115,41 @@ export function plan(event, state, ui, theme) {
     case "leg_won": {
       if (event.decides === "match") return undefined;
       const by = [event.checkout ? `${say.checkout} ${event.checkout}` : "", say.darts_in.replace("{count}", event.darts)];
+      // Beside a best stands what it is about, and nothing else.
+      const facts = best ? [what] : by;
       const winners = event.winners.map((one) => one.name).join(" & ");
       const tint = colorOf(event.winners[0] ?? player);
       if (event.checkout >= 100)
         return {
+          ...told,
           full: "finish",
           over: "screen",
           ms: 8000,
-          tell: { ...about, name: winners, color: tint, text: String(event.checkout), more: [say.checkout, by[1]] },
-          light: { look: "gold", title: String(event.checkout), top: say.checkout, by: winners, sound: "leg", ms: 4500 },
+          tell: {
+            ...about,
+            name: winners,
+            color: tint,
+            text: String(event.checkout),
+            record,
+            more: best?.record === "highest_checkout" ? [say.checkout] : [say.checkout, what ?? by[1]],
+          },
+          light: { look: "gold", title: String(event.checkout), top: say.checkout, by: line(winners), sound: "leg", ms: 4500 },
         };
       return {
+        ...told,
         full: "leg",
         over: event.decides === "set" ? "screen" : "card",
         ms: 5200,
-        tell: { ...about, name: winners, color: tint, text: event.decides === "set" ? ui.t("score_sets") : "Leg", big: event.decides === "set", more: by },
-        light: { look: "gold", title: winners, top: ui.t("game_shot"), by: by[0] || by[1], color: tint, sound: "leg", ms: 3500 },
+        tell: {
+          ...about,
+          name: winners,
+          color: tint,
+          text: event.decides === "set" ? ui.t("score_sets") : "Leg",
+          big: event.decides === "set",
+          record,
+          more: facts,
+        },
+        light: { look: "gold", title: winners, top: ui.t("game_shot"), by: line(facts[0] || facts[1]), color: tint, sound: "leg", ms: 3500 },
       };
     }
     case "leg_tied":
@@ -130,32 +163,17 @@ export function plan(event, state, ui, theme) {
     case "drill_finished": {
       const text = event.score === null ? game.name : String(event.score);
       return {
+        ...told,
         full: event.completed ? "finish" : "word",
         over: "card",
         ms: 6000,
-        tell: { ...about, text, metal: event.completed ? "gold" : "red", more: [game.name, say.darts_in.replace("{count}", event.darts)] },
-        light: { look: "gold", title: text, top: game.name, by: name, sound: "leg", ms: 4000 },
+        tell: { ...about, text, metal: event.completed ? "gold" : "red", record, more: [game.name, say.darts_in.replace("{count}", event.darts)] },
+        light: { look: "gold", title: text, top: game.name, by: line(name), sound: "leg", ms: 4000 },
       };
     }
-    case "personal_best": {
-      // With a 180, the 180 is the greater story.
-      if (state.visit.events.some((one) => one.type === "visit" && one.points === 180)) return undefined;
-      // A best that everybody beats every week is a line in the hall, see small.js.
-      if (event.value < ({ highest_checkout: 80, highest_visit: 140 }[event.record] ?? 0)) return ui.alone ? aside(event, about, say, ui) : undefined;
-      const text = Number.isInteger(event.value) ? String(event.value) : ui.number(event.value, 1);
-      return {
-        full: "finish",
-        over: "card",
-        ms: 6000,
-        tell: {
-          ...about,
-          text,
-          record: true,
-          more: [say.record, event.previous === null ? "" : `${say.before} ${ui.number(event.previous, Number.isInteger(event.previous) ? 0 : 1)}`],
-        },
-        light: { look: "gold", title: text, top: say.record, by: name, sound: "leg", ms: 4000 },
-      };
-    }
+    // It would cover the next player. What it belongs to has said it, or the card does, in a small line.
+    case "personal_best":
+      return undefined;
     case "player_out":
       return {
         full: "out",
@@ -202,7 +220,7 @@ export function plan(event, state, ui, theme) {
         times,
         mood: event.mood,
         own: { hair: color },
-        by: `${name} · ${ui.number(state.visit.points)}`,
+        by: [name, worthOf(state.visit, state, ui).words].filter(Boolean).join(" · "),
       };
       return {
         full: TOYS.includes(event.trick) ? "trick" : null,
@@ -225,23 +243,36 @@ export function plan(event, state, ui, theme) {
     }
     case "visit": {
       if (event.bust) return undefined;
-      if (event.points === 180) {
+      const { unit, great, words: worth } = worthOf(event, state, ui);
+      if (great > 2 && unit === "points") {
         const times = count(game.id, player, event);
         return {
+          ...told,
           full: "max",
           over: "screen",
           ms: 9000,
-          tell: { ...about, count: times, version: event.id },
-          light: { look: "max", title: "180", by: times > 1 ? `${name} · ${times} × 180` : name, sound: "max", ms: 4500 },
+          tell: { ...about, count: times, version: event.id, record },
+          light: { look: "max", title: "180", by: line(times > 1 ? `${name} · ${times} × 180` : name), sound: "max", ms: 4500 },
         };
       }
-      if (event.points < 100 || !state.match) return null;
+      if (!great || !state.match) return null;
+      // Nine marks are the 180 of Cricket: dart by dart, and then in gold.
+      if (great > 2)
+        return {
+          ...told,
+          full: "finish",
+          over: "screen",
+          ms: 8000,
+          tell: { ...about, text: worth, record },
+          light: { look: "gold", title: worth, by: line(name), sound: "leg", ms: 4500 },
+        };
       return {
+        ...told,
         full: "ton",
         over: "card",
         ms: 3600,
-        tell: { ...about, text: String(event.points), hot: event.points >= 140 },
-        light: { look: event.points >= 140 ? "gold" : "plain", title: String(event.points), by: name, color, sound: "fire" },
+        tell: { ...about, text: worth, hot: great > 1, record },
+        light: { look: great > 1 ? "gold" : "plain", title: worth, by: line(name), color, sound: "fire" },
       };
     }
     // A dart alone is a ring of light in the hall.

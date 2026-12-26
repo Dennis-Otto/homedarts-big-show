@@ -1,6 +1,9 @@
 // The size of the place: as the card says it, or as it is.
 export const roomOf = (ui, root) => ui.room ?? { width: root.clientWidth, height: root.clientHeight };
 
+// A row of a table with twelve numbers is lower than 22 pixels on a screen that is lower than this: then there are two blocks.
+const LOW = 316;
+
 /*
  * Where everything stands, in a room of so many pixels, for both versions alike: the picture is `high` units high at the
  * board, and one unit is the outer edge of the double ring. So the 3D hall comes to life in the very picture that the light
@@ -19,8 +22,8 @@ export function placesOf(width, height, sides = 2, shape = null) {
     const across = high * wide;
     const one = low ? 2.86 : 3.5;
     // The screen gets at least 54 of 100, and for a table or a card as much as it needs, or the board a smaller place.
-    const need = shape === "card" ? 1.15 : shape === "table" ? 0.56 + sides * 0.12 : 0;
-    const share = Math.min(0.46, Math.max(0.3, 0.94 - (need * 0.86) / wide));
+    const need = shape === "card" ? 1.15 : shape === "table" ? (height < LOW ? 1.05 : 0.56 + sides * 0.12) : 0;
+    const share = Math.min(0.46, Math.max(shape === "table" && height < LOW ? 0.35 : 0.3, 0.94 - (need * 0.86) / wide));
     const scale = Math.min(1, (across * share) / one);
     const edge = low ? 0.08 : 0.17;
     const x = -across / 2 + edge + (one * scale) / 2;
@@ -30,6 +33,7 @@ export function placesOf(width, height, sides = 2, shape = null) {
     return {
       high,
       tall: false,
+      blocks: shape === "table" && ((top - bottom) / high) * height < LOW ? 2 : 1,
       board: { x, y: low ? 0 : 0.08, scale },
       panel: { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: top - bottom, z: -0.3, turn: -0.045 },
     };
@@ -46,6 +50,7 @@ export function placesOf(width, height, sides = 2, shape = null) {
   return {
     high,
     tall: true,
+    blocks: shape === "table" && ((line + high / 2 - 0.18) / high) * height < LOW ? 2 : 1,
     board: { x: 0, y: high / 2 - (high * share) / 2, scale },
     panel: { x: 0, y: (line - high / 2 + 0.08) / 2 + 0.04, w: across - 0.24, h: line + high / 2 - 0.18, z: -0.2, turn: 0 },
   };

@@ -75,7 +75,8 @@ export function modelOf(state, ui, theme) {
     else if (model.alone) stat(say.round, game.round);
     if (model.alone && match) stat(ui.t("score_legs"), up.legs);
   } else if (game.mode === "cricket") {
-    model.rows = game.rows.map((row) => ({ name: row.name, dead: row.dead, open: row.target === null }));
+    const short = { any_bull: "B", any_double: "D", any_treble: "T", three_in_a_bed: "3×" };
+    model.rows = game.rows.map((row) => ({ name: row.name, short: short[row.target] ?? row.name, dead: row.dead, open: row.target === null }));
     model.aimRow = game.aimRow;
     model.lowest = game.lowestWins;
   } else if (game.mode === "bull_off") {
