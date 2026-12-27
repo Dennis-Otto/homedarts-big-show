@@ -650,13 +650,15 @@ test("a surprise that this skin has no toy for is left to the card", () => {
 
 test("the hall is loaded only where a graphics card draws it", async () => {
   const { prepare } = await import("../src/parts.js");
+  let back;
   const asks = async (context) => {
     const asked = [];
     globalThis.document = {
       createElement: () => ({ getContext: (kind, wish) => (wish.failIfMajorPerformanceCaveat ? context : assert.fail("the browser may say no")) }),
     };
     try {
-      await prepare({ ...ui, file: (name) => (asked.push(name), "data:text/javascript,export const open = () => {}") });
+      const hall = "export const open = () => {}; export const isOpen = () => true; export const close = () => { globalThis.closed = true; }";
+      back = await prepare({ ...ui, file: (name) => (asked.push(name), `data:text/javascript,${hall}`) });
     } finally {
       delete globalThis.document;
     }
@@ -674,13 +676,16 @@ test("the hall is loaded only where a graphics card draws it", async () => {
     context("WebKit WebGL", "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)"),
     context("llvmpipe, or similar"),
   ])
-    assert.deepEqual(await asks(processor), []);
+    assert.deepEqual([await asks(processor), back], [[], null]);
   for (const card of [
     context("WebKit WebGL", "ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0)"),
     context("Apple GPU"),
     context("WebKit WebGL", null),
   ])
     assert.deepEqual(await asks(card), ["big-show-hall.js"]);
+  // And it goes with the last scoreboard that has the skin.
+  back();
+  assert.ok(globalThis.closed);
 });
 
 // A hall that only counts what it was asked for.

@@ -19,13 +19,18 @@ export { sounds };
 let hall = null;
 
 export async function prepare(ui) {
-  if (!able()) return;
+  if (!able()) return null;
   const made = await import(ui.file("big-show-hall.js"));
   // The game goes on meanwhile: a breath after each step, so that a dart is drawn at once.
   const breathe = () => new Promise((soon) => setTimeout(soon, 24));
   await breathe();
   await made.open(ui, themeOf(ui.settings), breathe);
   hall = made;
+  // What HomeDarts calls once no scoreboard of the page has this skin any more.
+  return () => {
+    hall = null;
+    made.close();
+  };
 }
 
 export const fonts = [

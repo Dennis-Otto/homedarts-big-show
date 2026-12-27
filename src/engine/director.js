@@ -393,7 +393,7 @@ export class Director {
   resize({ width, height, ratio }) {
     this.now = { width, height };
     this.stage.crowd.uniforms.over.value = width < height ? 1 : 0;
-    this.stage.size(width, height, ratio);
+    this.stage.size(width, height, ratio, true);
     this.wide = width / height;
   }
 

@@ -82,6 +82,9 @@ function* surroundings(renderer) {
   return made;
 }
 
+// How much a picture may be stretched, each way.
+const NEAR = 1.25;
+
 export class Stage {
   constructor(canvas, font, { quality = 3 } = {}) {
     Object.assign(this, { canvas, font });
@@ -151,16 +154,21 @@ export class Stage {
     this.view = { from: new Vector3(0, 0, 9), to: new Vector3(0, 0, 0), roll: 0, fov: 24, shake: 0 };
   }
 
-  size(width, height, ratio) {
+  // The room of the picture, and how many pixels the screen has for each of the page. A moment is `lent` the picture of the scene
+  // where that has nearly its size, as on a tablet on the wall, and the page stretches it by the little that is missing, which nobody
+  // sees. All the buffers behind a picture made anew take such a device a tenth of a second, right as the moment begins, and once
+  // more at its end.
+  size(width, height, ratio, lent = false) {
+    this.camera.aspect = this.film.set.aspect.value = width / height;
+    this.camera.updateProjectionMatrix();
     const [w, h] = [Math.max(2, Math.round(width * ratio)), Math.max(2, Math.round(height * ratio))];
-    if (w === this.width && h === this.height) return;
+    const near = (one, other) => one <= other * NEAR && other <= one * NEAR;
+    if (lent ? near(w, this.width) && near(h, this.height) : w === this.width && h === this.height) return;
     Object.assign(this, { width: w, height: h });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h, false);
     this.film.size(w, h);
     this.floor.size(w / 2, h / 2);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
   }
 
   // Every shader is made before its picture is needed, one after the other, so that the page goes on between them.
@@ -238,6 +246,8 @@ export class Stage {
     this.world.dispose();
     this.panel.destroy();
     this.renderer.dispose();
+    // A browser has only so many contexts, and keeps one with all that is still in it until it cleans up on its own.
+    this.renderer.forceContextLoss();
   }
 }
 
