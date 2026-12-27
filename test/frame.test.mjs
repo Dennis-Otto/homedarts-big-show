@@ -33,6 +33,34 @@ test("every moment says what counts in it", () => {
   }
 });
 
+test("every moment also comes after a visit that somebody entered as its score, with no dart in the board", () => {
+  for (const [title, kind, about] of all) {
+    const moment = open([title, kind, { ...about, darts: [] }]);
+    while (moment.time < moment.long - 0.05) director.move(1 / 10);
+    director.close();
+  }
+});
+
+test("the camera is ready soon, as a moment begins, and stands where it stood once the picture gets less sharp", () => {
+  const { frame } = director;
+  const needs = frame.needs.bind(frame);
+  let looks = 0;
+  frame.needs = (time) => ((looks += 1), needs(time));
+  for (const one of all) {
+    looks = 0;
+    const { long } = open(one);
+    // Each look goes through everything that stands on the stage, before the first picture of the moment.
+    assert.ok(looks > 5 && looks < (long > 6 ? 200 : 110), `${one[0]}: ${looks} looks for ${long} s`);
+    looks = 0;
+    director.resize({ width: 1080, height: 1920, ratio: 0.5 });
+    assert.equal(looks, 0, one[0]);
+    director.resize({ width: 1920, height: 1080, ratio: 0.5 });
+    assert.ok(looks > 5, `${one[0]}, turned`);
+    director.close();
+  }
+  delete frame.needs;
+});
+
 // The board, everything on the stage, and the camera.
 function state() {
   const list = [];
@@ -47,9 +75,10 @@ test("the rehearsal leaves no trace", () => {
     const at = (again) => {
       director.time = 0;
       open([title, ...one]);
-      if (again) director.resize({ width: 1080, height: 1920, ratio: 1 });
+      const turn = () => [1920, 1080].forEach((width) => director.resize({ width, height: 3000 - width, ratio: 1 }));
+      if (again) turn();
       director.move(1.3);
-      if (again) director.resize({ width: 1080, height: 1920, ratio: 1 });
+      if (again) turn();
       const found = state();
       director.close();
       return found;

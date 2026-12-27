@@ -117,6 +117,31 @@ test("in the bull-off, the dart that counts keeps its color and gets a ring once
   assert.equal(show(x01).ring, false);
 });
 
+test("a visit that somebody enters as its score has no darts to see, and the show goes on, in every game", async () => {
+  const { stage, director } = await theHall();
+  const states = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  director.room(1080, 1920, 1);
+  director.ui = { ...labUi(), play: () => ({ stop() {}, volume() {} }) };
+  const show = (state, id, darts, event) => {
+    const { game } = state;
+    const now = { ...state, darts, visit: { ...state.visit, id, done: darts.length > 0 } };
+    const change = event ? { cause: "visit", events: [], before: { game }, animate: true } : { cause: "first", events: [], before: null, animate: false };
+    director.show(now, change, director.ui);
+    for (let time = 0; time < 1.5; time += 1 / 30) director.move(1 / 30);
+    return stage.darts.filter(({ group }) => group.visible).length;
+  };
+  for (const [name, state] of Object.entries(states)) {
+    // Its beds are unknown, also of the one dart that stands for all of them.
+    const entered = (count) =>
+      Array.from({ length: count }, () => ({ bed: null, number: 0, multiplier: 0, points: 100, worth: null, x: null, y: null, dead: false }));
+    assert.equal(show(state, 900, []), 0, name);
+    for (const count of [1, 2, 3]) assert.equal(show(state, 900 + count, entered(count), true), 0, `${name}: ${count}`);
+    // The next one is thrown again, and leaves the board for one that is entered.
+    assert.equal(show(state, 910, darts, true), 3, `${name}: thrown`);
+    assert.equal(show(state, 911, entered(3), true), 0, `${name}: entered after thrown ones`);
+  }
+});
+
 test("a leg has music from its first dart on, more of it the closer it gets, and nothing but a heart before a match dart", async () => {
   const { director } = await theHall();
   const states = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));

@@ -359,6 +359,8 @@ export class Director {
       if (now[n] === thrown[n]) return;
       const [x, y] = placeOf(dart, n);
       one.group.visible = dart.bed !== null;
+      // Of a visit that somebody entered as its score, nobody knows the beds: there is no dart to see, and none that lands.
+      if (!one.group.visible) return;
       const seed = (Math.sin((visit.id + n * 7.3) * 12.9898) * 43758.5453) % 1;
       const pose = { x, y, side: 0.36 + (n - 1) * 0.12 + seed * 0.1, lean: 0.36 + Math.abs(seed) * 0.1 };
       if (!animate) one.fly(pose);
@@ -415,8 +417,11 @@ export class Director {
 
   // The moment has another room now, such as after a tablet was turned.
   resize({ width, height, ratio }) {
+    const same = this.now?.width === width && this.now?.height === height;
     this.now = { width, height };
     this.stage.size(width, height, ratio, true);
+    // Only sharper or less sharp, such as on a device that is too slow: the camera stands where it stood.
+    if (same && this.moment) return;
     this.wide = width / height;
     // From 0, where the things of a moment stand beside each other, to 1 on an upright screen, where they stand one above the other.
     this.tall = 1 - MathUtils.smoothstep(this.wide, 0.66, 1.2);

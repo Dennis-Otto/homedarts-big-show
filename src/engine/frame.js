@@ -10,12 +10,12 @@
 import { Matrix4, Vector3 } from "three";
 
 const EDGE = 0.035; // of half the picture, which stays free around what counts
-const STEPS = [1 / 30, 1 / 10]; // of the rehearsal, in seconds: of a short moment, and of one longer than 6 seconds
+const STEPS = [1 / 12, 1 / 5]; // of the rehearsal, in seconds: of a short moment, and of one longer than 6 seconds. It costs time just as a moment begins
 const FINE = 1 / 50; // and where something happens at once
 const SUDDEN = 0.03; // which is a change of the picture of so much, by how far the camera is away
 const AHEAD = 0.4; // seconds that the camera begins before it has to be there
 export const SWING = [0.02, 0.02, 0.014]; // how far a shake of 1 turns the camera, around each axis
-const { abs, max, min, tan, PI } = Math;
+const { abs, hypot, max, min, tan, PI } = Math;
 const clamp = (value, low, high) => min(high, max(low, value));
 
 // How far a shake turns the camera: on a narrow picture less to the sides, or it would throw everything out of it.
@@ -26,26 +26,37 @@ export function swingOf({ shake }, wide) {
 
 const turn = new Matrix4();
 
-// Tells `see` each corner of a thing, in its own space and with its place in the hall. With `round`, the circle around it.
-const CIRCLE = Array.from({ length: 24 }, (_, n) => [Math.cos((n * PI) / 12), Math.sin((n * PI) / 12), 0]);
+// The middle of a thing and half its size along each of its axes, in its own space.
 const boxes = new WeakMap();
 function boxOf(geometry) {
   if (!boxes.has(geometry)) {
     geometry.computeBoundingBox();
     const { min: a, max: b } = geometry.boundingBox;
-    boxes.set(
-      geometry,
-      Array.from({ length: 8 }, (_, n) => [n & 1 ? a.x : b.x, n & 2 ? a.y : b.y, n & 4 ? a.z : b.z]),
-    );
+    boxes.set(geometry, [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, (b.x - a.x) / 2, (b.y - a.y) / 2, (b.z - a.z) / 2]);
   }
   return boxes.get(geometry);
 }
-function corners(thing, round, see) {
+
+// Tells `see` each part of a thing that has its place in the hall already, and moves the parts of it to theirs. With `round`, it is
+// the circle around the thing.
+function parts(thing, round, see) {
   if (!thing.visible) return;
-  if (round) return see(CIRCLE, thing.matrixWorld.elements, round);
+  if (round) return see(null, thing.matrixWorld.elements, round);
   const { geometry, material } = thing;
-  if (geometry && !material.isShaderMaterial) see(boxOf(geometry), thing.matrixWorld.elements, 1);
-  for (const child of thing.children) corners(child, 0, see);
+  if (geometry && !material.isShaderMaterial) see(boxOf(geometry), thing.matrixWorld.elements);
+  for (const child of thing.children) {
+    if (!child.visible) continue;
+    child.updateWorldMatrix(false, false);
+    parts(child, 0, see);
+  }
+}
+
+// Moves a thing to its place in the hall, and whatever it stands on. `done` has what is there already: letters share a word.
+function settle(thing, done) {
+  if (done.has(thing)) return;
+  done.add(thing);
+  if (thing.parent) settle(thing.parent, done);
+  thing.updateWorldMatrix(false, false);
 }
 
 export class Frame {
@@ -196,25 +207,40 @@ export class Frame {
     const low = min(high, high - 2 * half * (view.low ?? 0) + half * EDGE);
     const over = [-Infinity, -Infinity, -Infinity, -Infinity];
     const { x: cx, y: cy, z: cz } = view.from;
-    const see = (list, m, size) => {
-      for (const [a, b, c] of list) {
-        const px = (m[0] * a + m[4] * b) * size + m[8] * c + m[12] - cx;
-        // Nobody sees what is below the floor.
-        const py = max((m[1] * a + m[5] * b) * size + m[9] * c + m[13], this.floor) - cy;
-        const pz = (m[2] * a + m[6] * b) * size + m[10] * c + m[14] - cz;
-        const x = px * right.x + py * right.y + pz * right.z;
-        const y = px * up.x + py * up.y + pz * up.z;
-        const far = -(px * behind.x + py * behind.y + pz * behind.z);
-        over[0] = max(over[0], x - across * far);
-        over[1] = max(over[1], -x - across * far);
-        over[2] = max(over[2], y - high * far);
-        over[3] = max(over[3], -y - low * far);
+    const floor = this.floor - cy;
+    // How far a point is over an edge is its way in the direction of that edge: so of a box, the furthest corner is known at once.
+    const edges = [
+      [right, 1, across],
+      [right, -1, across],
+      [up, 1, high],
+      [up, -1, low],
+    ].map(([axis, way, slope]) => [axis.x * way + behind.x * slope, axis.y * way + behind.y * slope, axis.z * way + behind.z * slope]);
+    const see = (box, m, round) => {
+      const [a, b, c, wide, tall, deep] = box ?? [0, 0, 0, round, round, 0];
+      const x = m[0] * a + m[4] * b + m[8] * c + m[12] - cx;
+      const y = m[1] * a + m[5] * b + m[9] * c + m[13] - cy;
+      const z = m[2] * a + m[6] * b + m[10] * c + m[14] - cz;
+      if (!round && y - abs(m[1]) * wide - abs(m[5]) * tall - abs(m[9]) * deep < floor) {
+        // Nobody sees what is below the floor: there, each corner counts by itself.
+        for (let n = 0; n < 8; n += 1) {
+          const [i, j, k] = [n & 1 ? wide : -wide, n & 2 ? tall : -tall, n & 4 ? deep : -deep];
+          const [px, py, pz] = [x + m[0] * i + m[4] * j + m[8] * k, max(floor, y + m[1] * i + m[5] * j + m[9] * k), z + m[2] * i + m[6] * j + m[10] * k];
+          edges.forEach(([ex, ey, ez], edge) => (over[edge] = max(over[edge], px * ex + py * ey + pz * ez)));
+        }
+        return;
+      }
+      for (let edge = 0; edge < 4; edge += 1) {
+        const [ex, ey, ez] = edges[edge];
+        const [one, two] = [(m[0] * ex + m[1] * ey + m[2] * ez) * wide, (m[4] * ex + m[5] * ey + m[6] * ez) * tall];
+        const far = round ? hypot(one, two) : abs(one) + abs(two) + abs(m[8] * ex + m[9] * ey + m[10] * ez) * deep;
+        over[edge] = max(over[edge], x * ex + y * ey + z * ez + far);
       }
     };
+    const done = new Set();
     for (const { of, from, to, round } of this.show) {
       if (time < from || time > to || !seen(of)) continue;
-      of.updateWorldMatrix(true, true);
-      corners(of, round, see);
+      settle(of, done);
+      parts(of, round, see);
     }
     if (over[0] === -Infinity) return null;
     return { over, slopes: [across, across, high, low], back: max(0, (over[0] + over[1]) / (2 * across), (over[2] + over[3]) / (high + low)) };
