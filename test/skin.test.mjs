@@ -341,6 +341,20 @@ test("the bot has as much of its name as the others have", () => {
   );
 });
 
+test("in a pair, only the bot has the head of a robot", () => {
+  const short = (names, room) => shortNames(names, () => 1, room).map((name) => name?.replaceAll(ROBOT, "@"));
+  const pair = ["KIM & LEA", `CHRISTOPHER & NORA${ROBOT}`];
+  assert.deepEqual(short(pair, 19), ["KIM & LEA", "CHRISTOPHER & NORA@"]);
+  assert.deepEqual(short(pair, 12), ["KIM & LEA", "CHR. & NOR.@"]);
+  assert.deepEqual(short(pair, 8), ["KIM & L.", "C. & N.@"]);
+  // No room for both: the name of the pair, without a robot that is none.
+  assert.deepEqual(short(pair, 6), ["KIM.", "CHRIS."]);
+  assert.deepEqual(short([`NORA${ROBOT} & ALEX`, "NOAH & ANN"], 9), ["NORA & A.", "NOAH & A."]);
+  assert.deepEqual(short([`NORA${ROBOT} & ALEX`, "KIM & LEA"], 8), ["N.@ & A.", "KIM & L."]);
+  // No number loses a digit.
+  assert.deepEqual(short([`TEST 12 & NORA${ROBOT}`, "KIM & LEA"], 13), ["TEST. & NORA@", "KIM & LEA"]);
+});
+
 test("a text that has no room keeps the sign of the bot at its end", () => {
   const written = [];
   const c = {
@@ -359,6 +373,10 @@ test("a text that has no room keeps the sign of the bot at its end", () => {
     written.join(),
   );
   assert.match(written.at(-1), /^BART…/);
+  written.length = 0;
+  for (const max of [400, 200, 160, 120, 60, 30]) pen.text("Christopher & Nora (Bot)", 0, 0, 20, { max });
+  assert.match(written.join(), new RegExp(`CHRI?S?T?\\. & NORA?\\.?${ROBOT}`));
+  for (const text of written) assert.doesNotMatch(text, new RegExp(`^[^&]*${ROBOT}$`), text);
 });
 
 test("the lowest rows of the screen in the hall are as bright as the others", () => {

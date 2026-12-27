@@ -9,6 +9,21 @@ import { ROBOT } from "./type/glyphs.js";
 export const signed = (text) => String(text).replace(/ \(bot\)/gi, ROBOT);
 
 const digit = (sign) => /\d/.test(sign);
+const sign = /[.]?\ue000?$/u;
+
+// In a pair, the head stays behind the name of the bot: DENNIS & NORA is DE. & NO. with the head. Behind DENNIS. it would make a
+// robot of the partner: where it has no room, or another pair begins the same, it goes.
+export function paired(text, fits, others = []) {
+  if (!text.includes(ROBOT) || !text.includes(" & ")) return text;
+  for (let most = text.length; most > 0; most -= 1) {
+    const head = new RegExp(`^(.{0,${most - 1}}(?:\\p{L}|\\d(?!\\d))).*?(?=${ROBOT}?$)`, "u");
+    const two = text.split(" & ").map((name) => name.replace(head, (all, own) => (all === own ? own : `${own}.`)));
+    const begins = two.map((name) => name.replace(sign, "").toLowerCase());
+    const same = others.some((one) => one !== text && one.split(" & ").every((name, at) => at < two.length && name.toLowerCase().startsWith(begins[at])));
+    if (!same && fits(two.join(" & "))) return two.join(" & ");
+  }
+  return text.replace(ROBOT, "");
+}
 
 // What they were for the last tables: the screen is painted with every dart.
 const kept = new Map();
@@ -26,7 +41,8 @@ export function shortNames(names, wide, room) {
   return kept.get(key);
 }
 
-function shorten(names, room) {
+function shorten(all, room) {
+  const names = all.map((name) => (room(name) ? name : paired(name, room, all)));
   const best = (name, longest = Infinity, fits = room) => {
     if (fits(name)) return { text: name };
     if (name.endsWith(ROBOT)) {

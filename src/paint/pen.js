@@ -1,5 +1,5 @@
 /* A pen for the screen of the hall: text that always fits, plates, chips and marks. */
-import { signed } from "../names.js";
+import { paired, signed } from "../names.js";
 import { ROBOT } from "../type/glyphs.js";
 
 export const FAMILY = '"Big Show", "Arial Black", "Segoe UI Black", system-ui, sans-serif';
@@ -57,6 +57,10 @@ export class Pen {
     let squeeze = 1;
     if (wide * narrow > max && signed(text) !== text) {
       text = signed(text);
+      wide = this.measure(text, weight, spacing) * em;
+    }
+    if (wide * narrow * small > max) {
+      text = paired(text, (short) => this.measure(short, weight, spacing) * em * narrow * small <= max);
       wide = this.measure(text, weight, spacing) * em;
     }
     // What a name ends with stays, if it is the sign of the bot.
