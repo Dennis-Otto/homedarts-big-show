@@ -73,6 +73,12 @@ export function middleOf(bed) {
 export const placeOf = (dart, n) =>
   dart.x === null || dart.x === undefined ? middleOf(dart.bed).map((value, k) => value + (((n * 37 + k * 17) % 9) - 4) * 0.004) : [dart.x, dart.y];
 
+// In the bull-off everybody has one dart, the first that stays in the board: which of the visit it is, from 0, and -1 where there is none
+// yet. Every other one counts for nobody. A HomeDarts that does not say it yet leaves them as they are.
+export const NOBODY = "#7b808c";
+export const firstOf = ({ game }) => (game.mode === "bull_off" && game.dart ? game.dart - 1 : -1);
+export const colorOf = ({ game }, dart, color) => (game.mode === "bull_off" && dart.dead ? NOBODY : color);
+
 // How many millimetres a dart is beside the nearest of some beds; 0 in one of them, null where that says nothing.
 export function beside(beds, x, y) {
   const r = Math.hypot(x, y);

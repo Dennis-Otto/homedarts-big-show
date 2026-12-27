@@ -2,11 +2,11 @@
  * The director: brings a game into the hall. It knows where the board, the screen and the number stand in a
  * room of any shape, what flies when, where the camera is, and when the lights go down.
  */
-import { MathUtils, Vector3 } from "three";
+import { Color, MathUtils, Vector3 } from "three";
 import { Pen } from "../paint/pen.js";
 import { paint } from "../paint/paint.js";
 import { modelOf } from "../paint/model.js";
-import { bedsOf, beside, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
+import { bedsOf, beside, colorOf, firstOf, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
 import { heatOf, LAYERS } from "../heat.js";
 import { words } from "../words.js";
 import * as moments from "../moments/index.js";
@@ -18,6 +18,7 @@ import { Toys } from "./props.js";
 
 const FOV = 24;
 const rad = MathUtils.degToRad;
+const WHITE = new Color("#ffffff");
 
 /*
  * Who is ahead, and by how much from 0 to 1: the hall leans towards that color, so that one feels it from the corner of the
@@ -339,8 +340,13 @@ export class Director {
     if (animate) this.between(state, lastLeg);
   }
 
-  darts({ darts, visit }, { animate }, model) {
+  darts(state, { animate }, model) {
+    const { darts, visit } = state;
     const { stage } = this;
+    const { first } = stage.board;
+    this.first = firstOf(state);
+    if (darts[this.first]) first.position.set(...placeOf(darts[this.first], this.first), first.position.z);
+    first.color.set(model.up.color).lerp(WHITE, 0.12).multiplyScalar(1.5);
     const thrown = this.thrown ?? [];
     const now = darts.map((dart, n) => `${visit.id}.${n}.${dart.bed}`);
     stage.darts.forEach((one, n) => {
@@ -349,9 +355,9 @@ export class Director {
         if (one.group.visible && !(animate && thrown[n] && !this.leave(n))) one.group.visible = false;
         return;
       }
+      one.tint(colorOf(state, dart, model.up.color));
       if (now[n] === thrown[n]) return;
       const [x, y] = placeOf(dart, n);
-      one.tint(model.up.color);
       one.group.visible = dart.bed !== null;
       const seed = (Math.sin((visit.id + n * 7.3) * 12.9898) * 43758.5453) % 1;
       const pose = { x, y, side: 0.36 + (n - 1) * 0.12 + seed * 0.1, lean: 0.36 + Math.abs(seed) * 0.1 };
@@ -376,7 +382,7 @@ export class Director {
     this.held = { places: this.places, size: [this.width, this.height] };
     this.resize({ width, height, ratio });
     stage.panel.group.visible = false;
-    stage.board.mark.visible = false;
+    stage.board.mark.visible = stage.board.first.visible = false;
     this.desk.beat = 0;
     this.say = words(this.ui?.language ?? "en");
     this.moment = { ...make(this, about), time: 0 };
@@ -561,7 +567,8 @@ export class Director {
       const thump = (at) => Math.exp(-Math.max(0, phase - at) * 14) * (phase >= at ? 1 : 0);
       desk.beat = (thump(0) + thump(0.24) * 0.7) * (this.tense === "match" ? 1 : 0.5);
     } else desk.beat *= Math.exp(-delta * 6);
-    const { mark } = stage.board;
+    const { mark, first } = stage.board;
+    first.visible = this.first >= 0 && !this.flights.some(({ one, landed, out }) => one === stage.darts[this.first] && !landed && !out);
     mark.visible = Boolean(this.tense);
     mark.material.uniforms.time.value = this.time;
     mark.material.uniforms.power.value = this.tense === "match" ? 1 : 0.6;

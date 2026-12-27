@@ -9,6 +9,7 @@ import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
 import { close, isOpen, open } from "../src/hall.js";
 import * as moments from "../src/moments/index.js";
+import { NOBODY } from "../src/places.js";
 import { themeOf } from "../src/theme.js";
 import { labUi } from "../tools/lab/ui.js";
 import { graphics } from "./gl.mjs";
@@ -79,6 +80,41 @@ test("once no scoreboard has this skin any more, nothing of the hall stays, and 
   await open(ui, themeOf(), async () => void ((breaths += 1) === 12 && close()));
   assert.ok(breaths > 12 && !isOpen());
   assert.deepEqual([books.contexts, books.there.size], [0, 0]);
+});
+
+test("in the bull-off, the dart that counts keeps its color and gets a ring once it is in the board, and every further one is grey", async () => {
+  const { stage, director } = await theHall();
+  const { bull_off_more: more, x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  director.room(1080, 1920, 1);
+  director.ui = { ...labUi(), play: () => ({ stop() {}, volume() {} }) };
+  const show = (state, animate = false) => {
+    director.show(state, { cause: animate ? "dart" : "first", events: [], before: null, animate }, director.ui);
+    director.move(1 / 60);
+    return { colors: stage.darts.map(({ color }) => `#${color.getHexString()}`), ring: stage.board.first.visible };
+  };
+  const own = director.theme.seats[1];
+  const none = { ...more, darts: [], game: { ...more.game, dart: null } };
+  assert.equal(show(none).ring, false);
+  // On its way to the board it has no ring yet.
+  const thrown = { ...more, darts: more.darts.slice(0, 1) };
+  assert.equal(show(thrown, true).ring, false);
+  for (let time = 0; time < 0.3; time += 1 / 60) director.move(1 / 60);
+  assert.equal(stage.board.first.visible, true);
+  assert.deepEqual(show(more), { colors: [own, NOBODY, NOBODY], ring: true });
+  const { x, y } = more.darts[0];
+  assert.deepEqual(stage.board.first.position.toArray().slice(0, 2), [x, y]);
+  // A big moment has the board for itself, and the next visit begins without it.
+  director.open(moments.max, { darts, name: "Alex", color: "#ffb02e", count: 1 }, at(1080, 1920));
+  assert.equal(stage.board.first.visible, false);
+  director.close();
+  assert.equal(show(none).ring, false);
+  // A HomeDarts that doesn't say it yet, and every other game.
+  const { dart: _, ...game } = more.game;
+  assert.deepEqual(show({ ...more, visit: { ...more.visit, id: 9 }, game, darts: more.darts.map((dart) => ({ ...dart, dead: false })) }), {
+    colors: [own, own, own],
+    ring: false,
+  });
+  assert.equal(show(x01).ring, false);
 });
 
 test("a leg has music from its first dart on, more of it the closer it gets, and nothing but a heart before a match dart", async () => {

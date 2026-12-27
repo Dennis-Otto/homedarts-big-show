@@ -5,7 +5,7 @@
 import { Pen, clear, mix } from "./paint/pen.js";
 import { paint } from "./paint/paint.js";
 import { modelOf } from "./paint/model.js";
-import { bedsOf, middleOf, ORDER, placeOf, placesOf, RINGS } from "./places.js";
+import { bedsOf, colorOf, firstOf, middleOf, ORDER, placeOf, placesOf, RINGS } from "./places.js";
 
 const PLATE = { w: 13.4, h: 6 }; // the photograph of the hall, in units
 const BOARD = 3.52; // the picture of the board
@@ -118,8 +118,14 @@ export class Light {
     const thrown = this.thrown ?? [];
     this.thrown = darts.map((dart, n) => `${visit.id}.${n}.${dart.bed}`);
     this.darts = darts
-      .filter((dart) => dart.bed !== null)
-      .map((dart, n) => ({ at: placeOf(dart, n), since: change.animate && this.thrown[n] !== thrown[n] ? this.time : -9 }));
+      .map((dart, n) => ({
+        there: dart.bed !== null,
+        at: placeOf(dart, n),
+        color: colorOf(state, dart, model.up.color),
+        first: n === firstOf(state),
+        since: change.animate && this.thrown[n] !== thrown[n] ? this.time : -9,
+      }))
+      .filter((dart) => dart.there);
     if (room) this.room(room.width, room.height);
     else if (!this.places || before?.sides.length !== model.sides.length || before.shape !== model.shape) this.settle();
     else this.write();
@@ -237,7 +243,15 @@ export class Light {
     Object.assign(c, { lineWidth: unit * 0.02, strokeStyle: clear(color, tense ? 0.25 : 0.95), lineCap: "butt" });
     c.stroke();
     for (const bed of this.beds) this.bed(c, unit, bed, this.model.owners?.[bed] ?? color, tense);
-    this.darts.forEach((dart, n) => this.dart(c, unit, dart, n, color));
+    // Around the one dart that counts in the bull-off, which lies over those that don't.
+    const one = this.darts.findIndex(({ first }) => first);
+    if (one >= 0 && this.time - this.darts[one].since > 0.13) {
+      const [bx, by] = this.darts[one].at;
+      pen.ring(bx * unit, -by * unit, unit * 0.127, unit * 0.058, "rgba(0,0,0,.62)");
+      pen.ring(bx * unit, -by * unit, unit * 0.127, unit * 0.03, mix(color, "#ffffff", 0.12));
+    }
+    this.darts.forEach((dart, n) => n !== one && this.dart(c, unit, dart, n));
+    if (one >= 0) this.dart(c, unit, this.darts[one], one);
     c.restore();
   }
 
@@ -269,7 +283,7 @@ export class Light {
     c.restore();
   }
 
-  dart(c, unit, { at: [x, y], since }, n, color) {
+  dart(c, unit, { at: [x, y], color, since }, n) {
     const age = this.time - since;
     const part = Math.min(1, age / 0.13);
     const [body, flight] = [this.images["dart-body"].image, this.images["dart-flight"].image];

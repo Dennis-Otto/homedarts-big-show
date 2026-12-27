@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { beatOf, Pace, state as hallState } from "../src/hall.js";
 import { heatOf } from "../src/heat.js";
-import { shadow } from "../src/light.js";
+import { Light, shadow } from "../src/light.js";
 import { Color } from "three";
 import { Director } from "../src/engine/director.js";
 import { Letters } from "../src/engine/letters.js";
@@ -16,7 +16,7 @@ import { shortNames } from "../src/names.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
-import { bedsOf, beside, placesOf, stakesOf } from "../src/places.js";
+import { bedsOf, beside, NOBODY, placesOf, stakesOf } from "../src/places.js";
 import { plan } from "../src/plan.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
@@ -570,6 +570,52 @@ test("a best of the board is said with the visit or the leg that sets it, and ne
       assert.ok(!/Rekord/.test(none.light.by ?? ""), type);
     }
   }
+});
+
+// The bull-off as HomeDarts 2.27 tells it: neither which dart counts nor that another one doesn't.
+function before(state) {
+  const { dart: _, ...game } = state.game;
+  return { ...state, darts: state.darts.map((dart) => ({ ...dart, dead: false })), game: { ...game, note: "Bull", noteKind: "aim", shortNote: "Bull" } };
+}
+
+test("in the bull-off, the screen says that the first dart counts, once there is another one", () => {
+  const { bull_off_more: more } = states;
+  const { note } = more.game;
+  const asks = "Ein Dart aufs Bull";
+  const waits = { ...more, darts: [], game: { ...more.game, dart: null, note: asks, noteKind: "aim", throws: states.bull_off.game.throws } };
+  for (const room of ROOMS) {
+    const says = (state, text) => screen(state, room).said.includes(text.toUpperCase());
+    assert.ok(says(more, note) && says(more, "35.3 mm"), room.join(" × "));
+    assert.ok(says(waits, asks) && !says(waits, "▶ Bull"));
+    // A HomeDarts that doesn't know it yet: the distance, and nothing that nobody said.
+    assert.ok(!says(before(more), note) && says(before(more), "35.3 mm"));
+    assert.ok(says(before(waits), "▶ Bull"));
+  }
+});
+
+test("in the light version, the dart of the bull-off that counts has a mark, and every further one is grey", () => {
+  const seen = (state) => {
+    const light = { root: { style: { setProperty() {} } }, theme: themeOf(), time: 5, settle() {}, aim() {} };
+    Light.prototype.show.call(light, state, { animate: false }, ui);
+    return light.darts.map(({ color, first }) => [color, first]);
+  };
+  const { bull_off_more: more } = states;
+  const own = themeOf().seats[1];
+  assert.deepEqual(seen(more), [
+    [own, true],
+    [NOBODY, false],
+    [NOBODY, false],
+  ]);
+  // The first one bounced off, so the second one counts; and in Cricket, a dart that brings nothing keeps its color.
+  const second = { ...more, game: { ...more.game, dart: 2 }, darts: more.darts.map((dart, n) => (n ? { ...dart, dead: n === 2 } : { ...dart, bed: null })) };
+  assert.deepEqual(seen(second), [
+    [own, true],
+    [NOBODY, false],
+  ]);
+  assert.deepEqual(seen(before(more)), Array(3).fill([own, false]));
+  const { cricket } = states;
+  const dead = { ...cricket, darts: [{ ...more.darts[0], dead: true }] };
+  assert.deepEqual(seen(dead), [[themeOf().seats[cricket.game.up.seat - 1], false]]);
 });
 
 test("a visit is worth what the game counts: marks in Cricket, and nothing where it counts nothing", () => {
