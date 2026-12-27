@@ -57,7 +57,7 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
   const cast = encore(d, { guests, color, own, at: tall > 0.5 ? [top, 1.75] : [FLOOR, 3.5] });
   return {
     show: [
-      ...all.map((of, n) => ({ of, from: FIRST + n * step - 0.04 })),
+      ...all.map((of, n) => ({ of, from: FIRST + n * step })),
       { ...board.whole, round: 1.4, from: FIRST - 0.05, to: DONE + 0.3 },
       { ...board.whole, from: DONE + 0.3, to: tall > 0.5 ? Infinity : CURTAIN },
       ...cast.show.map(({ of, from }) => ({ of, from: from + CURTAIN })),

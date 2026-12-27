@@ -12,7 +12,7 @@ import { words } from "../words.js";
 import * as moments from "../moments/index.js";
 import { FLOOR, Number3D } from "./stage.js";
 import { Desk } from "./desk.js";
-import { Frame } from "./frame.js";
+import { Frame, slimOf } from "./frame.js";
 import { Set } from "../moments/kit.js";
 import { Toys } from "./props.js";
 
@@ -424,7 +424,7 @@ export class Director {
     if (same && this.moment) return;
     this.wide = width / height;
     // From 0, where the things of a moment stand beside each other, to 1 on an upright screen, where they stand one above the other.
-    this.tall = 1 - MathUtils.smoothstep(this.wide, 0.66, 1.2);
+    this.tall = slimOf(this.wide);
     this.people(this.tall);
     if (this.moment) this.rehearse();
   }

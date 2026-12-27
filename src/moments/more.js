@@ -46,7 +46,7 @@ export function word(d, { darts = [], text, metal = "silver", color, name = "", 
   set.colors(color, "#ffffff", d.theme.second, "#ffd98a");
   const LAND = 0.34;
   return {
-    show: showOf(d, [made], (n) => LAND + n * 0.03 - 0.2, { board: LAND }),
+    show: showOf(d, [made], (n) => LAND + n * 0.03, { board: LAND }),
     long: big ? 4.6 : 3.2,
     sounds: [
       [0.05, "whoosh"],
@@ -187,7 +187,7 @@ export function finish(d, { darts, name, color, text, more = [], record = null, 
   );
   const spot = (n) => spotOf(place, way[n]);
   return {
-    show: showOf(d, [made], RISE + 0.1, { board: LAND }),
+    show: showOf(d, [made], RISE + 0.3, { board: LAND }),
     long: LAND + 4.4,
     sounds: [...way.map((_, n) => [n * STEP + 0.08, `dart${1 + n}`]), [Math.max(0, LAND - 0.86), "rise"], [LAND, "leg"], [LAND, "boom"]],
     at(t) {

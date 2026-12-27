@@ -165,9 +165,9 @@ function breakfast({ toys, board, on, all, own, up, times = 1 }) {
         const side = n ? 1 : -1;
         const p = thrown((t - 0.06) * 0.92, {
           from: [left + side * 0.4, FLOOR + 1.3, deep - side * 0.2],
-          speed: up ? [side * 0.18, 5.6, 0.95] : [side * 1.35 + 0.35, 4.4, -0.3],
+          speed: up ? [side * 0.18, 5.6, 0.95] : [side * 1.35 + 0.35, 3, -0.3],
           floor: FLOOR + 0.16,
-          fall: up ? 5.2 : 4.8,
+          fall: up ? 5.2 : 3.9,
           bounce: 0.3,
           times: 3,
         });
@@ -621,7 +621,10 @@ function hug({ toys, all, up }) {
       hearts.forEach((one, n) => {
         const own = t - 0.35 - n * 0.24;
         one.visible = own > 0 && own < 1.3;
-        one.position.set(wave(n * 2.4, 1) * 1.2 + wave(own, 3, n) * 0.2, FLOOR + 2.4 + own * (up ? 1.2 : 1.5), 2.4 - (n % 2) * 0.5);
+        const aside = wave(own, 3, n) * 0.2;
+        if (up) one.position.set(wave(n * 2.4, 1) * 1.2 + aside, FLOOR + 2.4 + own * 1.2, 2.4 - (n % 2) * 0.5);
+        // A wide picture has its room beside them.
+        else one.position.set((n % 2 ? 1 : -1) * (2.1 + (n % 3) * 0.25) + aside, FLOOR + 0.9 + own * 1.25, 2.2);
         one.scale.setScalar(0.55 * out(own, 0, 0.25) * (1 - smooth(own, 0.85, 1.3)));
         one.rotation.set(0, wave(own, 3) * 0.6, wave(own, 4) * 0.2);
       });
@@ -665,7 +668,7 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
         const one = plate(toys, String(dart.number || "?"), { post: up ? 2.5 - n * 0.75 : 1.1, w: 1.2, h: 1, color: ["#2fb344", "#ffc933", "#ff3b3b"][n] });
         // On an upright screen the car drives around them, one after the other.
         if (up) one.position.set((n % 2 ? 1 : -1) * 1.1, FLOOR, n * 1.05 - 0.4);
-        else one.position.set((n - 1) * 2.7, FLOOR, 0.7);
+        else one.position.set([-3.3, -0.3, 3.8][n], FLOOR, 0.7);
         all.add(one);
         return one;
       });
@@ -675,6 +678,8 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
     all.add(snail.one);
   }
   return {
+    // It races into the picture.
+    seen: [[auto, 0.4]],
     sounds: [
       [0, "motor"],
       [0.75, "honk"],
@@ -682,7 +687,7 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
     camera: { from: [0.8, -0.7, 12], to: [0, 0.1, 0], fov: 28 },
     at(t) {
       // It brakes before the last sign.
-      const x = mix(-9, 2.1, out(t, -0.12, 1.7, 2));
+      const x = up ? mix(-9, 2.1, out(t, -0.12, 1.7, 2)) : mix(-9.5, slow ? 2.1 : 1.1, out(t, -0.06, 1.7));
       auto.position.set(x, FLOOR + Math.abs(wave(t, 31)) * 0.025, 2.5);
       auto.rotation.z = 0.05 + wave(t, 9) * 0.015;
       if (up) {
@@ -703,7 +708,7 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
       driver.eyes.look(0.5, 0);
       signs.forEach((one, n) => {
         // Each sign bends in the wind of the car.
-        const passed = t - [0.5, 0.88, 1.3][n];
+        const passed = t - (up ? [0.5, 0.88, 1.3] : [0.34, 0.8, 1.25])[n];
         one.rotation.set(0, -0.1, passed > 0 ? -0.7 * hit(passed, 0, 2.4) * Math.cos(passed * 12) : 0);
       });
       if (snail) {
@@ -711,7 +716,7 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
           snail.one.position.set(-0.72, FLOOR, mix(-0.4, 0.3, t / 2.6));
           snail.one.rotation.y = -1.15;
           snail.one.scale.setScalar(0.85);
-        } else snail.one.position.set(mix(0.4, 1.3, t / 2.6), FLOOR, 1.1);
+        } else snail.one.position.set(mix(-2.7, -1.9, t / 2.6), FLOOR, 1.4);
         snail.move(t, t > 0.9 && t < 1.6 ? 1 : 0);
       }
       return { shake: 0.25 * hit(t, 0.95, 4) };
@@ -736,7 +741,7 @@ function bull({ toys, board, all, d, up }) {
       // Out of the board, straight at us, and it stops just in time.
       const k = into(t, 0, STOP, 1.5);
       const runs = 1 - smooth(t, STOP - 0.1, STOP + 0.1);
-      const z = mix(-1.2, up ? 3.2 : 4.6, k) + 0.3 * smooth(t, STOP, STOP + 0.2);
+      const z = mix(-1.2, up ? 3.2 : 3.3, k) + 0.3 * smooth(t, STOP, STOP + 0.2);
       const step = t * 15;
       one.position.set(mix(0, up ? -0.1 : -1.5, k), FLOOR + Math.abs(wave(step, 1)) * 0.22 * runs, z);
       one.rotation.set(wave(step, 1) * 0.07 * runs - 0.16 * hit(t, STOP, 5), mix(-0.1, up ? 0 : 0.18, 1 - runs), 0);
@@ -749,7 +754,7 @@ function bull({ toys, board, all, d, up }) {
       const small = t - STOP;
       const { y, press } = hops(Math.max(0, small), 0.24, 0.35);
       calf.visible = small > 0;
-      calf.position.set(mix(up ? 0.9 : -0.6, up ? 1.1 : 1.5, clamp(small / 1.1)), FLOOR + y, mix(-1, up ? 3.4 : 4.4, clamp(small / 1.1)));
+      calf.position.set(mix(up ? 0.9 : -0.6, up ? 1.1 : 1.5, clamp(small / 1.1)), FLOOR + y, mix(-1, up ? 3.4 : 3.5, clamp(small / 1.1)));
       calf.scale.set(0.42 * (1 + press * 0.2), 0.42 * (1 - press * 0.2), 0.42);
       calf.rotation.y = 0.3;
       board.position.z = -0.8 - 0.5 * hit(t, 0.02, 4);
@@ -962,6 +967,8 @@ function slide({ toys, all, own, up }) {
   hero.scale.setScalar(1.15);
   all.add(hero);
   return {
+    // It flies out of the picture.
+    seen: [[hero, 0, 1.7]],
     sounds: [
       [0, "down"],
       [1.25, "boing"],
@@ -1405,7 +1412,7 @@ function dog({ toys, all, own, up, times = 1 }) {
   });
   all.add(one);
   return {
-    seen: pack.map((friend, n) => [friend.one, 0.8 + n * 0.12]),
+    seen: [[one, 0.36], ...pack.map((friend, n) => [friend.one, 0.8 + n * 0.12])],
     sounds: [
       [0.75, "bark"],
       [1.05, "bark"],
@@ -1448,7 +1455,9 @@ function dog({ toys, all, own, up, times = 1 }) {
       hearts.forEach((h, n) => {
         const own = t - 0.95 - n * 0.28;
         h.visible = own > 0 && own < 1.4;
-        h.position.set((up ? 0.45 : 0.9) + wave(own, 4, n) * 0.25 + n * 0.3, FLOOR + 2.9 + own * 1.2, 2.4);
+        if (up) h.position.set(0.45 + wave(own, 4, n) * 0.25 + n * 0.3, FLOOR + 2.9 + own * 1.2, 2.4);
+        // A wide picture has its room beside the dog.
+        else h.position.set(1.5 + wave(own, 4, n) * 0.25 + n * 0.3, FLOOR + 1.9 + own * 0.75, 2.4);
         h.scale.setScalar(0.42 * out(own, 0, 0.2) * (1 - smooth(own, 1, 1.4)));
       });
       return {};
@@ -1912,6 +1921,8 @@ function shutter({ toys, all, up }) {
   all.add(shop);
   const BANG = 0.42;
   return {
+    // Its blind comes down from above.
+    seen: [[shop, 0.3]],
     sounds: [
       [0, "shutter"],
       [BANG, "boom"],
@@ -2257,7 +2268,7 @@ function gift({ toys, all, d, own, up }) {
   // On an upright screen the lid flies high, and comes down behind the box.
   const size = up ? 0.92 : 1;
   for (const one of [box, lid]) one.scale.setScalar(size);
-  const flies = up ? [0.25, 6.6, -2.2] : [2.3, 7, -0.6];
+  const flies = up ? [0.25, 6.6, -2.2] : [2, 5.2, -1.6];
   return {
     sounds: [
       [0.05, "rattle"],

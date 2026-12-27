@@ -7,9 +7,10 @@
  * moment wants. Before a moment begins, the frame goes through it once and knows what comes: so the camera is there in time, and
  * never jumps after something.
  */
-import { Matrix4, Vector3 } from "three";
+import { MathUtils, Matrix4, Vector3 } from "three";
+import { RINGS } from "../places.js";
 
-const EDGE = 0.035; // of half the picture, which stays free around what counts
+const EDGE = [0.01, 0.035]; // of half the picture, which stays free around what counts: on a wide screen and on an upright one
 const STEPS = [1 / 12, 1 / 5]; // of the rehearsal, in seconds: of a short moment, and of one longer than 6 seconds. It costs time just as a moment begins
 const FINE = 1 / 50; // and where something happens at once
 const SUDDEN = 0.03; // which is a change of the picture of so much, by how far the camera is away
@@ -23,6 +24,11 @@ export function swingOf({ shake }, wide) {
   const slim = min(1, wide / 1.55);
   return [shake * SWING[0], shake * SWING[1] * slim, shake * SWING[2] * slim];
 }
+
+// From 1 on an upright screen to 0 on a wide one. Upright, where all of a moment is made anew, there is some room around what counts,
+// also for the title and for the light around the board. A wide picture has the things as large as they get: there the camera goes
+// back only as far as something would be cut off.
+export const slimOf = (wide) => 1 - MathUtils.smoothstep(wide, 0.66, 1.2);
 
 const turn = new Matrix4();
 
@@ -70,6 +76,7 @@ export class Frame {
   rehearse(moment, wide) {
     const { view } = this;
     this.wide = wide;
+    this.slim = slimOf(wide);
     this.show = (moment.show ?? []).map((one) => ({ from: 0, to: Infinity, ...(one.of ? one : { of: one }) }));
     this.plan = [];
     if (!this.show.length) return;
@@ -196,15 +203,17 @@ export class Frame {
    * enough to know.
    */
   needs(time) {
-    const { view, wide, axes } = this;
+    const { view, wide, slim, axes } = this;
     this.look();
     const [right, up, behind] = axes;
     const half = tan((view.fov * PI) / 360);
     const [rx, ry, rz] = swingOf(view, wide);
     // What a shake takes of each side.
-    const across = half * wide * (1 - EDGE) - ry * (1 + (half * wide) ** 2) - rz * half;
-    const high = half * (1 - EDGE) - rx * (1 + half ** 2) - rz * half * wide;
-    const low = min(high, high - 2 * half * (view.low ?? 0) + half * EDGE);
+    const edge = MathUtils.lerp(...EDGE, slim);
+    const free = 1 - edge;
+    const across = half * wide * free - ry * (1 + (half * wide) ** 2) - rz * half;
+    const high = half * free - rx * (1 + half ** 2) - rz * half * wide;
+    const low = min(high, high - (2 * half * (view.low ?? 0) - half * edge) * slim);
     const over = [-Infinity, -Infinity, -Infinity, -Infinity];
     const { x: cx, y: cy, z: cz } = view.from;
     const floor = this.floor - cy;
@@ -240,7 +249,7 @@ export class Frame {
     for (const { of, from, to, round } of this.show) {
       if (time < from || time > to || !seen(of)) continue;
       settle(of, done);
-      parts(of, round, see);
+      parts(of, round && RINGS.edge + (round - RINGS.edge) * slim, see);
     }
     if (over[0] === -Infinity) return null;
     return { over, slopes: [across, across, high, low], back: max(0, (over[0] + over[1]) / (2 * across), (over[2] + over[3]) / (high + low)) };

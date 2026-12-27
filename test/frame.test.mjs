@@ -114,6 +114,36 @@ test("the frame moves the camera calmly, and never jumps after something", () =>
   delete frame.hold;
 });
 
+test("on a wide screen, everything stays as large as it is, but where something would be cut off", () => {
+  const { frame } = director;
+  const { view } = frame;
+  const hold = frame.hold.bind(frame);
+  const wide = SHAPES["16:9"];
+  for (const one of all) {
+    // What the camera of the moment alone would cut.
+    frame.hold = () => {};
+    const { found } = play(hall, one, wide);
+    let back = 0;
+    frame.hold = (time) => {
+      const far = view.from.distanceTo(view.to);
+      const look = view.to.clone().sub(view.from).divideScalar(far);
+      const before = view.from.clone();
+      hold(time);
+      back = before.sub(view.from).dot(look) / far;
+    };
+    const moment = open(one, 1920, 1080);
+    while (moment.time < moment.long - 0.05) {
+      director.move(1 / 30);
+      const { time } = moment;
+      // It begins to move before that, and takes as long to come back.
+      if (!found.some(({ from, to }) => time > from - 0.45 && time < to + 0.45))
+        assert.ok(back < 0.1, `${one[0]} at ${time.toFixed(2)} s: ${Math.round(back * 100)} % further back, and nothing is cut off`);
+    }
+    director.close();
+  }
+  delete frame.hold;
+});
+
 test("a thing that is cut off is found", () => {
   open(
     all.find(([title]) => title === "ton"),
