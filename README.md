@@ -15,8 +15,8 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 ## An evening with Big Show
 
 1. **The hall is dark.** Spotlights search the stage, and every player walks on with the name in letters of metal.
-2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk.
-3. **It gets serious.** The closer the leg, the more there is of the music: first a bass, then drums, then a tune.
+2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and there is quiet music from the first dart on.
+3. **It gets serious.** The closer the leg, the more there is of the music: first the bass comes forward, then drums join in, then the tune plays in full.
 4. **One dart for the match.** The hall goes dark, a single light stands on the bed that wins, and all you hear is a heart. A miss, and for a breath there is no sound at all. A hit, and everything explodes.
 5. **The finale.** Your name in gold, as high as the hall lets it be. Then the figures that were in your evening come back onto the stage and take a bow with the winner.
 
@@ -59,7 +59,7 @@ X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games,
 | **Colors of the hall** | Gold and violet, Neon, Ice or Fire |
 | **Camera** | Calm, alive or wild |
 | **The crowd can be heard** | People who talk between the darts |
-| **Music that grows with the leg** | Bass, drums and a tune |
+| **Music that grows with the leg** | Quiet from the first dart on, and fuller the closer the leg |
 
 Which moments show, how often surprises come and whether darts that go wrong may be teased, you choose in the card, for every look.
 

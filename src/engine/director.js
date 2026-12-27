@@ -260,8 +260,8 @@ export class Director {
     if (!ui) return;
     const loud = !theme.crowd ? 0 : tense === "match" ? 0.05 : tense ? 0.4 : 1;
     if (theme.music) {
-      this.layers = LAYERS.map(([name, from]) => {
-        const now = tense === "match" || this.heat < from ? 0 : tense ? 0.45 : 1;
+      this.layers = LAYERS.map(([name, quiet, from]) => {
+        const now = (this.heat < from ? quiet : 1) * (tense === "match" ? 0 : tense ? 0.45 : 1);
         const layer = ui.play(name, { loop: true, volume: now });
         layer.volume?.(now, now ? 2 : 1.2);
         return layer;

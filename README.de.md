@@ -15,8 +15,8 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 ## Ein Abend mit Big Show
 
 1. **Die Halle ist dunkel.** Scheinwerfer suchen die Bühne ab, und jeder Spieler läuft ein, den Namen in Buchstaben aus Metall.
-2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute.
-3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: erst ein Bass, dann Trommeln, dann eine Melodie.
+2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute, und vom ersten Dart an läuft leise Musik.
+3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: Erst kommt der Bass nach vorn, dann setzen Trommeln ein, dann spielt die Melodie in voller Stärke.
 4. **Ein Dart zum Match.** Die Halle wird dunkel, ein einziges Licht steht auf dem Feld, das gewinnt, und du hörst nur noch ein Herz. Daneben: einen Atemzug lang ist gar nichts zu hören. Getroffen: alles explodiert.
 5. **Das Finale.** Dein Name in Gold, so hoch, wie die Halle es zulässt. Dann kommen die Figuren eures Abends noch einmal auf die Bühne und verbeugen sich mit dem Sieger.
 
@@ -59,7 +59,7 @@ X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Party
 | **Farben der Halle** | Gold und Violett, Neon, Eis oder Feuer |
 | **Kamera** | Ruhig, lebendig oder wild |
 | **Das Publikum ist zu hören** | Leute, die zwischen den Darts reden |
-| **Musik, die mit dem Leg wächst** | Bass, Trommeln und eine Melodie |
+| **Musik, die mit dem Leg wächst** | Leise vom ersten Dart an, und voller, je näher das Leg |
 
 Welche Momente sich zeigen, wie oft Überraschungen kommen und ob misslungene Darts geneckt werden dürfen, stellst du in der Karte ein, für jeden Look.
 

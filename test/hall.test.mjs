@@ -10,6 +10,7 @@ import { Stage } from "../src/engine/stage.js";
 import { close, isOpen, open } from "../src/hall.js";
 import * as moments from "../src/moments/index.js";
 import { themeOf } from "../src/theme.js";
+import { labUi } from "../tools/lab/ui.js";
 import { graphics } from "./gl.mjs";
 
 const file = readFileSync(new URL("../dist/big-show-900.ttf", import.meta.url));
@@ -78,4 +79,48 @@ test("once no scoreboard has this skin any more, nothing of the hall stays, and 
   await open(ui, themeOf(), async () => void ((breaths += 1) === 12 && close()));
   assert.ok(breaths > 12 && !isOpen());
   assert.deepEqual([books.contexts, books.there.size], [0, 0]);
+});
+
+test("a leg has music from its first dart on, more of it the closer it gets, and nothing but a heart before a match dart", async () => {
+  const { director } = await theHall();
+  const states = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  // What plays, by its name: how loud it is wanted now.
+  const heard = {};
+  const play = (name, { volume = 1 } = {}) => {
+    heard[name] = volume;
+    return { stop: () => delete heard[name], volume: (value) => (heard[name] = value) };
+  };
+  director.room(1080, 1920, 1);
+  const music = (state, theme = themeOf()) => {
+    director.wear(theme);
+    director.ui = { ...labUi(), play };
+    director.show(state, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    return ["layer1", "layer2", "layer3"].map((name) => heard[name] ?? null);
+  };
+  const { match } = states;
+  const leg = (remaining) => ({
+    ...match,
+    darts: [],
+    match: { ...match.match, stakes: null },
+    game: { ...match.game, leaves: null, sides: match.game.sides.map((side) => ({ ...side, remaining })) },
+  });
+  // From a match dart to a rematch: the bass and the tune are there, and the heart is gone.
+  assert.deepEqual(music(match), [0, 0, 0]);
+  assert.ok(heard.heart > 0);
+  const [bass, drums, tune] = music(leg(501));
+  assert.ok(bass >= 0.5 && drums === 0 && tune >= 0.4 && !("heart" in heard), JSON.stringify(heard));
+  let before = 0;
+  for (const remaining of [501, 301, 180, 120, 60]) {
+    const now = music(leg(remaining)).reduce((sum, one) => sum + one, 0);
+    assert.ok(now >= before && now > 0, `${remaining}: ${now} after ${before}`);
+    before = now;
+  }
+  assert.equal(before, 3);
+  // Every game has it, but for the one where a dart can win the match, and the switch turns it off.
+  for (const [name, state] of Object.entries(states)) {
+    if (state.match?.stakes?.decides === "match") continue;
+    assert.ok(music(state)[2] > 0, name);
+  }
+  for (const name of Object.keys(heard)) delete heard[name];
+  assert.deepEqual(music(leg(501), themeOf({ music: false })), [null, null, null]);
 });
