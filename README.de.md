@@ -24,7 +24,7 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 
 ## Eine Show für alle
 
-Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich.
+Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich. Hat HomeDarts eine Überraschung, die es in der Halle noch nicht gibt, liegt ihr Sticker neben dem Board und verdeckt keinen Punktestand, mit einem HomeDarts nach 2.27.
 
 Ein neuer Rekord deines Boards steht an der Wand der Halle, gleich im Film der 180 oder des Legs, die ihn gebracht haben.
 

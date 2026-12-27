@@ -1022,6 +1022,33 @@ test("the shadow of a dart begins where its point sticks, and lies close below i
   }
 });
 
+test("a sticker of the card rests beside the board, on none of its fields and not on the screen", async () => {
+  const { rest } = await import("../src/parts.js");
+  const shapes = [...ROOMS, ...BESIDE, ...PHONES, [1036, 1712], [1080, 1920], [1200, 1600], [900, 900], [1880, 900]];
+  for (const [name, state] of Object.entries(states))
+    for (const [width, height] of shapes) {
+      const where = `${name} in ${width} × ${height}`;
+      const place = rest({ ...state, room: { ...state.room, width, height } }, ui);
+      assert.ok(place.x >= 0 && place.y >= 0 && place.x + place.width <= 1 && place.y + place.height <= 1, where);
+      const model = modelOf(state, ui, themeOf());
+      const { board, panel, high } = placesOf(width, height, model.sides.length, model.shape);
+      const unit = height / high;
+      const [left, top] = [place.x * width, place.y * height];
+      const [right, bottom] = [left + place.width * width, top + place.height * height];
+      const [x, y] = [width / 2 + board.x * unit, height / 2 - board.y * unit];
+      const far = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      assert.ok(far > board.scale * unit, `${where}: on the board`);
+      const over = [
+        Math.min(right, width / 2 + (panel.x + panel.w / 2) * unit) - Math.max(left, width / 2 + (panel.x - panel.w / 2) * unit),
+        Math.min(bottom, height / 2 - (panel.y - panel.h / 2) * unit) - Math.max(top, height / 2 - (panel.y + panel.h / 2) * unit),
+      ];
+      assert.ok(Math.min(...over) <= 0, `${where}: on the screen`);
+      // On a monitor and on a tablet, one knows the sticker from the line.
+      if (Math.min(width, height) > 700)
+        assert.ok(place.height * height > 0.19 * Math.min(width, height), `${where}: ${Math.round(place.height * height)} pixels`);
+    }
+});
+
 test("how far a dart was beside its bed, in millimetres", () => {
   assert.equal(beside(["D20"], 0, 0.98), 0);
   assert.ok(Math.abs(beside(["D20"], 0, 1.02) - 3.4) < 0.01);

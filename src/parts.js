@@ -9,6 +9,8 @@ import { able } from "./able.js";
 import { LIGHT } from "./light.js";
 import { TITLES } from "./titles.js";
 import { FLAT, flat } from "./flat.js";
+import { modelOf } from "./paint/model.js";
+import { restOf } from "./places.js";
 import { themeOf } from "./theme.js";
 import { plan } from "./plan.js";
 import { REPLAY, replay } from "./replay.js";
@@ -63,6 +65,12 @@ export const scenes = {
     if (ui.effects === "full" && hall?.isOpen()) return keep(`full ${key}`, () => hall.scene({ theme }));
     return keep(`light ${key}`, () => flat.scene(theme));
   },
+};
+
+// For a surprise that has no toy here, the card has a sticker.
+export const rest = (state, ui) => {
+  const { sides, shape } = modelOf(state, ui, themeOf(ui.settings));
+  return restOf(state.room.width, state.room.height, sides.length, shape);
 };
 
 export function moment(event, state, ui) {

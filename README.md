@@ -24,7 +24,7 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 
 ## A show for everybody
 
-You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you.
+You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you. Where HomeDarts has a surprise that isn't in the hall yet, its sticker rests beside the board and covers no score, with a HomeDarts newer than 2.27.
 
 A new record of your board stands on the wall of the hall, in the very film of the 180 or the leg that has set it.
 
