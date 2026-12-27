@@ -28,6 +28,8 @@ export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export const COMPOSED = "ÀÁÂÃÄÅĀĂĄÇĆČĊĎÈÉÊËĒĖĘĚĞĢĠÌÍÎÏĪĮİĶĹĻĽÑŃŇŅÒÓÔÕÖŌŐŔŘŖŚŠŞȘŤȚÙÚÛÜŪŮŰŲÝŸŹŻŽ";
 export const EXTRA = "ÆŒØŁĐÞẞ";
 export const SIGNS = " .,:;!?'\"’‘“”„«»‹›-–—_+×/\\%&()[]|·•#@*=<>…° ▶◀●○♥★✕";
+// The head of a robot, for "(Bot)" where that has no room: a sign that no other font has.
+export const ROBOT = "\ue000";
 
 export function glyph(sign, w) {
   const out = { strokes: [], cuts: [], dots: [], width: 0, bear: [30, 30] };
@@ -944,6 +946,18 @@ export function glyph(sign, w) {
       }
       poly(...p);
       size(720, 20);
+      break;
+    }
+    case ROBOT: {
+      const [X, high, k] = [600, 510, 64];
+      poly([70 + k, 0], [X - 70 - k, 0], [X - 70, k], [X - 70, high - k], [X - 70 - k, high], [70 + k, high], [70, high - k], [70, k]);
+      box(0, 160, 76, 200);
+      box(X - 76, 160, 76, 200);
+      box(X / 2 - 30, high - 10, 60, 100);
+      out.dots.push([X / 2, 636, 64]);
+      for (const x of [210, X - 210]) out.cuts.push({ dot: [x, 320, 66] });
+      cut([196, 100], [X - 196, 100], [X - 196, 172], [196, 172]);
+      size(X, 100, 24);
       break;
     }
     default:

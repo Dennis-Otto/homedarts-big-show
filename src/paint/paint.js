@@ -2,7 +2,7 @@
  * The painter: what the screen of the hall shows, in any shape from a phone to a wall. The number of who
  * throws is left out where the hall has it in solid digits (`solid`); then the painter only says where it stands.
  */
-import { shortNames } from "../names.js";
+import { shortNames, signed } from "../names.js";
 import { clear, LINE, mix, MUTED, WHITE } from "./pen.js";
 
 const DARK = "#07080c";
@@ -26,11 +26,11 @@ export function paint(p, w, h, model, { solid = false, blocks = 1 } = {}) {
  * it loses letters, so that nobody takes it for another one that stands beside it, and those that stay are a little larger.
  */
 function nameIn(p, model, { name }, x, y, size, { max, narrow = 0.8, small = 0.62, ...more }) {
-  const least = p.wide(name, size) * narrow * small;
+  const least = p.wide(p.wide(name, size) * narrow > max ? signed(name) : name, size) * narrow * small;
   if (least <= max) return p.text(name, x, y, size, { max, narrow, small, ...more });
-  const names = (model.throws ?? model.sides).map((one) => one.name);
+  const names = (model.throws ?? model.sides).map((one) => signed(one.name));
   for (const less of [1.18, 1, 0.8, 0.6, 0.45]) {
-    const text = shortNames(names, (sign) => p.wide(sign, 1), max / (size * narrow * small * less))[names.indexOf(name)];
+    const text = shortNames(names, (sign) => p.wide(sign, 1), max / (size * narrow * small * less))[names.indexOf(signed(name))];
     if (text) return p.text(text, x, y, size, { max, narrow, small: small * Math.min(1, less), ...more });
   }
   return p.text(name, x, y, size, { max, narrow, small, ...more });

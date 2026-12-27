@@ -2,7 +2,28 @@
  * What is left of a name where a table has no room for it. Its beginning, as long as nobody else begins the same; else its first
  * letters and what is its own: TEST 1 and TEST 2 are T. 1 and T. 2, and CHRISTOPHER JAMES is CHR. JAMES. No number loses a digit.
  */
+import { ROBOT } from "./type/glyphs.js";
+
+// HomeDarts writes "Nora (Bot)". Where that has no room, the head of a robot takes the place of the word: it stays with
+// every beginning of the name, as nobody shall take the bot for a person.
+export const signed = (text) => String(text).replace(/ \(bot\)/gi, ROBOT);
+
 const digit = (sign) => /\d/.test(sign);
+const sign = /[.]?\ue000?$/u;
+
+// In a pair, the head stays behind the name of the bot: DENNIS & NORA is DE. & NO. with the head. Behind DENNIS. it would make a
+// robot of the partner: where it has no room, or another pair begins the same, it goes.
+export function paired(text, fits, others = []) {
+  if (!text.includes(ROBOT) || !text.includes(" & ")) return text;
+  for (let most = text.length; most > 0; most -= 1) {
+    const head = new RegExp(`^(.{0,${most - 1}}(?:\\p{L}|\\d(?!\\d))).*?(?=${ROBOT}?$)`, "u");
+    const two = text.split(" & ").map((name) => name.replace(head, (all, own) => (all === own ? own : `${own}.`)));
+    const begins = two.map((name) => name.replace(sign, "").toLowerCase());
+    const same = others.some((one) => one !== text && one.split(" & ").every((name, at) => at < two.length && name.toLowerCase().startsWith(begins[at])));
+    if (!same && fits(two.join(" & "))) return two.join(" & ");
+  }
+  return text.replace(ROBOT, "");
+}
 
 // What they were for the last tables: the screen is painted with every dart.
 const kept = new Map();
@@ -20,11 +41,16 @@ export function shortNames(names, wide, room) {
   return kept.get(key);
 }
 
-function shorten(names, fits) {
-  const best = (name, longest = Infinity) => {
+function shorten(all, room) {
+  const names = all.map((name) => (room(name) ? name : paired(name, room, all)));
+  const best = (name, longest = Infinity, fits = room) => {
     if (fits(name)) return { text: name };
+    if (name.endsWith(ROBOT)) {
+      const own = best(name.slice(0, -ROBOT.length), longest, (text) => fits(text + ROBOT));
+      return own && { ...own, text: own.text + ROBOT };
+    }
     const signs = [...name];
-    const others = names.filter((one) => one !== name).map((one) => one.toLowerCase());
+    const others = names.filter((one) => one !== name && one !== name + ROBOT).map((one) => one.toLowerCase());
     const whole = (at) => !(digit(signs[at - 1]) && digit(signs[at] ?? ""));
     const cut = (from, to) => signs.slice(from, to).join("");
     let found = null;

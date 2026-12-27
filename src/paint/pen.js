@@ -1,4 +1,7 @@
 /* A pen for the screen of the hall: text that always fits, plates, chips and marks. */
+import { paired, signed } from "../names.js";
+import { ROBOT } from "../type/glyphs.js";
+
 export const FAMILY = '"Big Show", "Arial Black", "Segoe UI Black", system-ui, sans-serif';
 export const WHITE = "#f5f7fc";
 export const MUTED = "rgba(222,228,245,.62)";
@@ -52,18 +55,29 @@ export class Pen {
     let em = size / 0.7;
     let wide = this.measure(text, weight, spacing) * em;
     let squeeze = 1;
+    if (wide * narrow > max && signed(text) !== text) {
+      text = signed(text);
+      wide = this.measure(text, weight, spacing) * em;
+    }
+    if (wide * narrow * small > max) {
+      text = paired(text, (short) => this.measure(short, weight, spacing) * em * narrow * small <= max);
+      wide = this.measure(text, weight, spacing) * em;
+    }
+    // What a name ends with stays, if it is the sign of the bot.
+    const last = text.endsWith(ROBOT) ? ROBOT : "";
     if (wide > max) {
       squeeze = Math.max(narrow, max / wide);
       if (wide * squeeze > max) {
         const less = Math.max(small, max / (wide * squeeze));
         em *= less;
         wide *= less;
-        const least = /\p{L}/u.test(text) ? 5 : Infinity;
+        const least = /\p{L}/u.test(text) ? 5 + last.length : Infinity;
         while (wide * squeeze > max * 1.005 && [...text].length > least) {
-          text = `${[...text]
-            .slice(0, text.endsWith("…") ? -2 : -1)
+          const own = [...text.slice(0, text.length - last.length)];
+          text = `${own
+            .slice(0, own.at(-1) === "…" ? -2 : -1)
             .join("")
-            .trimEnd()}…`;
+            .trimEnd()}…${last}`;
           wide = this.measure(text, weight, spacing) * em;
         }
         if (wide * squeeze > max * 1.005) {
