@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
+import { soundOf } from "../src/band.js";
 import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
 import { close, isOpen, open } from "../src/hall.js";
@@ -224,24 +225,18 @@ test("a leg has music from its first dart on, more of it the closer it gets, and
   assert.deepEqual(music(leg(501), themeOf({ music: false })), [null, null, null]);
 });
 
-test("where HomeDarts plays the band, the hall leaves it the tune and the heart, and brings the people alone", async (t) => {
-  let now = 1000;
-  t.mock.method(performance, "now", () => now);
+test("where HomeDarts plays the band, the hall leaves it the tune and the heart, and brings the people alone", async () => {
   const { stage, director } = await theHall();
   const { x01, match } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
   const [heard, cues] = [[], []];
-  let beat = null;
-  const music = {
-    cue: (name) => cues.push(name),
-    get beat() {
-      return beat && { bpm: 120, next: now + beat.in, count: beat.count };
-    },
-  };
-  const play = (name, { volume = 1 } = {}) => {
+  const music = (state) => ({ cue: (name) => cues.push(name), beat: null, ...(state && { state }) });
+  const goes = new Set();
+  const play = (name, { volume = 1, loop = false } = {}) => {
     if (volume > 0) heard.push(name);
-    return { stop() {}, volume() {} };
+    if (loop) goes.add(name);
+    return { stop: () => goes.delete(name), volume() {} };
   };
-  const show = (state, theme = themeOf(), more = { music }) => {
+  const show = (state, band = "on", theme = themeOf(), more = { music: music(band) }) => {
     heard.length = 0;
     director.wear(theme);
     director.ui = { ...labUi(), play, ...more };
@@ -258,19 +253,27 @@ test("where HomeDarts plays the band, the hall leaves it the tune and the heart,
   };
   director.room(1280, 800, 1);
   stage.draw(0);
+  const layers = ["layer1", "layer2", "layer3"];
   assert.deepEqual(show(x01), ["crowd"]);
   assert.deepEqual(show(match), ["crowd"], "the heart is that of HomeDarts");
-  // Somebody has turned the music of the skin off: the heart stays, as before.
-  assert.deepEqual(show(match, themeOf({ music: false })), ["crowd", "heart"]);
-  // HomeDarts knows the band, but it can't be heard on this screen: the fanfares stay.
-  show(x01);
+  // An old tablet has what it had before: the layers, the heart and the fanfares.
+  assert.deepEqual(show(x01, "none"), [...layers, "crowd"]);
   assert.deepEqual(moment("max"), ["max"]);
   assert.deepEqual(moment("winner"), ["win"]);
-  // And there it plays. It still does a minute after its last beat, such as under a heart.
-  beat = { in: 500, count: 2 };
-  director.move(0.02);
-  beat = null;
-  now += 60_000;
+  assert.deepEqual(show(match, "none"), ["crowd", "heart"], "nothing but the heart of the hall");
+  assert.ok(goes.has("layer1"));
+  // Somebody wants no music: the heart beats all the same, and no layer goes on. The same for a word that nobody knows yet,
+  // for a HomeDarts that doesn't say it, and for the switch of the skin, which HomeDarts tells as well.
+  for (const [band, theme] of [["off"], ["later"], [undefined], ["off", themeOf({ music: false })], ["none", themeOf({ music: false })]]) {
+    show(x01, "none");
+    assert.deepEqual(show(x01, band ?? null, theme), ["crowd"], band);
+    assert.ok(!goes.has("layer1"), band);
+    assert.deepEqual(show(match, band ?? null, theme), ["crowd", "heart"], band);
+  }
+  assert.deepEqual(moment("max"), ["max"]);
+  // And where it plays, the light version hears of it too, whose moments can't ask.
+  show(x01);
+  assert.equal(soundOf("max", {}), "cheer-max");
   assert.deepEqual(moment("max"), ["cheer-max"]);
   assert.deepEqual(moment("max", { version: 1 }), ["cheer-max"]);
   assert.deepEqual(moment("winner"), ["cheer-win"]);
@@ -278,8 +281,8 @@ test("where HomeDarts plays the band, the hall leaves it the tune and the heart,
   assert.deepEqual(cues, []);
   moment("trick", { trick: "breakfast", mood: "cheer", dice: 0.4, title: "Breakfast" });
   assert.deepEqual(cues, ["hush"], "a surprise has the hall for itself");
-  now += 180_000;
-  assert.deepEqual(moment("max"), ["max"]);
+  // One that knows no band has the layers, as ever.
+  assert.deepEqual(show(x01, null, themeOf(), {}), [...layers, "crowd"]);
 });
 
 test("the lamps feel the beat of the band, and rest with the picture or where somebody wants it calm", async (t) => {
@@ -290,6 +293,7 @@ test("the lamps feel the beat of the band, and rest with the picture or where so
   let after = 0;
   const music = {
     cue() {},
+    state: "on",
     get beat() {
       return { bpm: 120, next: now + 500 - after, count: 2 };
     },

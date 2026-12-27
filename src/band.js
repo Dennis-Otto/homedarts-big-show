@@ -1,6 +1,6 @@
 /*
  * The band: house music that tools/music makes out of formulas. From the version on that knows `music`, HomeDarts plays it in time
- * with the game, makes room for the caller and has a switch for it. Before, the hall plays its own layers, see heat.js.
+ * with the game, makes room for the caller and has a switch for it. Without the band, the hall plays its own layers, see heat.js.
  */
 import { cut } from "./sounds.js";
 
@@ -43,16 +43,16 @@ export const music = { setting: "music", pieces: ["piano", "organ", "strings"].m
 // Two tunes in two keys are none: where the band plays, the big sounds are only the hit and the people, and it brings the tune.
 const PEOPLE = ["max", "win", "leg", "fire", "sting"];
 const CHEERS = { ...Object.fromEntries(PEOPLE.map((name) => [name, `cheer-${name}`])), max2: "cheer-max", max3: "cheer-max", ping: "chime" };
-// The band rests under a heart and behind a winner: so long after its last beat it is still there, in milliseconds.
-const STAYS = 180_000;
-let heard = -Infinity;
 
-// Whether the band plays on this screen. Users switch it off, and HomeDarts doesn't say so: the last beat does.
-export function plays(ui) {
-  const now = performance.now();
-  if (ui?.music?.beat) heard = now;
-  return now - heard < STAYS;
+// What this screen has of the band: "on", "off" where somebody wants no music, or "none" where it can't have the band, such as an old
+// tablet, or HomeDarts doesn't know it yet: there the hall plays its own layers. Whatever else HomeDarts may say one day is "off".
+// The moments of the light version have no way to ask, so they go by what the scene has heard last.
+let said = "none";
+export function bandOf(ui) {
+  if (ui?.play) said = !ui.music ? "none" : ["on", "none"].includes(ui.music.state) ? ui.music.state : "off";
+  return said;
 }
+export const plays = (ui) => bandOf(ui) === "on";
 export const soundOf = (name, ui) => (plays(ui) ? (CHEERS[name] ?? name) : name);
 
 // How hard its beat is felt now, from 0 to 1, for the lamps: at once with the beat, and gone before the next one.

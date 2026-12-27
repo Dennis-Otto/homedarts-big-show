@@ -24,7 +24,7 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 
 ## Eine Show für alle
 
-Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich. Hat HomeDarts eine Überraschung, die es in der Halle noch nicht gibt, liegt ihr Sticker neben dem Board und verdeckt keinen Punktestand, mit einem HomeDarts nach 2.27.
+Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich. Hat HomeDarts eine Überraschung, die es in der Halle noch nicht gibt, liegt ihr Sticker neben dem Board und verdeckt keinen Punktestand, mit einem HomeDarts nach 2.29.
 
 Ein neuer Rekord deines Boards steht an der Wand der Halle, gleich im Film der 180 oder des Legs, die ihn gebracht haben.
 
@@ -89,7 +89,7 @@ skin_big-show:
 - **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
 - **8 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, 4 MB, und die Musik, noch einmal 4 MB, Stück für Stück, während ihr spielt. Dein Browser behält sie. Aus dem Internet kommt nichts.
 - **Drei Stücke, eins für jedes Leg,** jedes in seiner eigenen Tonart und mit seinem eigenen Instrument vorn: Klavier, Orgel, Streicher. Alle acht Takte dreht das Schlagzeug, und ab und zu kommt eine Melodie dazu, damit auch ein langer Abend frisch bleibt.
-- **Ein älteres HomeDarts** kennt diese Musik noch nicht. Dort spielt die Halle ihre leiseren Schichten aus Bass, Trommeln und Melodie, wie bisher.
+- **Wer die Band nicht hört:** Ein altes Tablet mit nur 1 GB Arbeitsspeicher, ein Fernseher mit Cast, wer jeden Dart angesagt bekommt, und ein HomeDarts bis 2.29, das diese Musik noch nicht kennt, haben wie bisher die leiseren Schichten der Halle aus Bass, Trommeln und Melodie; ein Browser, der Daten spart, und ein Handy unterwegs bekommen das Foto, ohne Musik.
 - **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf den Dunst, den Spiegel im Boden und jedes zweite Bild, eins nach dem anderen, und holt sie zurück, sobald es wieder Luft hat. Solange niemand wirft, reicht die Hälfte der Bilder, das spart Strom. Board und Punkte sind immer so scharf wie dein Bildschirm.
 - **Kein Licht blitzt** öfter als dreimal pro Sekunde. In einem großen Moment fliegt die Kamera, und große Buchstaben ziehen dicht vorbei; dann kann sich ein Teil des Bildes etwa eine Sekunde lang öfter ändern. Wenn dir das nicht guttut, stell auf deinem Gerät weniger Bewegung ein: Dann steht alles still.
 - **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.

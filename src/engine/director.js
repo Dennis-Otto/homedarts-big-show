@@ -7,7 +7,7 @@ import { Pen } from "../paint/pen.js";
 import { paint } from "../paint/paint.js";
 import { modelOf } from "../paint/model.js";
 import { bedsOf, beside, colorOf, firstOf, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
-import { plays, pulseOf, soundOf } from "../band.js";
+import { bandOf, pulseOf, soundOf } from "../band.js";
 import { heatOf, LAYERS } from "../heat.js";
 import { words } from "../words.js";
 import * as moments from "../moments/index.js";
@@ -266,26 +266,29 @@ export class Director {
   }
 
   // What the hall sounds like between the darts: people who talk, music that grows with the leg, and a heart when it counts.
-  // While one dart can win the match, there is nothing but the heart. A HomeDarts that plays the band (band.js) has both.
+  // While one dart can win the match, there is nothing but the heart. Where HomeDarts plays the band (band.js), it has both.
   listen() {
     const { ui, theme, tense } = this;
     if (!ui) return;
-    const band = Boolean(ui.music) && theme.music;
+    const band = theme.music ? bandOf(ui) : "off";
     const loud = !theme.crowd ? 0 : tense === "match" ? 0.05 : tense ? 0.4 : 1;
-    if (theme.music && !band) {
+    if (band === "none") {
       this.layers = LAYERS.map(([name, quiet, from]) => {
         const now = (this.heat < from ? quiet : 1) * (tense === "match" ? 0 : tense ? 0.45 : 1);
-        const layer = ui.play(name, { loop: true, volume: now });
+        const layer = ui.play(name, { loop: true, volume: now, music: true });
         layer.volume?.(now, now ? 2 : 1.2);
         return layer;
       });
+    } else {
+      for (const layer of this.layers ?? []) layer.stop();
+      this.layers = null;
     }
     if (theme.crowd) {
       // People are no music: where the hall has none, HomeDarts plays its own.
       this.crowd = ui.play("crowd", { loop: true, volume: loud, music: false });
       this.crowd.volume?.(loud, tense ? 1.6 : 2.5);
     }
-    if (tense && !band) {
+    if (tense && band !== "on") {
       const beat = { leg: 0.5, set: 0.7, match: 1 }[tense];
       this.heart = ui.play("heart", { loop: true, volume: beat, music: true });
     } else {
@@ -547,7 +550,7 @@ export class Director {
       }
     }
     // The lamps feel the beat of the band, unless the picture rests or somebody wants it calm.
-    const pulse = plays(this.ui) && !this.resting && this.ui?.motion !== "reduced" ? pulseOf(this.ui) : 0;
+    const pulse = !this.resting && this.ui?.motion !== "reduced" ? pulseOf(this.ui) : 0;
     if (this.moment) {
       const { moment } = this;
       moment.time += delta;

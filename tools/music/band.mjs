@@ -170,8 +170,8 @@ export class Band {
     );
   }
 
-  // Chords, each stroke with all of its tones: the piano with both hands, always beside the beat; the electric one; the organ; and a
-  // chord that somebody sampled from a record, short and dull, with an echo behind it.
+  // Chords, each stroke with all of its tones: the piano with both hands, always beside the beat; the electric one; the organ; and
+  // short, dull chords with an echo behind them, played by the same formulas and taken from no record.
   piano(bar, chord, text, { root = null, top = null, g = 1, shift = 0 } = {}) {
     this.song.stabs(bar, 16, text, (n) => {
       const bus = this.song.bus("piano");

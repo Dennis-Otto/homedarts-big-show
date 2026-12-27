@@ -24,7 +24,7 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 
 ## A show for everybody
 
-You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you. Where HomeDarts has a surprise that isn't in the hall yet, its sticker rests beside the board and covers no score, with a HomeDarts newer than 2.27.
+You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you. Where HomeDarts has a surprise that isn't in the hall yet, its sticker rests beside the board and covers no score, with a HomeDarts newer than 2.29.
 
 A new record of your board stands on the wall of the hall, in the very film of the 180 or the leg that has set it.
 
@@ -89,7 +89,7 @@ skin_big-show:
 - **The game never waits.** The next dart, a tap or an undo ends every moment.
 - **8 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, 4 MB, and the music, 4 MB more, piece by piece while you play. Your browser keeps them. Nothing comes from the internet.
 - **Three pieces, one for each leg,** each with its own key and its own lead: a piano, an organ, strings. A turn of the drums every eight bars and a melody now and then keep a long evening fresh.
-- **An older HomeDarts** doesn't know this music yet. With it, the hall plays its quieter layers of bass, drums and tune, as before.
+- **Who doesn't hear the band:** an old tablet with only 1 GB of memory, a TV with Cast, whoever has every dart called, and a HomeDarts up to 2.29, which doesn't know this music yet, have the quieter layers of the hall, bass, drums and tune, as before; a browser that saves data and a phone away from home get the photograph, without music.
 - **60 pictures a second** on a computer with a graphics card. A smaller device gives up the haze, the mirror of the floor and every second picture by itself, one after the other, and takes them back once it has room again. While nobody throws, half of the pictures are enough, which saves power. The board and the scores are always as sharp as your screen.
 - **No light flashes** more than three times a second. In a big moment the camera flies and large letters pass close by, so for about a second a part of the picture can change more often than that. If that isn't good for you, ask your device for less motion: then everything stands still.
 - **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
