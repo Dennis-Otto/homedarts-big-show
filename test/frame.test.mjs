@@ -102,12 +102,17 @@ test("the frame moves the camera calmly, and never jumps after something", () =>
   for (const [name, shape] of rooms)
     for (const one of all) {
       const moment = open(one, Math.round(1080 * shape), 1080);
-      let last = null;
+      const last = [];
       while (moment.time < moment.long - 0.05) {
-        director.move(1 / 30);
-        const step = last && last.shot === view.shot ? moved.distanceTo(last.moved) : 0;
-        assert.ok(step < 0.08, `${name}, ${one[0]} at ${moment.time.toFixed(2)} s: ${step.toFixed(3)}`);
-        last = { moved, shot: view.shot };
+        director.move(1 / 60);
+        if (last.at(-1)?.shot !== view.shot) last.length = 0;
+        const tell = (much) => `${name}, ${one[0]} at ${moment.time.toFixed(2)} s: ${(much * 100).toFixed(1)} % from one picture to the next`;
+        const step = last.length ? moved.clone().sub(last.at(-1).moved) : null;
+        if (step) assert.ok(step.length() < 0.04, tell(step.length()));
+        // One picture that goes another way than the one before is a jolt, however small the step.
+        const jolt = step && last.at(-1).step ? step.distanceTo(last.at(-1).step) : 0;
+        assert.ok(jolt < 0.02, `a jolt in ${tell(jolt)}`);
+        last.push({ moved, step, shot: view.shot });
       }
       director.close();
     }

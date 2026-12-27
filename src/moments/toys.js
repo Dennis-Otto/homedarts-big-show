@@ -709,7 +709,9 @@ function car({ toys, all, color, darts, slow = false, own, up }) {
       signs.forEach((one, n) => {
         // Each sign bends in the wind of the car.
         const passed = t - (up ? [0.5, 0.88, 1.3] : [0.34, 0.8, 1.25])[n];
-        one.rotation.set(0, -0.1, passed > 0 ? -0.7 * hit(passed, 0, 2.4) * Math.cos(passed * 12) : 0);
+        const bend = passed > 0 ? clamp(passed / 0.06) * hit(passed, 0, 2.4) * Math.cos(passed * 12) : 0;
+        // The last one, which the car stops before, only trembles where they stand beside each other.
+        one.rotation.set(0, -0.1, (n < 2 || up ? -0.7 : -0.25) * bend);
       });
       if (snail) {
         if (up) {
