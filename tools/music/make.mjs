@@ -8,7 +8,44 @@ import { join, resolve } from "node:path";
 import { studio } from "../studio.mjs";
 import { finish } from "./master.mjs";
 import { SR } from "./engine.mjs";
+import { BPM } from "./band.mjs";
 import { PARTS } from "./house.mjs";
+
+// The files play faster than the band does, see src/band.js, and leave out how the last bar rings behind the next one: so many seconds
+// of it stay, and a melody and the end of a leg need more of them.
+const RATES = { hook: 24_000, part: 32_000 };
+const RINGS = { hook: 1.3, break: 1.2, win: Infinity, part: 0.9 };
+const FADE = 0.3;
+const of = (table, name) => table[Object.keys(table).find((kind) => name.includes(kind))] ?? table.part;
+
+// The same sound with another number of samples, and nothing of what they can't hold.
+function resample(data, rate) {
+  const cut = (rate / SR) * 0.985;
+  const reach = Math.ceil(40 / cut);
+  const window = (d) => 0.42 + 0.5 * Math.cos((Math.PI * d) / reach) + 0.08 * Math.cos((2 * Math.PI * d) / reach);
+  return Float32Array.from({ length: Math.round((data.length * rate) / SR) }, (_, n) => {
+    const at = (n * SR) / rate;
+    let sum = 0;
+    for (let k = Math.max(0, Math.ceil(at - reach)); k <= Math.min(data.length - 1, at + reach); k += 1) {
+      const d = at - k;
+      sum += data[k] * window(d) * (Math.abs(d) < 1e-9 ? cut : Math.sin(Math.PI * d * cut) / (Math.PI * d));
+    }
+    return sum;
+  });
+}
+
+// What goes into the file of a part.
+function quick(name, bus) {
+  const long = Math.min(bus.length, Math.round((PARTS[name].bars * 4 * (60 / BPM) + of(RINGS, name)) * SR));
+  const fade = FADE * SR;
+  const sides = bus.sides.map((side) =>
+    resample(
+      side.slice(0, long).map((x, n) => x * Math.min(1, (long - n) / fade)),
+      of(RATES, name),
+    ),
+  );
+  return { length: sides[0].length, sides };
+}
 
 function wav(bus) {
   const out = Buffer.alloc(44 + bus.length * 4);
@@ -47,6 +84,7 @@ if (!process.env.PACK)
     const says = [];
     const track = finish(piece, { target: piece.target, say: (text) => says.push(text) });
     writeFileSync(files[name], wav(track));
+    writeFileSync(join(WAVS, `${name}.quick.wav`), wav(quick(name, track)));
     console.log(
       name.padEnd(16),
       `${(track.length / SR).toFixed(2)} s,`,
@@ -59,7 +97,7 @@ if (!process.env.NOPACK) {
   const { page, close } = await studio("/tools/sounds/pack.mjs");
   let sum = 0;
   for (const name of names.filter((one) => existsSync(files[one]))) {
-    const data = await page.evaluate((address) => window.pack(address, 96000), `/try/wav/${name}.wav`);
+    const data = await page.evaluate((address) => window.pack(address, 96000), `/try/wav/${name}.quick.wav`);
     writeFileSync(join(OUT, `${name}.m4a`), Buffer.from(data, "base64"));
     sum += statSync(join(OUT, `${name}.m4a`)).size;
   }

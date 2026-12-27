@@ -87,7 +87,7 @@ skin_big-show:
 
 - **Der Caller geht vor.** Musik, Publikum und große Momente treten weit zurück, während er spricht.
 - **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
-- **11 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, 4 MB, und die Musik Stück für Stück, während ihr spielt. Dein Browser behält sie. Aus dem Internet kommt nichts.
+- **8 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, 4 MB, und die Musik, noch einmal 4 MB, Stück für Stück, während ihr spielt. Dein Browser behält sie. Aus dem Internet kommt nichts.
 - **Drei Stücke, eins für jedes Leg,** jedes in seiner eigenen Tonart und mit seinem eigenen Instrument vorn: Klavier, Orgel, Streicher. Alle acht Takte dreht das Schlagzeug, und ab und zu kommt eine Melodie dazu, damit auch ein langer Abend frisch bleibt.
 - **Ein älteres HomeDarts** kennt diese Musik noch nicht. Dort spielt die Halle ihre leiseren Schichten aus Bass, Trommeln und Melodie, wie bisher.
 - **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf den Dunst, den Spiegel im Boden und jedes zweite Bild, eins nach dem anderen, und holt sie zurück, sobald es wieder Luft hat. Solange niemand wirft, reicht die Hälfte der Bilder, das spart Strom. Board und Punkte sind immer so scharf wie dein Bildschirm.

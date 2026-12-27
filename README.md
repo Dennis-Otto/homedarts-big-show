@@ -87,7 +87,7 @@ skin_big-show:
 
 - **The caller comes first.** Music, crowd and big moments step far back while he speaks.
 - **The game never waits.** The next dart, a tap or an undo ends every moment.
-- **11 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, 4 MB, and the music piece by piece while you play. Your browser keeps them. Nothing comes from the internet.
+- **8 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, 4 MB, and the music, 4 MB more, piece by piece while you play. Your browser keeps them. Nothing comes from the internet.
 - **Three pieces, one for each leg,** each with its own key and its own lead: a piano, an organ, strings. A turn of the drums every eight bars and a melody now and then keep a long evening fresh.
 - **An older HomeDarts** doesn't know this music yet. With it, the hall plays its quieter layers of bass, drums and tune, as before.
 - **60 pictures a second** on a computer with a graphics card. A smaller device gives up the haze, the mirror of the floor and every second picture by itself, one after the other, and takes them back once it has room again. While nobody throws, half of the pictures are enough, which saves power. The board and the scores are always as sharp as your screen.

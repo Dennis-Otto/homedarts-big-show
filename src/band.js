@@ -2,17 +2,25 @@
  * The band: house music that tools/music makes out of formulas. From the version on that knows `music`, HomeDarts plays it in time
  * with the game, makes room for the caller and has a switch for it. Before, the hall plays its own layers, see heat.js.
  */
-const files = (name, count) => Array.from({ length: count }, (_, n) => `${name}${n + 1}.m4a`);
+import { cut } from "./sounds.js";
+
+// The files play faster than the band does, half as fast again and the melodies twice as fast: a file spends so many bytes on a second,
+// so the music takes two thirds or half of the room. What goes with it is the very top of the sound, above 16 kHz, and 12 in a melody.
+// RATES of tools/music/make.mjs is the same.
+const RATES = { hook: 24_000, part: 32_000 };
+const sound = (name) => () => cut(name, { rate: name.includes("hook") ? RATES.hook : RATES.part });
+const files = (name, count) => Array.from({ length: count }, (_, n) => sound(`${name}${n + 1}`));
+const FILLS = files("fill", 2);
 const piece = (name) => ({
   bpm: 122,
   parts: {
     calm: files(`${name}-calm`, 2),
     grow: files(`${name}-grow`, 2),
     full: files(`${name}-full`, 2),
-    dark: `${name}-dark.m4a`,
-    fill: files("fill", 2),
-    break: `${name}-break.m4a`,
-    win: `${name}-win.m4a`,
+    dark: sound(`${name}-dark`),
+    fill: FILLS,
+    break: sound(`${name}-break`),
+    win: sound(`${name}-win`),
   },
   hooks: files(`${name}-hook`, 3),
 });
@@ -33,8 +41,8 @@ export function level({ game, match }) {
 export const music = { setting: "music", pieces: ["piano", "organ", "strings"].map(piece), level };
 
 // Two tunes in two keys are none: where the band plays, the big sounds are only the hit and the people, and it brings the tune.
-const PEOPLE = ["max", "max2", "max3", "win", "leg", "fire", "sting"];
-const CHEERS = { ...Object.fromEntries(PEOPLE.map((name) => [name, `cheer-${name}`])), ping: "chime" };
+const PEOPLE = ["max", "win", "leg", "fire", "sting"];
+const CHEERS = { ...Object.fromEntries(PEOPLE.map((name) => [name, `cheer-${name}`])), max2: "cheer-max", max3: "cheer-max", ping: "chime" };
 // The band rests under a heart and behind a winner: so long after its last beat it is still there, in milliseconds.
 const STAYS = 180_000;
 let heard = -Infinity;

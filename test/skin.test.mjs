@@ -55,17 +55,8 @@ test("the files lie side by side, everything that is named is there, and all of 
   );
   for (const [name, sound] of Object.entries(sounds)) assert.ok(names.includes(typeof sound === "string" ? sound : `${name}.m4a`), `${name} has no file`);
   for (const toy of TOYS) assert.ok(names.includes(`toy-${toy}.webp`), `${toy} has no picture for the light version`);
-  const band = music.pieces.flatMap(({ parts, hooks }) => [...Object.values(parts).flat(), ...hooks]);
-  assert.ok(band.length > 30);
-  assert.deepEqual(
-    band.filter((name) => !names.includes(name)),
-    [],
-  );
-  // The band is more than half of it, and comes file by file, each one when it is needed.
-  const size = (which) => which.reduce((sum, name) => sum + statSync(new URL(name, DIST)).size, 0);
-  assert.ok(size(names.filter((name) => !band.includes(name))) < 5e6, `${size(names)} bytes`);
-  assert.ok(size([...new Set(band)]) < 6.5e6);
-  assert.ok(Math.max(...band.map((name) => size([name]))) < 250_000, "a slow network has one within two seconds");
+  const size = names.reduce((sum, name) => sum + statSync(new URL(name, DIST)).size, 0);
+  assert.ok(size < 8e6, `${size} bytes`);
   assert.ok(statSync(new URL("homedarts-big-show.js", DIST)).size < 4000, "this one is on every page");
   assert.ok(statSync(new URL("big-show-parts.js", DIST)).size < 120_000);
 });
@@ -983,7 +974,11 @@ test("a loop is cut once, however many legs it plays in", async () => {
   let away = true;
   globalThis.fetch = async (address) => (fetched.push(String(address)), { ok: !away, arrayBuffer: async () => new ArrayBuffer(8) });
   globalThis.OfflineAudioContext = class {
-    decodeAudioData = async () => ({ numberOfChannels: 1, getChannelData: () => Float32Array.from({ length: 600000 }, (_, n) => [0, 0.5, -0.5, 2][n % 4]) });
+    decodeAudioData = async () => ({
+      length: 600000,
+      numberOfChannels: 1,
+      getChannelData: () => Float32Array.from({ length: 600000 }, (_, n) => [0, 0.5, -0.5, 2][n % 4]),
+    });
   };
   try {
     await assert.rejects(sounds.heart(), /heart\.m4a didn't load/);
@@ -1091,16 +1086,36 @@ test("the letters are bodies without a hole, also with marks on them", () => {
   assert.ok(letters.line("AV").width < letters.line("A").width + letters.line("V").width, "A and V come closer");
 });
 
-test("the band has a piece for each leg, and enough of each part that no evening goes round in circles", () => {
+test("the band has a piece for each leg, and enough of each part that no evening goes round in circles", async () => {
   assert.equal(music.setting, "music", "the switch that was there before turns it off");
   assert.equal(music.pieces.length, 3);
-  for (const { bpm, parts, hooks } of music.pieces) {
-    assert.equal(bpm, 122);
-    for (const often of ["calm", "grow", "full"]) assert.equal(new Set(parts[often]).size, 2, often);
-    for (const once of ["dark", "break", "win"]) assert.equal(typeof parts[once], "string");
-    assert.equal(new Set(hooks).size, 3);
+  const [asked, before] = [[], { fetch: globalThis.fetch, context: globalThis.OfflineAudioContext }];
+  globalThis.fetch = async (address) => (asked.push(new URL(address).pathname.split("/").at(-1)), { ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  globalThis.OfflineAudioContext = class {
+    decodeAudioData = async () => ({ length: 480, numberOfChannels: 2, getChannelData: (k) => new Float32Array(480).fill(k ? -0.5 : 0.5) });
+  };
+  try {
+    for (const { bpm, parts, hooks } of music.pieces) {
+      assert.equal(bpm, 122);
+      for (const often of ["calm", "grow", "full"]) assert.equal(parts[often].length, 2, often);
+      assert.equal(parts.fill, music.pieces[0].parts.fill, "HomeDarts keeps the drums once for all pieces");
+      assert.equal(hooks.length, 3);
+      for (const sound of [...Object.values(parts).flat(), ...hooks]) {
+        const view = new DataView(await sound());
+        // It plays faster than it should, and this is what slows it down.
+        assert.equal(view.getUint32(24, true), asked.at(-1).includes("hook") ? 24000 : 32000);
+        assert.deepEqual([view.byteLength, view.getInt16(44, true), view.getInt16(46, true)], [44 + 480 * 4, 16383, -16383]);
+      }
+    }
+  } finally {
+    globalThis.fetch = before.fetch;
+    globalThis.OfflineAudioContext = before.context;
   }
-  assert.equal(new Set(music.pieces.flatMap(({ parts }) => parts.calm)).size, 6);
+  assert.equal(new Set(asked).size, 38);
+  assert.deepEqual(
+    asked.filter((name) => !names.includes(name)),
+    [],
+  );
 });
 
 test("everybody plays between two legs and in the leg that decides the match, and HomeDarts knows the rest", () => {

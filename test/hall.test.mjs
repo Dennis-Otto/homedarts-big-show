@@ -272,7 +272,7 @@ test("where HomeDarts plays the band, the hall leaves it the tune and the heart,
   beat = null;
   now += 60_000;
   assert.deepEqual(moment("max"), ["cheer-max"]);
-  assert.deepEqual(moment("max", { version: 1 }), ["cheer-max2"]);
+  assert.deepEqual(moment("max", { version: 1 }), ["cheer-max"]);
   assert.deepEqual(moment("winner"), ["cheer-win"]);
   assert.deepEqual(moment("leg"), ["cheer-leg"]);
   assert.deepEqual(cues, []);

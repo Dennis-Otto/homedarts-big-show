@@ -465,8 +465,6 @@ export const GREAT = {
   fire: { level: -15, make: fire(true) },
   // Over the band, which has to be heard through them.
   "cheer-max": { level: -17, make: max(0) },
-  "cheer-max2": { level: -17, make: max(1) },
-  "cheer-max3": { level: -17, make: max(2) },
   "cheer-win": { level: -18, make: win() },
   "cheer-leg": { level: -19, make: leg() },
   "cheer-fire": { level: -19.5, make: fire() },
