@@ -11,7 +11,7 @@ export const FLAT = `
   .flash > * { position: relative; z-index: 1; }
   .flash .top { font-size: calc(var(--u) * 3.6); font-weight: 600; letter-spacing: .16em; animation: slide .5s .15s cubic-bezier(.2, 1, .3, 1) both; }
   .flash .word { font-size: min(calc(var(--u) * var(--s, 20)), calc(136cqw / var(--n, 1))); margin: .06em 0; white-space: nowrap; animation: slam .5s cubic-bezier(.3, 1.35, .5, 1) both; color: color-mix(in srgb, var(--c), #fff 65%); text-shadow: 0 .012em 0 #0006, 0 .1em .3em #000a; }
-  .flash .by { font-size: calc(var(--u) * 3.4); background: var(--c); color: #07080c; padding: .42em 1.3em; clip-path: polygon(.5em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); animation: slide .5s .28s cubic-bezier(.2, 1, .3, 1) both; }
+  .flash .by { font-size: calc(var(--u) * 3.4); background: var(--c); color: #07080c; padding: .42em 1.3em; max-width: 92cqw; box-sizing: border-box; clip-path: polygon(.5em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); animation: slide .5s .28s cubic-bezier(.2, 1, .3, 1) both; }
   @keyframes slam { from { transform: scale(2.6) rotate(-6deg); opacity: 0; } }
   .flash:is(.gold, .winner, .max) .word { color: transparent; background: linear-gradient(#fff6cf 8%, #ffd04a 34%, #ff9d14 50%, #b8590a 53%, #ffb52e 72%, #ffe9a8 96%); background-clip: text; -webkit-background-clip: text; text-shadow: none; filter: drop-shadow(0 .02em 0 #7a3b06) drop-shadow(0 .03em 0 #4a2204) drop-shadow(0 .09em .12em #000c); }
   .flash.max .word { --s: 34; }

@@ -3,7 +3,7 @@
  * twenty comes in gold, with a fanfare.
  */
 import { Group } from "three";
-import { clamp, hit } from "./kit.js";
+import { hit, TITLE } from "./kit.js";
 import { TRICKS } from "./toys.js";
 
 const LIGHT = {
@@ -22,6 +22,7 @@ const LIGHT = {
   exposure: 1.05,
 };
 const CAMERA = { from: [-0.6, -0.2, 12.4], to: [0, 0.12, 0], fov: 28 };
+const HIGH = { from: [-0.3, 0, 12.6], to: [0, 0.35, 0], fov: 28 };
 
 export function trick(
   d,
@@ -30,9 +31,11 @@ export function trick(
   const { stage, set, desk, toys } = d;
   const { view, board } = stage;
   toys.golden = golden;
-  board.group.position.set(0, 1, -0.8);
+  // On an upright screen the things of a surprise stand before the board and above each other.
+  const up = d.tall > 0.5;
+  board.group.position.set(0, up ? 1.35 : 1, -0.8);
   board.group.rotation.set(0, 0, 0);
-  board.group.scale.setScalar(1.16);
+  board.group.scale.setScalar(up ? 1.06 : 1.16);
   board.glow({});
   d.pose(darts, color, 3);
   const all = new Group();
@@ -42,12 +45,35 @@ export function trick(
     guests.push(...list);
   };
   const make = TRICKS[name] ?? TRICKS.surprise;
-  const made = make({ d, toys, all, on, board: board.group, darts, color, value, times, own, v: dice, title2: title.replace(/[!¡]/g, "").toLocaleUpperCase() });
+  const made = make({
+    d,
+    toys,
+    all,
+    on,
+    board: board.group,
+    darts,
+    color,
+    value,
+    times,
+    own,
+    up,
+    v: dice,
+    title2: title.replace(/[!¡]/g, "").toLocaleUpperCase(),
+  });
   stage.props.add(all);
   desk.colors(...(golden ? ["#ffa51f", "#6b3a00"] : (made.colors ?? [color, d.theme.second])), true);
   set.colors(golden ? "#ffb52e" : color, "#ffffff", "#ffd23f", golden ? "#ff9d14" : d.theme.second);
-  const slim = clamp(d.wide / 1.4, 0.5, 1);
-  const { from, to, fov } = made.camera ?? CAMERA;
+  const { from, to, fov } = (up ? made.high : made.camera) ?? (up ? HIGH : CAMERA);
+  // Everything on the stage counts all the time, and so does the board, but for what a surprise says otherwise in `seen`: [thing, from,
+  // to], or a thing alone that may leave the picture, such as a cloud.
+  const { seen = [] } = made;
+  const said = new Set(seen.map(([one]) => one));
+  const show = [
+    ...[board.group, ...all.children].filter((one) => !said.has(one)).map((of) => ({ of })),
+    ...seen.filter((one) => one.length > 1).map(([of, since, until = Infinity]) => ({ of, from: since, to: until })),
+  ].map((one) => (one.of === board.group ? { ...one, ...board.whole } : one));
+  // The title is there from 0.3 on, below them.
+  const low = up ? TITLE + 0.07 * (d.titles.linesOf(title).length - 1) : 0.12;
   // Every second version comes from the other side.
   const side = dice >= 0.5 ? -1 : 1;
   const more = { ...LIGHT, ...made.light };
@@ -59,13 +85,15 @@ export function trick(
     sounds.push([1.15, mood === "cheer" ? "tada" : "laugh", { volume: 0.75 }]);
   if (golden) sounds.push([0, "leg"]);
   return {
+    show,
     long: golden ? 3.4 : 2.7,
     sounds,
     at(t) {
       desk.cue("party", { pace: 10, more, mode: "fan" });
       const drift = t * 0.12;
-      view.from.set((from[0] + drift) * side, from[1] + drift * 0.3, from[2] / slim - drift);
-      view.to.set(to[0] * side, to[1] - 0.38, to[2]);
+      view.from.set((from[0] + drift) * side, from[1] + drift * 0.3, from[2] - drift);
+      view.low = low;
+      view.to.set(to[0] * side, to[1] - (up ? 0 : 0.38), to[2]);
       view.fov = fov;
       view.roll = 0;
       const { shake = 0, shock = null } = made.at(t) ?? {};

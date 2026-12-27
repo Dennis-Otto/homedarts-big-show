@@ -31,6 +31,8 @@ const look = (more) => {
 function cut(w, h, time = 3) {
   const { quality } = stage;
   stage.quality = 1;
+  // Without its mirror, the floor stays away.
+  stage.floor.uniforms.on.value = 0;
   const on = (color) => {
     stage.renderer.setClearColor(color, 1);
     stage.draw(time);
@@ -166,6 +168,7 @@ const pictures = {
         trick: name,
         darts,
         color: "#ffb02e",
+        own: { hair: "#ff3b3b" },
         title: "BIG SHOW",
         value: { breakfast: 26, ton: 100, counter: "!", echo: "?!", bogey: "?", three_of_a_kind: "3×" }[name] ?? "★",
         dice: 0,

@@ -32,6 +32,7 @@ import { Crowd, Floor, FLOOR, Haze, Rig, Tubes, Wall } from "./arena.js";
 import { Board, Dart } from "./board.js";
 import { Film } from "./film.js";
 import { PIXEL } from "./effects.js";
+import { swingOf } from "./frame.js";
 import { Letters } from "./letters.js";
 
 export { FLOOR };
@@ -197,8 +198,9 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  draw(time) {
-    const { camera, view, film, floor, renderer, scene } = this;
+  // The camera goes where the picture is taken from.
+  aim(time) {
+    const { camera, view } = this;
     camera.fov = view.fov;
     PIXEL.value = (2 * Math.tan((view.fov * Math.PI) / 360)) / this.height;
     camera.position.copy(view.from);
@@ -206,12 +208,18 @@ export class Stage {
     camera.lookAt(view.to);
     if (view.shake > 0) {
       const wave = (a, b) => Math.sin(time * a) * Math.sin(time * b + 1.3);
-      camera.rotation.x += wave(61, 23) * view.shake * 0.02;
-      camera.rotation.y += wave(53, 29) * view.shake * 0.02;
-      camera.rotation.z += wave(47, 19) * view.shake * 0.014;
+      const [x, y, z] = swingOf(view, camera.aspect);
+      camera.rotation.x += wave(61, 23) * x;
+      camera.rotation.y += wave(53, 29) * y;
+      camera.rotation.z += wave(47, 19) * z;
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+  }
+
+  draw(time) {
+    const { camera, film, floor, renderer, scene } = this;
+    this.aim(time);
     for (const one of [this.wall, this.tubes, this.crowd, this.haze, floor]) one.uniforms.time.value = time;
     this.rig.shared.time.value = time;
     this.board.crown.uniforms.time.value = time;

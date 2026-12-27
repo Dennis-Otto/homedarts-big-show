@@ -84,5 +84,14 @@ export class Word {
   fit(width, high) {
     return Math.min(high, width / Math.max(0.5, this.width));
   }
+
+  // Fills such a place: `size` is its scale, and `rise` how high it is. Where there is more height than width, on an upright screen
+  // (`tall`), the letters are higher than they are wide, as on a poster.
+  fill(width, high, tall = 0) {
+    this.size = this.fit(width, high);
+    this.rise = this.size + (Math.min(high, this.size * 1.55) - this.size) * tall;
+    this.group.scale.set(this.size, this.rise, this.size);
+    return this;
+  }
 }
 export { Color };

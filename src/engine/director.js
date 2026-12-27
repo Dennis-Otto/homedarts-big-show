@@ -12,6 +12,7 @@ import { words } from "../words.js";
 import * as moments from "../moments/index.js";
 import { FLOOR, Number3D } from "./stage.js";
 import { Desk } from "./desk.js";
+import { Frame } from "./frame.js";
 import { Set } from "../moments/kit.js";
 import { Toys } from "./props.js";
 
@@ -32,7 +33,7 @@ function leadOf({ game }, { sides }) {
 }
 
 // Where nobody sees letters.
-const NONE = { shown: null, third() {}, loud() {}, show() {}, off() {} };
+const NONE = { shown: null, linesOf: (text) => [text], third() {}, loud() {}, show() {}, off() {} };
 const WARM = ["max", "winner", "trick"];
 
 export class Director {
@@ -41,6 +42,7 @@ export class Director {
   constructor(stage, theme) {
     this.stage = stage;
     this.desk = new Desk(stage);
+    this.frame = new Frame(stage.view, FLOOR);
     this.set = new Set(stage);
     this.later = [];
     this.played = new Map();
@@ -386,15 +388,41 @@ export class Director {
     this.crowd?.volume?.(0.35, 0.3);
     // A long sound is decoded only when it is asked for: so it is asked for now, and plays when its picture is there.
     for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(sound, { volume: 0 })?.stop();
+    this.rehearse();
     return this.moment;
+  }
+
+  // The frame goes through the moment once, with nobody in the hall, and everything is back in its place afterwards.
+  rehearse() {
+    const { moment, desk, titles, wide } = this;
+    const { goal, pace, mode, white } = desk;
+    this.titles = NONE;
+    this.frame.rehearse(moment, wide);
+    this.titles = titles;
+    Object.assign(desk, { goal, pace, mode, white });
+    this.set.clear();
+    if (!moment.time) return;
+    this.frame.ready();
+    moment.at(moment.time, 0);
+    this.frame.hold(moment.time);
   }
 
   // The moment has another room now, such as after a tablet was turned.
   resize({ width, height, ratio }) {
     this.now = { width, height };
-    this.stage.crowd.uniforms.over.value = width < height ? 1 : 0;
     this.stage.size(width, height, ratio);
     this.wide = width / height;
+    // From 0, where the things of a moment stand beside each other, to 1 on an upright screen, where they stand one above the other.
+    this.tall = 1 - MathUtils.smoothstep(this.wide, 0.66, 1.2);
+    this.people(this.tall);
+    if (this.moment) this.rehearse();
+  }
+
+  // An upright picture is taken from closer: the first rows come closer to the stage, or nobody would be in it.
+  people(tall) {
+    const { uniforms, mesh } = this.stage.crowd;
+    uniforms.over.value = tall > 0.5 ? 1 : 0;
+    mesh.position.set(0, 0.75 * tall, -2.6 * tall);
   }
 
   close() {
@@ -408,6 +436,7 @@ export class Director {
     stage.film.set.shock2.value = [0, 0, 0, 0];
     stage.tubes.uniforms.kick.value = 0;
     this.titles.off();
+    this.people(0);
     this.desk.white = 0;
     this.desk.mode = "fan";
     [this.width, this.height] = held.size;
@@ -491,7 +520,9 @@ export class Director {
         const [, sound, options] = moment.due.shift();
         this.play(sound, options);
       }
+      this.frame.ready();
       moment.at(moment.time, delta);
+      this.frame.hold(moment.time);
       desk.move(delta);
       // The way in of the players is no moment of the card: it ends here.
       if (moment.own && moment.time >= moment.long) {

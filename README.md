@@ -38,6 +38,12 @@ Some of them grow: the first breakfast is toast, the third one a buffet.
 
 X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. A visit is what the game makes of it: T18, S18 and the bull are *6 marks* in Cricket. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
 
+## On an upright monitor
+
+<img src="pictures/en/upright.jpg" alt="Four big moments on an upright screen: a golden 180 as wide as the picture below the board, a biplane that flies a loop around the board with letters behind it, two doors above each other with a parcel at the wrong one, and the winner with the figures of the evening standing on the letters of the name" width="100%">
+
+**An upright screen gets a stage of its own,** with the board above and what happens below it, as large as the screen is wide. On a wide one, the same things stand side by side. Whatever a moment is about stays in the picture, from a phone to the widest TV.
+
 ## On a phone, and on an old tablet
 
 <img src="pictures/en/phones.jpg" alt="Four games on a phone held upright, the board above and the screen below" width="100%">
@@ -107,6 +113,8 @@ npm test                                  # the format, the files, every game in
 npm run build                             # dist/ out of src/
 npm run look -- max 0.2,1,1.4,3           # pictures of the 180 at these seconds, in try/look.html
 npm run look -- breakfast 0.8 '{"times":3}'
+npm run sheet -- after                    # every moment and every surprise on SIZE=1080x1920, in try/after.html
+npm run edges                             # what is cut off, on eight shapes of screens: nothing
 npm run sounds -- ding                    # one sound or all of them; LOOK=1 says how loud
 npm run type && npm run plates            # the typeface, and the photographs of the light version
 ```

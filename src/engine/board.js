@@ -196,6 +196,8 @@ export class Board {
     crown.frustumCulled = false;
     group.add(crown);
     this.front = front;
+    // All of it, with the light of its crown: what stays in the picture, see frame.js.
+    this.whole = { of: group, round: 1.62 };
     // Rings of light that close in on the bed that wins.
     this.mark = new Mesh(
       new PlaneGeometry(1.5, 1.5),

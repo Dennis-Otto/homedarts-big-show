@@ -4,7 +4,7 @@
  */
 import { Group } from "three";
 import { balloon, bull, chili, dog, duck, pfeil, snail, toaster, TAU, turtle, twenty } from "../engine/cast.js";
-import { clamp, FLOOR, out, smooth } from "./kit.js";
+import { across, clamp, into, out, smooth } from "./kit.js";
 
 const wave = (t, speed, off = 0) => Math.sin(t * speed + off);
 // Each figure: how large it stands in the row, how much room it needs, and what it does while it waits.
@@ -75,7 +75,8 @@ const dart = (toys, own, size = 1) => {
   return { one, size, room: 1.15, hero: one, idle: (t, n) => (one.both(0.85 + wave(t, 11, n) * 0.18), one.eyes.look(wave(t, 1.3, n) * 0.4, 0.1)) };
 };
 
-export function encore(d, { guests = [], color, own }) {
+// `at` is the height and the depth of the place where they stand.
+export function encore(d, { guests = [], color, own, at: [foot, deep] }) {
   const { toys, stage, theme } = d;
   toys.golden = false;
   const seen = new Set();
@@ -95,33 +96,39 @@ export function encore(d, { guests = [], color, own }) {
   const most = d.wide > 1.5 ? 6 : d.wide > 0.9 ? 4 : 2;
   const others = list.slice(0, most);
   const half = Math.ceil(others.length / 2);
+  // As wide as the picture is where they stand, see winner.js. Where only three have room, the winner stands taller than his guests.
+  const total = others.reduce((sum, one) => sum + one.room, 0);
+  const scale = Math.min(1, across(d, 11.4 - deep, 26) / (total + star.room * (most > 2 ? 1 : 1.35)));
+  if (most < 3) star.size *= 1.3;
   const row = [...others.slice(0, half), star, ...others.slice(half)];
-  const total = row.reduce((sum, one) => sum + one.room, 0);
-  let x = -total / 2;
+  let x = -row.reduce((sum, one) => sum + one.room, 0) / 2;
   row.forEach((one, n) => {
     one.x = x + one.room / 2;
     x += one.room;
     one.side = one === star ? 0 : n < half ? -1 : 1;
-    one.z = 3.5 - Math.abs(one.x) * 0.12 + (one === star ? 0.35 : 0);
+    one.z = deep - Math.abs(one.x) * 0.12 * scale + (one === star ? 0.35 * scale : 0);
+    one.start = one === star ? 0.9 : 0.12 * Math.abs(n - half) + 0.1;
     one.one.scale.setScalar(one.size);
     one.one.visible = false;
     stage.props.add(one.one);
   });
-  // As wide as the picture is where they stand: winner.js brings the camera to 11.4, further away on a narrow screen, with 26 degrees.
-  const slim = Math.max(0.46, Math.min(1, d.wide / 1.55));
-  const scale = Math.min(1, ((11.4 / slim - 3.5) * 2 * Math.tan((13 * Math.PI) / 180) * d.wide * 0.97) / total);
   return {
+    show: row.map(({ one, start }) => ({ of: one, from: start + 1.15 })),
     // `t` begins as the first one comes in; two bows, on the last chord and once more.
     at(t) {
       row.forEach((guest, n) => {
-        const { one, side } = guest;
-        const start = guest === star ? 0.9 : 0.12 * Math.abs(n - half) + 0.1;
-        const come = out(t, start, start + 1.15, 1.5);
-        one.visible = t > start;
+        const { one, side, start } = guest;
+        // The guests come from the sides, and the winner falls out of the roof.
+        const come = side ? out(t, start, start + 1.15, 1.5) : into(t, start + 0.55, start + 1, 1.6);
+        one.visible = t > start + (side ? 0 : 0.55);
         const going = come < 1;
         const hop = going ? Math.abs(wave(t, 13, n)) * 0.28 : Math.abs(wave(t, 5, n)) * 0.04;
         const bow = smooth(t, 2.3, 2.55) - smooth(t, 3.0, 3.3) + smooth(t, 3.95, 4.2) - smooth(t, 4.7, 5);
-        one.position.set(guest.x * scale + side * (1 - come) * 8, FLOOR + hop * (1 - bow) + (side ? 0 : (1 - come) * 5), guest.z);
+        one.position.set(
+          guest.x * scale + side * (1 - come) * Math.max(8, d.wide * 6.6),
+          foot + hop * scale * (1 - bow) + (side ? 0 : (1 - come) * 7),
+          guest.z,
+        );
         one.scale.setScalar(guest.size * scale);
         one.rotation.set(guest.hero ? 0 : bow * 0.42, going ? -side * 1.1 : (guest.turn ?? 0) + wave(t, 1.6, n) * 0.08, 0);
         guest.idle(t, n);

@@ -38,6 +38,12 @@ Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
 
 X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Eine Aufnahme ist, was das Spiel daraus macht: T18, S18 und das Bull sind bei Cricket *6 Marks*. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
 
+## Auf einem Hochkant-Monitor
+
+<img src="pictures/de/upright.jpg" alt="Vier große Momente auf einem Hochkant-Bildschirm: eine goldene 180, so breit wie das Bild, unter dem Board, ein Doppeldecker, der mit Buchstaben im Schlepp einen Looping um das Board fliegt, zwei Türen übereinander mit einem Paket an der falschen, und der Sieger mit den Figuren des Abends auf den Buchstaben des Namens" width="100%">
+
+**Ein Bildschirm im Hochformat bekommt eine eigene Bühne,** mit dem Board oben und dem Geschehen darunter, so groß, wie der Bildschirm breit ist. Auf einem breiten steht dasselbe nebeneinander. Worum es in einem Moment geht, das bleibt im Bild, vom Handy bis zum breitesten Fernseher.
+
 ## Auf dem Handy und auf einem alten Tablet
 
 <img src="pictures/de/phones.jpg" alt="Vier Spiele auf einem aufrecht gehaltenen Handy, oben das Board, unten die Leinwand" width="100%">
@@ -107,6 +113,8 @@ npm test                                  # Format, Dateien, jedes Spiel in jede
 npm run build                             # dist/ aus src/
 npm run look -- max 0.2,1,1.4,3           # Bilder der 180 zu diesen Sekunden, in try/look.html
 npm run look -- breakfast 0.8 '{"times":3}'
+npm run sheet -- after                    # jeder Moment und jede Überraschung auf SIZE=1080x1920, in try/after.html
+npm run edges                             # was abgeschnitten ist, auf acht Formen von Bildschirmen: nichts
 npm run sounds -- ding                    # ein Ton oder alle; LOOK=1 sagt, wie laut
 npm run type && npm run plates            # die Schrift und die Fotos der leichten Fassung
 ```

@@ -3,12 +3,12 @@
  * lights go up, and the camera comes home. The first dart ends it at once.
  */
 import { wallWords } from "../engine/arena.js";
-import { FLOOR, hit, mix, out, smooth } from "./kit.js";
+import { across, FLOOR, hit, jets, mix, out, smooth } from "./kit.js";
 
 export function walkon(d, { sides, title }) {
   const { stage, set, desk, home } = d;
   const { view } = stage;
-  const slim = Math.max(0.46, Math.min(1, d.wide / 1.55));
+  const { tall } = d;
   const few = sides.slice(0, 8);
   // In the beats of the music: two in the dark, then so many for each player, and home on the last chord.
   const BEAT = 60 / 112;
@@ -27,8 +27,7 @@ export function walkon(d, { sides, title }) {
       return own;
     });
     const word = set.word(side.name.toLocaleUpperCase(), "gold", { front, side: back, deep: 0.3 });
-    const size = word.fit(7.6 * slim, 1.75);
-    word.group.scale.setScalar(size);
+    word.fill(Math.min(7.6, across(d, 10.4, 26)), 1.75, tall);
     word.group.position.set(0, FLOOR, 2.4);
     word.metals = [front, back];
     stage.props.add(word.group);
@@ -36,6 +35,14 @@ export function walkon(d, { sides, title }) {
   });
   // Up to the end the board and the screen stay in the dark, behind.
   return {
+    show: [
+      ...words.flatMap((word, n) =>
+        word.letters.map((of, m) => ({ of, from: START + n * STEP + 0.08 + m * 0.02, to: START + (n + 1) * STEP - (n < words.length - 1 ? 0.14 : 0) })),
+      ),
+      // The camera comes home to a picture that has less room around the board.
+      { ...stage.board.whole, to: END },
+      { ...stage.board.whole, round: 1.38, from: END },
+    ],
     long: LONG,
     sounds: [[0, "walk"], ...few.slice(1).map((_, n) => [START + (n + 1) * STEP, "boom", { volume: 0.35 }]), [END + 0.15, "whoosh", { volume: 0.7 }]],
     at(t) {
@@ -44,11 +51,11 @@ export function walkon(d, { sides, title }) {
       const on = t > START;
       const back = smooth(t, END, LONG);
       words.forEach((word, k) => {
-        word.group.visible = on && k === n && back < 0.75;
+        word.group.visible = on && k === n && t < END + 0.3;
         if (k !== n) return;
         word.letters.forEach((letter, m) => {
           const up = out(own, m * 0.02, 0.22 + m * 0.02);
-          letter.position.y = (1 - up) * -1.15 - (k < few.length - 1 ? smooth(own, STEP - 0.14, STEP) * 1.4 : back * 2);
+          letter.position.y = (1 - up) * -1.15 - (k < few.length - 1 ? smooth(own, STEP - 0.14, STEP) : smooth(t, END, END + 0.3)) * 1.9;
           letter.rotation.y = (1 - up) * 1.4;
         });
       });
@@ -64,11 +71,12 @@ export function walkon(d, { sides, title }) {
           mode: on ? "board" : "people",
         });
       // From the middle of the crowd to the stage, then home.
-      const turn = (n % 2 ? 1 : -1) * mix(0.5, 0.34, Math.min(1, own / STEP));
+      const turn = (n % 2 ? 1 : -1) * mix(0.5, 0.34, Math.min(1, own / STEP)) * mix(1, 0.5, tall);
       const near = on
-        ? [(Math.sin(turn) * 11) / slim, mix(-1.1, -0.7, own), 2.4 + (Math.cos(turn) * 10.4) / slim]
-        : [mix(2.4, 0.6, t / START), mix(-1.3, -1, t / START), 17 / slim];
-      const look = on ? [0, -0.65, 2.2] : [0, mix(1.6, 0.4, t / START), 0];
+        ? [Math.sin(turn) * 11, mix(-1.1, -0.7, own) + 0.7 * tall, 2.4 + Math.cos(turn) * 10.4]
+        : [mix(2.4, 0.6, t / START), mix(-1.3, -1, t / START), mix(17, 21, tall)];
+      const look = on ? [0, mix(-0.65, 0.5, tall), 2.2] : [0, mix(1.6, 0.4, t / START) + 0.6 * tall, 0];
+      view.shot = on ? n + 1 : 0;
       const k = back * back * (3 - 2 * back);
       view.from.set(mix(near[0], home.from.x, k), mix(near[1], home.from.y, k), mix(near[2], home.from.z, k));
       view.to.set(mix(look[0], home.to.x, k), mix(look[1], home.to.y, k), mix(look[2], home.to.z, k));
@@ -80,10 +88,10 @@ export function walkon(d, { sides, title }) {
       if (on && back === 0)
         set.more
           .fountain(
-            [
+            jets(d, [
               [-4.6, FLOOR, 1.2],
               [4.6, FLOOR, 1.2],
-            ],
+            ]),
             { long: STEP * 0.6, fast: 7, heat: side.color },
           )
           .at(own);
