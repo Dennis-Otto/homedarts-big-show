@@ -133,8 +133,8 @@ export function lies(thing, camera) {
   };
 }
 
-// The things of a moment: what it has put on the stage, each letter by itself, and the board.
-function thingsOf({ stage }, trick) {
+// The things of a moment: what it has put on the stage, each letter by itself, and the board with what the moment has put on it.
+function thingsOf({ stage }, trick, bare) {
   const list = [];
   const { props, board } = stage;
   if (trick)
@@ -149,6 +149,7 @@ function thingsOf({ stage }, trick) {
       if (one.children.length && one.children.every(({ home }) => home)) one.children.forEach((letter, n) => list.push([`letter ${n + 1}`, letter]));
       else list.push([`figure ${list.length}`, one]);
     }
+  board.group.children.filter((one) => !bare.has(one)).forEach((one, n) => list.push([`thing ${n} of the board`, one]));
   list.push(["board", board.group.children[0], true]);
   return list;
 }
@@ -160,8 +161,9 @@ function thingsOf({ stage }, trick) {
 export function play(hall, [title, kind, about], shape) {
   const { stage, director, moments } = hall;
   const { camera } = stage;
+  const bare = new Set(stage.board.group.children);
   const moment = director.open(moments[kind], { color: "#ffb02e", name: "Alex", ...about }, { width: Math.round(1080 * shape), height: 1080, ratio: 1 });
-  const things = thingsOf(hall, about.trick).map(([name, thing, board]) => ({ name, thing, board, list: [] }));
+  const things = thingsOf(hall, about.trick, bare).map(([name, thing, board]) => ({ name, thing, board, list: [] }));
   const look = (time) => {
     stage.draw(time);
     stage.scene.updateMatrixWorld();

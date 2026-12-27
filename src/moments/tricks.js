@@ -64,12 +64,12 @@ export function trick(
   desk.colors(...(golden ? ["#ffa51f", "#6b3a00"] : (made.colors ?? [color, d.theme.second])), true);
   set.colors(golden ? "#ffb52e" : color, "#ffffff", "#ffd23f", golden ? "#ff9d14" : d.theme.second);
   const { from, to, fov } = (up ? made.high : made.camera) ?? (up ? HIGH : CAMERA);
-  // Everything on the stage counts all the time, and so does the board, but for what a surprise says otherwise in `seen`: [thing, from,
-  // to], or a thing alone that may leave the picture, such as a cloud.
+  // Everything on the stage counts all the time, and so does the board with what it wears, but for what a surprise says otherwise in
+  // `seen`: [thing, from, to], or a thing alone that may leave the picture, such as a cloud.
   const { seen = [] } = made;
   const said = new Set(seen.map(([one]) => one));
   const show = [
-    ...[board.group, ...all.children].filter((one) => !said.has(one)).map((of) => ({ of })),
+    ...[board.group, ...guests, ...all.children].filter((one) => !said.has(one)).map((of) => ({ of })),
     ...seen.filter((one) => one.length > 1).map(([of, since, until = Infinity]) => ({ of, from: since, to: until })),
   ].map((one) => (one.of === board.group ? { ...one, ...board.whole } : one));
   // The title is there from 0.3 on, below them.
