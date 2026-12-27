@@ -21,7 +21,8 @@ export const drums = (track, list) => {
     track.add(made(), at, loud, pan);
   }
 };
-// The people, with a hand on their volume: loud at the hit, below the music while it plays, and then all of them.
+// The people, with a hand on their volume: loud at the hit, below the music while it plays, and then all of them. Without a tune in
+// `from`, nothing holds them back.
 function people(track, build, from, until, { under = 0.42, after = 1.25 } = {}) {
   const crowd = new Track(track.seconds);
   build(crowd);
@@ -71,41 +72,38 @@ function thud(seed) {
 }
 
 // The 180, three ways: straight on, over drums that run, and with a choir and the signature once more on top.
-const max = (kind) => () => {
+// The great ones have a second version without a `tune`, of the hit and the people alone: the tune of the band is enough, see src/band.js.
+const max = (kind, tune) => () => {
   const track = new Track(7.6);
   const beat = [0.3, 0.27, 0.33][kind];
   // Everything at once: that is the picture in which the number lands.
-  drums(track, [
-    [0, "boom", 1.05],
-    [0, "D2", 0.7],
-    [0, "crash", 1, -0.3],
-    [0.004, "tom", 0.7, 0.4],
-    [0, "snare", 0.8],
-  ]);
+  drums(track, [[0, "boom", 1.05], ...(tune ? [[0, "D2", 0.7]] : []), [0, "crash", 1, -0.3], [0.004, "tom", 0.7, 0.4], [0, "snare", 0.8]]);
   track.add(
     make(1.4, (t) => Math.sin(TAU * 41 * t) * Math.exp(-t * 2.4) * Math.min(1, t * 200)),
     0,
     0.4,
   );
-  if (kind === 1)
-    for (let n = 0; n < 22; n += 1)
-      drums(track, [[beat + n * beat * 0.5, n % 4 === 2 ? "snare" : n % 2 ? "high" : "tom", n % 4 === 2 ? 0.75 : 0.55, n % 2 ? 0.4 : -0.4]]);
-  else
-    for (let n = 0; n < 12; n += 1)
-      drums(track, [
-        [beat + n * beat, n % 2 ? "snare" : "kick", n % 2 ? 0.6 : 0.36],
-        [beat * (n + 1.5), "high", 0.34, n % 2 ? 0.5 : -0.5],
-      ]);
-  signature(track, beat, beat, { players: 4, last: 2.6 });
   const end = beat * 4;
-  drums(track, [
-    [end, "boom", 0.9],
-    [end, "crash", 0.6, 0.35],
-    [end, "D2", 0.7],
-  ]);
-  chord(track, ["D3", "A3", "D4", "F#4", "A4"], end, 2.5, bowed({ attack: 0.03, fall: 1.1 }), 0.13);
-  if (kind !== 0) chord(track, ["D4", "F#4", "A4", "D5"], end, 2.4, choir, 0.11);
-  if (kind === 2) signature(track, end + beat * 3.4, beat * 0.92, { players: 3, high: true, gain: 0.55, last: 1.3 });
+  if (tune) {
+    if (kind === 1)
+      for (let n = 0; n < 22; n += 1)
+        drums(track, [[beat + n * beat * 0.5, n % 4 === 2 ? "snare" : n % 2 ? "high" : "tom", n % 4 === 2 ? 0.75 : 0.55, n % 2 ? 0.4 : -0.4]]);
+    else
+      for (let n = 0; n < 12; n += 1)
+        drums(track, [
+          [beat + n * beat, n % 2 ? "snare" : "kick", n % 2 ? 0.6 : 0.36],
+          [beat * (n + 1.5), "high", 0.34, n % 2 ? 0.5 : -0.5],
+        ]);
+    signature(track, beat, beat, { players: 4, last: 2.6 });
+    drums(track, [
+      [end, "boom", 0.9],
+      [end, "crash", 0.6, 0.35],
+      [end, "D2", 0.7],
+    ]);
+    chord(track, ["D3", "A3", "D4", "F#4", "A4"], end, 2.5, bowed({ attack: 0.03, fall: 1.1 }), 0.13);
+    if (kind !== 0) chord(track, ["D4", "F#4", "A4", "D5"], end, 2.4, choir, 0.11);
+    if (kind === 2) signature(track, end + beat * 3.4, beat * 0.92, { players: 3, high: true, gain: 0.55, last: 1.3 });
+  }
   people(
     track,
     (crowd) => {
@@ -115,7 +113,7 @@ const max = (kind) => () => {
       whistle(crowd, { at: 1.35 + kind * 0.2, seed: 70 + kind, gain: 0.9, pan: 0.6 });
       whistle(crowd, { at: 2.5, seed: 74 + kind, gain: 0.7, pan: -0.5 });
     },
-    0.3,
+    tune ? 0.3 : Infinity,
     end + 0.7,
   );
   reverb(track, { wet: 0.3, long: 2.3 });
@@ -129,30 +127,28 @@ const HYMN = [
   ["C3", "G3", "E4", "C5"],
   ["D3", "A3", "F#4", "D5"],
 ];
-function win() {
+const win = (tune) => () => {
   const track = new Track(15);
   const beat = 0.36;
-  drums(track, [
-    [0, "boom", 1.2],
-    [0, "D2", 0.8],
-    [0, "crash", 0.75, -0.3],
-  ]);
-  signature(track, 0.2, beat, { players: 4, last: beat * 2.6 });
+  drums(track, [[0, "boom", 1.2], ...(tune ? [[0, "D2", 0.8]] : []), [0, "crash", 0.75, -0.3]]);
   const hymn = 0.2 + beat * 6;
-  HYMN.forEach((names, n) => {
-    const last = n === 3;
-    const [at, long] = [hymn + n * beat * 4, last ? 4.2 : beat * 4];
-    chord(track, names, at, long * 0.97, held({ attack: 0.05, bright: 0.85, fall: last ? 1 : 0.15 }), 0.2);
-    chord(track, names, at, long, bowed({ attack: 0.05, fall: last ? 1.6 : 0.3 }), 0.13);
-    chord(track, names.slice(1), at, long, choir, 0.13);
-    drums(track, [
-      [at, "boom", 0.85],
-      [at, ["D2", "Bb2", "C3", "D2"][n], 0.8],
-      [at, "crash", last ? 0.7 : 0.35, n % 2 ? 0.4 : -0.4],
-    ]);
-    for (let k = 0; k < 8; k += 1) drums(track, [[at + k * beat * 0.5, k % 4 === 2 ? "snare" : "high", k % 4 === 2 ? 0.5 : 0.24, k % 2 ? 0.5 : -0.5]]);
-  });
-  signature(track, hymn + beat * 8, beat * 0.98, { high: true, gain: 0.7, last: 2.8 });
+  if (tune) {
+    signature(track, 0.2, beat, { players: 4, last: beat * 2.6 });
+    HYMN.forEach((names, n) => {
+      const last = n === 3;
+      const [at, long] = [hymn + n * beat * 4, last ? 4.2 : beat * 4];
+      chord(track, names, at, long * 0.97, held({ attack: 0.05, bright: 0.85, fall: last ? 1 : 0.15 }), 0.2);
+      chord(track, names, at, long, bowed({ attack: 0.05, fall: last ? 1.6 : 0.3 }), 0.13);
+      chord(track, names.slice(1), at, long, choir, 0.13);
+      drums(track, [
+        [at, "boom", 0.85],
+        [at, ["D2", "Bb2", "C3", "D2"][n], 0.8],
+        [at, "crash", last ? 0.7 : 0.35, n % 2 ? 0.4 : -0.4],
+      ]);
+      for (let k = 0; k < 8; k += 1) drums(track, [[at + k * beat * 0.5, k % 4 === 2 ? "snare" : "high", k % 4 === 2 ? 0.5 : 0.24, k % 2 ? 0.5 : -0.5]]);
+    });
+    signature(track, hymn + beat * 8, beat * 0.98, { high: true, gain: 0.7, last: 2.8 });
+  }
   people(
     track,
     (crowd) => {
@@ -162,26 +158,30 @@ function win() {
       claps(crowd, { at: 0.8, seconds: 13.6, rate: 480, rise: 1.4, seed: 65, gain: 0.48 });
       for (const [n, at] of [1.3, 2.9, 4.4, 6.6, 8.7].entries()) whistle(crowd, { at, seed: 80 + n, gain: 0.8, pan: n % 2 ? 0.6 : -0.6 });
     },
-    0.35,
+    tune ? 0.35 : Infinity,
     hymn + beat * 13,
   );
   reverb(track, { wet: 0.3, long: 2.5 });
   return fade(warm(track, 1.25), 11);
-}
+};
 
-function leg() {
+const leg = (tune) => () => {
   const track = new Track(4.6);
   drums(track, [
     [0, "boom", 1],
-    [0, "D2", 0.7],
     [0, "crash", 0.5, 0.3],
-    [0.2, "snare", 0.5],
-    [0.4, "snare", 0.4],
-    [0.6, "boom", 0.8],
-    [0.6, "D2", 0.6],
   ]);
-  signature(track, 0, 0.2, { last: 1.5 });
-  chord(track, ["D3", "A3", "D4", "F#4"], 0.6, 1.5, bowed({ attack: 0.03, fall: 0.8 }), 0.13);
+  if (tune) {
+    drums(track, [
+      [0, "D2", 0.7],
+      [0.2, "snare", 0.5],
+      [0.4, "snare", 0.4],
+      [0.6, "boom", 0.8],
+      [0.6, "D2", 0.6],
+    ]);
+    signature(track, 0, 0.2, { last: 1.5 });
+    chord(track, ["D3", "A3", "D4", "F#4"], 0.6, 1.5, bowed({ attack: 0.03, fall: 0.8 }), 0.13);
+  }
   people(
     track,
     (crowd) => {
@@ -190,12 +190,12 @@ function leg() {
       claps(crowd, { at: 0.3, seconds: 4.2, rate: 380, rise: 0.5, gain: 0.45, seed: 67 });
       whistle(crowd, { at: 1.1, seed: 90, gain: 0.7 });
     },
-    0.2,
+    tune ? 0.2 : Infinity,
     1.3,
   );
   reverb(track, { wet: 0.28, long: 2 });
   return fade(warm(track, 1.2), 2.8);
-}
+};
 
 // The players walk on: two beats of drums in the dark, then the signature lands on the entry of the second player and once more on the
 // light that goes up. moments/walkon.js counts in the same beats, and people clap along.
@@ -325,18 +325,17 @@ function impact() {
 }
 
 // Gas that burns: a deep roar that flutters, under the open chord.
-function fire() {
+const fire = (tune) => () => {
   const track = new Track(3);
   const chance = dice(12);
-  drums(track, [
-    [0, "boom", 0.9],
-    [0, "D2", 0.6],
-  ]);
-  for (const [name, gain, pan] of [
-    ["D5", 0.34, 0.2],
-    ["A4", 0.3, -0.3],
-    ["D4", 0.3, 0],
-  ])
+  drums(track, [[0, "boom", 0.9], ...(tune ? [[0, "D2", 0.6]] : [])]);
+  for (const [name, gain, pan] of tune
+    ? [
+        ["D5", 0.34, 0.2],
+        ["A4", 0.3, -0.3],
+        ["D4", 0.3, 0],
+      ]
+    : [])
     track.add(brass(name, 0.7, { attack: 0.02, bright: 1.1 }), 0, gain, pan);
   for (const side of [-1, 1]) {
     let gust = 0;
@@ -356,7 +355,7 @@ function fire() {
   claps(track, { at: 0.3, seconds: 2.6, rate: 300, rise: 0.4, gain: 0.4, seed: 68 });
   reverb(track, { wet: 0.28, long: 1.8 });
   return fade(warm(track, 1.2), 1.8);
-}
+};
 
 // The signature falls down the stairs, and the power goes off.
 function bust() {
@@ -393,24 +392,24 @@ function topple() {
   reverb(track, { wet: 0.3, long: 1.5 });
   return fade(track, 0.9);
 }
-function sting() {
+const sting = (tune) => () => {
   const track = new Track(2.2);
-  drums(track, [
-    [0, "boom", 0.6],
-    [0, "D3", 0.6],
-  ]);
-  track.add(brass("G4", 0.14, { attack: 0.02 }), 0, 0.4, -0.3);
-  for (const [name, gain, pan] of [
-    ["D5", 0.46, 0.2],
-    ["A4", 0.3, -0.3],
-    ["F#4", 0.26, 0.4],
-  ])
-    track.add(brass(name, 0.8, { attack: 0.02, bright: 1.1 }), 0.16, gain, pan);
+  drums(track, [[0, "boom", 0.6]]);
+  if (tune) {
+    drums(track, [[0, "D3", 0.6]]);
+    track.add(brass("G4", 0.14, { attack: 0.02 }), 0, 0.4, -0.3);
+    for (const [name, gain, pan] of [
+      ["D5", 0.46, 0.2],
+      ["A4", 0.3, -0.3],
+      ["F#4", 0.26, 0.4],
+    ])
+      track.add(brass(name, 0.8, { attack: 0.02, bright: 1.1 }), 0.16, gain, pan);
+  }
   roar(track, { at: 0.1, seconds: 2, gain: 0.35, rise: 0.15, hold: 0.4 });
   claps(track, { at: 0.2, seconds: 1.8, rate: 220, rise: 0.2, gain: 0.35 });
   reverb(track, { wet: 0.28, long: 1.8, dark: 6000 });
   return fade(track, 1.5);
-}
+};
 function wall() {
   const track = new Track(0.5);
   const chance = dice(4);
@@ -432,12 +431,12 @@ function wall() {
   track.add(bell(2300, 0.3, { loud: 0.25 }), 0.05);
   return fade(reverb(track, { wet: 0.2, long: 0.9 }), 0.35);
 }
-function ping() {
+const ping = (low, high) => () => {
   const track = new Track(1);
-  track.add(bell(note("A5"), 0.7), 0, 0.5, -0.2);
-  track.add(bell(note("D6"), 0.9), 0.09, 0.6, 0.2);
+  track.add(bell(note(low), 0.7), 0, 0.5, -0.2);
+  track.add(bell(note(high), 0.9), 0.09, 0.6, 0.2);
   return fade(reverb(track, { wet: 0.25, long: 1.2 }), 0.7);
-}
+};
 function air() {
   const track = new Track(0.75);
   track.add(whoosh(0.6, { peak: 0.62 }), 0, 1, -0.6);
@@ -450,19 +449,28 @@ export const GREAT = {
   dart2: { level: -20, make: () => thud(5) },
   dart3: { level: -20, make: () => thud(9) },
   wall: { level: -20, make: wall },
-  ping: { level: -24, make: ping },
-  sting: { level: -20, make: sting },
+  ping: { level: -24, make: ping("A5", "D6") },
+  chime: { level: -24, make: ping("G5", "C6") }, // the same where the band plays: in each of its three keys
+  sting: { level: -20, make: sting(true) },
   crowd: { level: -31.5, loop: true, make: () => murmur(12) },
   heart: { level: -23, loop: true, make: heart },
   ohh: { level: -20, make: ohh },
   rise: { level: -18, make: rise },
   walk: { level: -15.5, make: walk },
-  max: { level: -12.5, make: max(0) },
-  max2: { level: -12.5, make: max(1) },
-  max3: { level: -12.5, make: max(2) },
-  win: { level: -12.5, make: win },
-  leg: { level: -15, make: leg },
-  fire: { level: -15, make: fire },
+  max: { level: -12.5, make: max(0, true) },
+  max2: { level: -12.5, make: max(1, true) },
+  max3: { level: -12.5, make: max(2, true) },
+  win: { level: -12.5, make: win(true) },
+  leg: { level: -15, make: leg(true) },
+  fire: { level: -15, make: fire(true) },
+  // Over the band, which has to be heard through them.
+  "cheer-max": { level: -17, make: max(0) },
+  "cheer-max2": { level: -17, make: max(1) },
+  "cheer-max3": { level: -17, make: max(2) },
+  "cheer-win": { level: -18, make: win() },
+  "cheer-leg": { level: -19, make: leg() },
+  "cheer-fire": { level: -19.5, make: fire() },
+  "cheer-sting": { level: -23, make: sting() },
   boom: { level: -15, make: impact },
   whoosh: { level: -22, make: air },
   bust1: { level: -18, make: bust },

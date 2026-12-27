@@ -6,6 +6,7 @@
  * - "full": the hall itself in 3D, with its sounds, which prepare() gets while the game is quiet.
  */
 import { able } from "./able.js";
+import { music } from "./band.js";
 import { LIGHT } from "./light.js";
 import { TITLES } from "./titles.js";
 import { FLAT, flat } from "./flat.js";
@@ -16,7 +17,7 @@ import { plan } from "./plan.js";
 import { REPLAY, replay } from "./replay.js";
 import { sounds } from "./sounds.js";
 
-export { sounds };
+export { music, sounds };
 
 let hall = null;
 

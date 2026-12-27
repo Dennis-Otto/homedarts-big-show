@@ -11,6 +11,7 @@
     "build": "node tools/build.mjs",
     "edges": "node tools/edges.mjs",
     "look": "node tools/look.mjs",
+    "music": "node tools/music/make.mjs",
     "plates": "node tools/plates.mjs",
     "sheet": "node tools/sheet.mjs",
     "sounds": "node tools/sounds/make.mjs",

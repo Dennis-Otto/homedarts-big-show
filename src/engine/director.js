@@ -7,6 +7,7 @@ import { Pen } from "../paint/pen.js";
 import { paint } from "../paint/paint.js";
 import { modelOf } from "../paint/model.js";
 import { bedsOf, beside, colorOf, firstOf, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
+import { plays, pulseOf, soundOf } from "../band.js";
 import { heatOf, LAYERS } from "../heat.js";
 import { words } from "../words.js";
 import * as moments from "../moments/index.js";
@@ -112,7 +113,7 @@ export class Director {
   // In a scene, a sound that still plays doesn't begin again: the one before gives way to it.
   play(name, options) {
     this.played.get(name)?.stop();
-    this.played.set(name, this.ui?.play(name, options));
+    this.played.set(name, this.ui?.play(soundOf(name, this.ui), options));
   }
 
   // A sound of the scene, now or in a moment.
@@ -265,12 +266,13 @@ export class Director {
   }
 
   // What the hall sounds like between the darts: people who talk, music that grows with the leg, and a heart when it counts.
-  // While one dart can win the match, there is nothing but the heart.
+  // While one dart can win the match, there is nothing but the heart. A HomeDarts that plays the band (band.js) has both.
   listen() {
     const { ui, theme, tense } = this;
     if (!ui) return;
+    const band = Boolean(ui.music) && theme.music;
     const loud = !theme.crowd ? 0 : tense === "match" ? 0.05 : tense ? 0.4 : 1;
-    if (theme.music) {
+    if (theme.music && !band) {
       this.layers = LAYERS.map(([name, quiet, from]) => {
         const now = (this.heat < from ? quiet : 1) * (tense === "match" ? 0 : tense ? 0.45 : 1);
         const layer = ui.play(name, { loop: true, volume: now });
@@ -283,9 +285,9 @@ export class Director {
       this.crowd = ui.play("crowd", { loop: true, volume: loud, music: false });
       this.crowd.volume?.(loud, tense ? 1.6 : 2.5);
     }
-    if (tense) {
+    if (tense && !band) {
       const beat = { leg: 0.5, set: 0.7, match: 1 }[tense];
-      this.heart = ui.play("heart", { loop: true, volume: beat });
+      this.heart = ui.play("heart", { loop: true, volume: beat, music: true });
     } else {
       this.heart?.stop();
       this.heart = null;
@@ -406,7 +408,9 @@ export class Director {
     for (const layer of this.layers ?? []) layer.volume?.(0, 0.12);
     this.crowd?.volume?.(0.35, 0.3);
     // A long sound is decoded only when it is asked for: so it is asked for now, and plays when its picture is there.
-    for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(sound, { volume: 0 })?.stop();
+    for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(soundOf(sound, this.ui), { volume: 0 })?.stop();
+    // A surprise has a tune of its own, and the band stops for it.
+    if (make === moments.trick) this.ui?.music?.cue("hush");
     this.rehearse();
     return this.moment;
   }
@@ -542,9 +546,12 @@ export class Director {
         floor.value = [0, 0, -9, 0];
       }
     }
+    // The lamps feel the beat of the band, unless the picture rests or somebody wants it calm.
+    const pulse = plays(this.ui) && !this.resting && this.ui?.motion !== "reduced" ? pulseOf(this.ui) : 0;
     if (this.moment) {
       const { moment } = this;
       moment.time += delta;
+      desk.beat = pulse * 0.6;
       while (moment.due.length && moment.due[0][0] <= moment.time + 0.008) {
         const [, sound, options] = moment.due.shift();
         this.play(sound, options);
@@ -590,7 +597,7 @@ export class Director {
       const phase = (this.time % 1.1) / 1.1;
       const thump = (at) => Math.exp(-Math.max(0, phase - at) * 14) * (phase >= at ? 1 : 0);
       desk.beat = (thump(0) + thump(0.24) * 0.7) * (this.tense === "match" ? 1 : 0.5);
-    } else desk.beat *= Math.exp(-delta * 6);
+    } else desk.beat = Math.max(desk.beat * Math.exp(-delta * 6), pulse * 0.4);
     const { mark, first } = stage.board;
     first.visible = this.first >= 0 && !this.flights.some(({ one, landed, out }) => one === stage.darts[this.first] && !landed && !out);
     mark.visible = Boolean(this.tense);

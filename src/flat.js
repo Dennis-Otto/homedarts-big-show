@@ -1,4 +1,5 @@
 /* The light version: the game as light.js draws it, and the moments as letters, light and paper in CSS. */
+import { soundOf } from "./band.js";
 import { still } from "./still.js";
 
 export const FLAT = `
@@ -51,7 +52,7 @@ function flash({ look = "plain", title, top, by, color: own = "#ffa51f", picture
     <div class="word" style="--n: ${long};${size ? ` --s: ${size.toFixed(1)}` : ""}">${title}</div>
     ${Boolean(by) && ui.html`<div class="by">${by}</div>`}
   </div>`;
-  return { html, over, ...(ms ? { ms } : {}), ...(sound ? { sound } : {}) };
+  return { html, over, ...(ms ? { ms } : {}), ...(sound ? { sound: soundOf(sound, ui) } : {}) };
 }
 
 export const flat = {

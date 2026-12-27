@@ -2,7 +2,8 @@
  * The sounds by their names; tools/sounds makes them all. A loop is asked for as a function: an AAC has a little silence at its
  * ends, so the loop is cut out of the middle, where its length is exact, and goes round without a seam.
  */
-const NAMES = `dart1 dart2 dart3 wall ping sting ohh rise walk max max2 max3 win leg fire boom whoosh bust1 bust2
+const NAMES = `dart1 dart2 dart3 wall ping chime sting ohh rise walk max max2 max3 win leg fire boom whoosh bust1 bust2
+  cheer-max cheer-max2 cheer-max3 cheer-win cheer-leg cheer-fire cheer-sting
   tada laugh aww ding ding2 ding3 bell ring pop splat thud boing squeak down up honk motor moo quack bark yodel cuckoo tick
   knock rattle clink coin coin2 gallop siren shutter snore pfff water drum charleston`.split(/\s+/);
 

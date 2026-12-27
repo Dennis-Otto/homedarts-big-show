@@ -15,10 +15,10 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 ## An evening with Big Show
 
 1. **The hall is dark.** Spotlights search the stage, and every player walks on with the name in letters of metal.
-2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and there is quiet music from the first dart on.
-3. **It gets serious.** The closer the leg, the more there is of the music: first the bass comes forward, then drums join in, then the tune plays in full.
+2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and a band plays house music from the first moment on, with a beat that asks for a party.
+3. **It gets serious.** The closer the leg, the more of the band plays. After a 180, between two legs and in the leg that decides the match, everybody does, and the light of the hall moves with the beat.
 4. **One dart for the match.** The hall goes dark, a single light stands on the bed that wins, and all you hear is a heart. A miss, and for a breath there is no sound at all. A hit, and everything explodes.
-5. **The finale.** Your name in gold, as high as the hall lets it be. Then the figures that were in your evening come back onto the stage and take a bow with the winner.
+5. **The finale.** Your name in gold, as high as the hall lets it be. The band plays a song for you, and the figures that were in your evening come back onto the stage and take a bow with the winner.
 
 <img src="pictures/en/moments.jpg" alt="Four pictures: the hall in the dark with a light on the bull and the words For the match, a golden 180 between fire and paper, the name Alex in gold, and the figures of the evening in a row in front of it, a dart with a crown in the middle" width="100%">
 
@@ -59,7 +59,7 @@ X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games,
 | **Colors of the hall** | Gold and violet, Neon, Ice or Fire |
 | **Camera** | Calm, alive or wild |
 | **The crowd can be heard** | People who talk between the darts |
-| **Music that grows with the leg** | Quiet from the first dart on, and fuller the closer the leg |
+| **Music that grows with the leg** | Small at first, and fuller the closer the leg. **Sound & show** in HomeDarts has a volume for it |
 
 Which moments show, how often surprises come and whether darts that go wrong may be teased, you choose in the card, for every look.
 
@@ -87,7 +87,9 @@ skin_big-show:
 
 - **The caller comes first.** Music, crowd and big moments step far back while he speaks.
 - **The game never waits.** The next dart, a tap or an undo ends every moment.
-- **4 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, and your browser keeps them. Nothing comes from the internet.
+- **11 MB, once.** The first picture needs 0.3 MB. The hall and its sounds load behind it, 4 MB, and the music piece by piece while you play. Your browser keeps them. Nothing comes from the internet.
+- **Three pieces, one for each leg,** each with its own key and its own lead: a piano, an organ, strings. A turn of the drums every eight bars and a melody now and then keep a long evening fresh.
+- **An older HomeDarts** doesn't know this music yet. With it, the hall plays its quieter layers of bass, drums and tune, as before.
 - **60 pictures a second** on a computer with a graphics card. A smaller device gives up the haze, the mirror of the floor and every second picture by itself, one after the other, and takes them back once it has room again. While nobody throws, half of the pictures are enough, which saves power. The board and the scores are always as sharp as your screen.
 - **No light flashes** more than three times a second. In a big moment the camera flies and large letters pass close by, so for about a second a part of the picture can change more often than that. If that isn't good for you, ask your device for less motion: then everything stands still.
 - **Your own films come first:** a [film of yours](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180 plays in place of the one here.
@@ -105,6 +107,7 @@ Everything is made by code, nothing is recorded or drawn by somebody else: the h
 | `src/moments` | What happens: a script for each big moment and each surprise, as a function of the time |
 | `src/type` | The typeface, as strokes |
 | `tools/sounds` | The orchestra, the crowd and every sound |
+| `tools/music` | The band: its instruments and its three pieces of house music, note by note |
 | `dist` | What your browser gets, made of all this |
 
 ```sh
@@ -116,6 +119,7 @@ npm run look -- breakfast 0.8 '{"times":3}'
 npm run sheet -- after                    # every moment and every surprise on SIZE=1080x1920, in try/after.html
 npm run edges                             # what is cut off, on eight shapes of screens: nothing
 npm run sounds -- ding                    # one sound or all of them; LOOK=1 says how loud
+npm run music -- piano-calm               # a part of the band or all of them
 npm run type && npm run plates            # the typeface, and the photographs of the light version
 ```
 

@@ -223,3 +223,90 @@ test("a leg has music from its first dart on, more of it the closer it gets, and
   for (const name of Object.keys(heard)) delete heard[name];
   assert.deepEqual(music(leg(501), themeOf({ music: false })), [null, null, null]);
 });
+
+test("where HomeDarts plays the band, the hall leaves it the tune and the heart, and brings the people alone", async (t) => {
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const { stage, director } = await theHall();
+  const { x01, match } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  const [heard, cues] = [[], []];
+  let beat = null;
+  const music = {
+    cue: (name) => cues.push(name),
+    get beat() {
+      return beat && { bpm: 120, next: now + beat.in, count: beat.count };
+    },
+  };
+  const play = (name, { volume = 1 } = {}) => {
+    if (volume > 0) heard.push(name);
+    return { stop() {}, volume() {} };
+  };
+  const show = (state, theme = themeOf(), more = { music }) => {
+    heard.length = 0;
+    director.wear(theme);
+    director.ui = { ...labUi(), play, ...more };
+    director.show(state, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    return [...heard];
+  };
+  // One that a scoreboard asks for, up to its last sound.
+  const moment = (name, about = {}) => {
+    heard.length = cues.length = 0;
+    director.open(moments[name], { darts, name: "Alex", names: ["Alex"], text: "140", more: [], color: "#ffb02e", count: 1, ...about }, at(1280, 800));
+    for (let time = 0; time < 4; time += 0.1) director.move(0.1);
+    director.close();
+    return heard.filter((one) => !/^(dart|boom|whoosh|rise)/.test(one));
+  };
+  director.room(1280, 800, 1);
+  stage.draw(0);
+  assert.deepEqual(show(x01), ["crowd"]);
+  assert.deepEqual(show(match), ["crowd"], "the heart is that of HomeDarts");
+  // Somebody has turned the music of the skin off: the heart stays, as before.
+  assert.deepEqual(show(match, themeOf({ music: false })), ["crowd", "heart"]);
+  // HomeDarts knows the band, but it can't be heard on this screen: the fanfares stay.
+  show(x01);
+  assert.deepEqual(moment("max"), ["max"]);
+  assert.deepEqual(moment("winner"), ["win"]);
+  // And there it plays. It still does a minute after its last beat, such as under a heart.
+  beat = { in: 500, count: 2 };
+  director.move(0.02);
+  beat = null;
+  now += 60_000;
+  assert.deepEqual(moment("max"), ["cheer-max"]);
+  assert.deepEqual(moment("max", { version: 1 }), ["cheer-max2"]);
+  assert.deepEqual(moment("winner"), ["cheer-win"]);
+  assert.deepEqual(moment("leg"), ["cheer-leg"]);
+  assert.deepEqual(cues, []);
+  moment("trick", { trick: "breakfast", mood: "cheer", dice: 0.4, title: "Breakfast" });
+  assert.deepEqual(cues, ["hush"], "a surprise has the hall for itself");
+  now += 180_000;
+  assert.deepEqual(moment("max"), ["max"]);
+});
+
+test("the lamps feel the beat of the band, and rest with the picture or where somebody wants it calm", async (t) => {
+  const now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const { director } = await theHall();
+  const { x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  let after = 0;
+  const music = {
+    cue() {},
+    get beat() {
+      return { bpm: 120, next: now + 500 - after, count: 2 };
+    },
+  };
+  director.room(1280, 800, 1);
+  const lamps = (motion, ago) => {
+    after = ago;
+    director.desk.beat = 0;
+    director.ui = { ...labUi(), motion, music, play: () => ({ stop() {}, volume() {} }) };
+    director.show(x01, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    director.move(0.01);
+    return director.desk.beat;
+  };
+  assert.ok(lamps("full", 1) > 0.35);
+  assert.ok(lamps("full", 400) < 0.02);
+  assert.equal(lamps("reduced", 1), 0);
+  lamps("full", 1);
+  for (let time = 0; time < 6; time += 0.1) director.move(0.1);
+  assert.ok(director.resting && director.desk.beat < 0.01, "a picture that rests is drawn too seldom for that");
+});
