@@ -84,6 +84,17 @@ test("the skin says who it is, and every setting has its name in five languages"
   );
 });
 
+test("whoever chooses a look reads in five languages what it is, and sees a small picture of it", () => {
+  const { about, author, picture } = globalThis.window.homedartsSkins[0];
+  assert.deepEqual(Object.keys(about), LANGUAGES);
+  for (const [language, words] of Object.entries(about)) assert.ok(words.length > 20 && words.length < 80, language);
+  assert.equal(author, "Dennis Otto");
+  const file = readFileSync(new URL(picture, DIST));
+  assert.equal(file.toString("latin1", 8, 16), "WEBPVP8 ");
+  assert.deepEqual([file.readUInt16LE(26), file.readUInt16LE(28)], [640, 360]);
+  assert.ok(file.length < 30_000, `${file.length} bytes`);
+});
+
 test("the words of the show are there in five languages", () => {
   const english = Object.keys(words("en"));
   for (const language of LANGUAGES) for (const key of english) assert.ok(words(language)[key]?.length, `${key} in ${language}`);
