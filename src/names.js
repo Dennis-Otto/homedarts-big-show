@@ -2,6 +2,12 @@
  * What is left of a name where a table has no room for it. Its beginning, as long as nobody else begins the same; else its first
  * letters and what is its own: TEST 1 and TEST 2 are T. 1 and T. 2, and CHRISTOPHER JAMES is CHR. JAMES. No number loses a digit.
  */
+import { ROBOT } from "./type/glyphs.js";
+
+// HomeDarts writes "Nora (Bot)". Where that has no room, the head of a robot takes the place of the word: it stays with
+// every beginning of the name, as nobody shall take the bot for a person.
+export const signed = (text) => String(text).replace(/ \(bot\)/gi, ROBOT);
+
 const digit = (sign) => /\d/.test(sign);
 
 // What they were for the last tables: the screen is painted with every dart.
@@ -20,11 +26,15 @@ export function shortNames(names, wide, room) {
   return kept.get(key);
 }
 
-function shorten(names, fits) {
-  const best = (name, longest = Infinity) => {
+function shorten(names, room) {
+  const best = (name, longest = Infinity, fits = room) => {
     if (fits(name)) return { text: name };
+    if (name.endsWith(ROBOT)) {
+      const own = best(name.slice(0, -ROBOT.length), longest, (text) => fits(text + ROBOT));
+      return own && { ...own, text: own.text + ROBOT };
+    }
     const signs = [...name];
-    const others = names.filter((one) => one !== name).map((one) => one.toLowerCase());
+    const others = names.filter((one) => one !== name && one !== name + ROBOT).map((one) => one.toLowerCase());
     const whole = (at) => !(digit(signs[at - 1]) && digit(signs[at] ?? ""));
     const cut = (from, to) => signs.slice(from, to).join("");
     let found = null;

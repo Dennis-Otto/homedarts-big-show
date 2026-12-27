@@ -12,6 +12,7 @@ import { Color } from "three";
 import { Director } from "../src/engine/director.js";
 import { Letters } from "../src/engine/letters.js";
 import { Number3D } from "../src/engine/stage.js";
+import { shortNames } from "../src/names.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
@@ -20,6 +21,7 @@ import { plan } from "../src/plan.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
 import { TOYS } from "../src/tricks.js";
+import { ROBOT } from "../src/type/glyphs.js";
 import { words } from "../src/words.js";
 
 const DIST = new URL("../dist/", import.meta.url);
@@ -291,10 +293,14 @@ const CALLED = {
     "Mia & der Papagei",
     "Anna-Lena Müller",
   ],
+  "the bot": ["Charlie (Bot)", "Charlotte", "Charlene", "Charly", "Nora", "Norbert", "Kim", "Sam"],
 };
 // Whether somebody who reads the label can mean this name: it is the name, or its parts between the dots stand in it in this order.
 const means = (label, name) => {
   if (label === name) return true;
+  // Nobody takes the bot for a person: the head of a robot stands where "(Bot)" has no room.
+  if (label.endsWith(ROBOT) !== name.endsWith(" (BOT)")) return false;
+  if (label.endsWith(ROBOT)) return means(label.slice(0, -1), name.slice(0, -6));
   const parts = label.split(".").map((part) => part.trim());
   if (parts.length < 2 || !name.startsWith(parts[0])) return false;
   const last = parts.at(-1);
@@ -326,6 +332,33 @@ test("in every table and every room, a name is told from all others", () => {
         }
       }
   }
+});
+
+test("the bot has as much of its name as the others have", () => {
+  assert.deepEqual(
+    shortNames(["ALEXANDER", "SAM", `CHARLIE${ROBOT}`], () => 1, 6),
+    ["ALEXA.", "SAM", `CHAR.${ROBOT}`],
+  );
+});
+
+test("a text that has no room keeps the sign of the bot at its end", () => {
+  const written = [];
+  const c = {
+    measureText: (text) => ({ width: [...text].length * 62 }),
+    fillText: (text) => written.push(text),
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+  };
+  const pen = new Pen(c);
+  for (const max of [400, 200, 120, 60, 30]) pen.text("Bartholomäus (Bot)", 0, 0, 20, { max });
+  assert.equal(written[0], "BARTHOLOMÄUS (BOT)");
+  assert.ok(
+    written.slice(1).every((text) => text.endsWith(ROBOT) && !text.includes("(")),
+    written.join(),
+  );
+  assert.match(written.at(-1), /^BART…/);
 });
 
 test("the lowest rows of the screen in the hall are as bright as the others", () => {
