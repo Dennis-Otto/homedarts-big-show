@@ -269,7 +269,8 @@ export class Director {
       });
     }
     if (theme.crowd) {
-      this.crowd = ui.play("crowd", { loop: true, volume: loud });
+      // People are no music: where the hall has none, HomeDarts plays its own.
+      this.crowd = ui.play("crowd", { loop: true, volume: loud, music: false });
       this.crowd.volume?.(loud, tense ? 1.6 : 2.5);
     }
     if (tense) {

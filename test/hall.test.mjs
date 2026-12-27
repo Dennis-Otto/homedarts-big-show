@@ -3,7 +3,7 @@
  * it has nearly the room of the scene, and that nothing of the hall stays once nobody has this skin any more.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
@@ -115,6 +115,28 @@ test("in the bull-off, the dart that counts keeps its color and gets a ring once
     ring: false,
   });
   assert.equal(show(x01).ring, false);
+});
+
+test("HomeDarts knows what is music here: the band and the walk-on, and never the crowd", async () => {
+  const { director } = await theHall();
+  const { x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  const music = {};
+  // What HomeDarts takes for music: what goes round, unless the skin says otherwise.
+  director.ui = { ...labUi(), play: (name, { loop = false, music: own = loop } = {}) => ((music[name] = own), { stop() {}, volume() {} }) };
+  director.room(1920, 1080, 1);
+  director.show(x01, { cause: "first", events: [], before: null, animate: false }, director.ui);
+  assert.deepEqual(music, { crowd: false, layer1: true, layer2: true, layer3: true });
+  director.walkon({ match: { fresh: true }, game: { ...x01.game, id: "next" }, darts: [] });
+  director.move(0.1);
+  assert.equal(music.walk, true);
+  director.close();
+  // And so in every place that plays one of them round and round.
+  const src = new URL("../src/", import.meta.url);
+  const loops = readdirSync(src, { recursive: true })
+    .filter((name) => name.endsWith(".js"))
+    .flatMap((name) => readFileSync(new URL(name.replaceAll("\\", "/"), src), "utf8").match(/\.play\([^()]*loop: true[^()]*\)/g) ?? []);
+  assert.equal(loops.length, 3);
+  for (const one of loops) assert.equal(one.includes("music: false"), one.includes('"crowd"'), one);
 });
 
 test("a visit that somebody enters as its score has no darts to see, and the show goes on, in every game", async () => {

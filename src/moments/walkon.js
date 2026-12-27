@@ -44,7 +44,12 @@ export function walkon(d, { sides, title }) {
       { ...stage.board.whole, round: 1.38, from: END },
     ],
     long: LONG,
-    sounds: [[0, "walk"], ...few.slice(1).map((_, n) => [START + (n + 1) * STEP, "boom", { volume: 0.35 }]), [END + 0.15, "whoosh", { volume: 0.7 }]],
+    // The march of HomeDarts waits for the end of this one.
+    sounds: [
+      [0, "walk", { music: true }],
+      ...few.slice(1).map((_, n) => [START + (n + 1) * STEP, "boom", { volume: 0.35 }]),
+      [END + 0.15, "whoosh", { volume: 0.7 }],
+    ],
     at(t) {
       const n = Math.min(few.length - 1, Math.max(0, Math.floor((t - START) / STEP)));
       const own = t - START - n * STEP;
