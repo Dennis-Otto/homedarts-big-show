@@ -35,7 +35,13 @@ function leadOf({ game }, { sides }) {
 
 // Where nobody sees letters.
 const NONE = { shown: null, linesOf: (text) => [text], third() {}, loud() {}, show() {}, off() {} };
-const WARM = ["max", "winner", "trick"];
+const WARM = [
+  ["max", [0.2, 1.4, 3]],
+  // At last they all bow, and the darts of the others with them.
+  ["winner", [0.2, 1.4, 3, 9]],
+  ["leg", [0.2, 1.4, 3]],
+  ["trick", [0.2, 1.4, 3]],
+];
 
 export class Director {
   static moments = moments;
@@ -159,7 +165,7 @@ export class Director {
     const { stage } = this;
     const { width, height } = this;
     stage.size(320, 180, 1);
-    for (const name of WARM) {
+    for (const [name, times] of WARM) {
       await breathe();
       this.held ??= { places: null, size: [320, 180] };
       this.open(
@@ -172,13 +178,17 @@ export class Director {
           ],
           name: "A",
           names: ["A1"],
+          text: "1",
+          more: ["1"],
           color: "#ffb02e",
           trick: "breakfast",
           count: 3,
         },
         { width: 320, height: 180, ratio: 1 },
       );
-      for (const t of [0.2, 1.4, 3]) {
+      // In a picture of another shape, other things stand in it: the graphics card gets all of them now.
+      stage.props.traverse((one) => (one.frustumCulled = false));
+      for (const t of times) {
         await breathe();
         this.move(t - this.moment.time);
         await stage.renderer.compileAsync(stage.scene, stage.camera);
@@ -401,19 +411,26 @@ export class Director {
     return this.moment;
   }
 
-  // The frame goes through the moment once, with nobody in the hall, and everything is back in its place afterwards.
+  // The frame goes through the moment once, the start of it now and the rest while it runs, and everything is back in its place
+  // afterwards.
   rehearse() {
-    const { moment, desk, titles, wide } = this;
-    const { goal, pace, mode, white } = desk;
-    this.titles = NONE;
-    this.frame.rehearse(moment, wide);
-    this.titles = titles;
-    Object.assign(desk, { goal, pace, mode, white });
-    this.set.clear();
+    const { moment, wide } = this;
+    this.unseen(() => this.frame.rehearse(moment, wide, moment.time));
     if (!moment.time) return;
     this.frame.ready();
     moment.at(moment.time, 0);
     this.frame.hold(moment.time);
+  }
+
+  // Lets the frame go through a part of the moment, with nobody in the hall who sees or reads it.
+  unseen(run) {
+    const { desk, titles } = this;
+    const { goal, pace, mode, white } = desk;
+    this.titles = NONE;
+    run();
+    this.titles = titles;
+    Object.assign(desk, { goal, pace, mode, white });
+    this.set.clear();
   }
 
   // The moment has another room now, such as after a tablet was turned.
@@ -532,6 +549,7 @@ export class Director {
         const [, sound, options] = moment.due.shift();
         this.play(sound, options);
       }
+      if (this.frame.open) this.unseen(() => this.frame.more(moment.time, delta));
       this.frame.ready();
       moment.at(moment.time, delta);
       this.frame.hold(moment.time);

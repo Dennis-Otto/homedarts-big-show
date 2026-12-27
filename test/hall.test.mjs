@@ -65,6 +65,22 @@ test("a big moment with nearly the room of the scene makes no picture buffer, ne
   assert.deepEqual([stage.width, stage.height], [1264, 728]);
 });
 
+test("the first leg and the first match of a page find everything on the graphics card, up to the bow", async () => {
+  const { stage, director } = await theHall();
+  director.room(1280, 800, 1);
+  stage.draw(0);
+  for (const name of ["leg", "winner"]) {
+    const { long } = director.open(moments[name], { darts, name: "A", names: ["A1"], text: "1", more: ["1"], color: "#ffb02e" }, at(1280, 800));
+    const before = books.there.size;
+    for (let time = 0; time < long - 1; time += 0.25) {
+      director.move(0.25);
+      stage.draw(time);
+    }
+    assert.equal(books.there.size - before, 0, `${name}: new pictures and buffers`);
+    director.close();
+  }
+});
+
 test("once no scoreboard has this skin any more, nothing of the hall stays, and it can come again", async () => {
   const ui = { file: (name) => name };
   for (let time = 0; time < 3; time += 1) {
