@@ -38,6 +38,13 @@ class Hall {
     yield;
   }
 
+  // One that is still being built ends as soon as it stands, see open().
+  end() {
+    this.lost = this.over = true;
+    this.canvas.remove();
+    if (this.ready) this.stage.destroy();
+  }
+
   ratio(width, height) {
     const own = Math.min(2, window.devicePixelRatio || 1);
     // Never more than the picture of a large television, and less where the graphics card is small.
@@ -254,6 +261,7 @@ export async function open(ui, theme, breathe) {
   await stage.warm(breathe);
   await director.warm(breathe);
   hall.pace.beat = await beatOf();
+  if (hall.over) return stage.destroy();
   hall.pace.begin();
   hall.ready = !hall.lost;
 }
@@ -261,10 +269,18 @@ export async function open(ui, theme, breathe) {
 // A tablet that slept, or a driver that began anew, takes the context away: the game goes on in the light version, and the hall is
 // built again behind it, a few times.
 function lose(hall) {
+  if (hall.lost) return;
   hall.lost = true;
   halls.splice(halls.indexOf(hall), 1);
   losses += 1;
-  if (losses <= 4) setTimeout(() => open(...opened).catch(() => {}), 3000 * losses);
+  if (losses <= 4) setTimeout(() => opened && open(...opened).catch(() => {}), 3000 * losses);
+}
+
+// No scoreboard of the page has this skin any more: the graphics card gets back what the hall took of it, three hundred megabytes,
+// and the browser its context. Whoever chooses the skin again opens a new one.
+export function close() {
+  opened = null;
+  for (const hall of halls.splice(0)) hall.end();
 }
 
 // There is one hall on a page: a second one would make every shader and texture again while somebody throws. A second scoreboard

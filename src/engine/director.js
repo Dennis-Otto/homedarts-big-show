@@ -410,7 +410,7 @@ export class Director {
   // The moment has another room now, such as after a tablet was turned.
   resize({ width, height, ratio }) {
     this.now = { width, height };
-    this.stage.size(width, height, ratio);
+    this.stage.size(width, height, ratio, true);
     this.wide = width / height;
     // From 0, where the things of a moment stand beside each other, to 1 on an upright screen, where they stand one above the other.
     this.tall = 1 - MathUtils.smoothstep(this.wide, 0.66, 1.2);

@@ -58,7 +58,7 @@ const STREAK = /* glsl */ `${HEAD} uniform float wide, least;
 
 const FILM = /* glsl */ `
   precision highp float; in vec2 v; out vec4 color;
-  uniform sampler2D map, glow, streak, depth, soft; uniform vec2 size; uniform vec4 shock, shock2; uniform vec3 lift, tint; uniform vec4 focus;
+  uniform sampler2D map, glow, streak, depth, soft; uniform vec2 size; uniform float aspect; uniform vec4 shock, shock2; uniform vec3 lift, tint; uniform vec4 focus;
   uniform float exposure, bloom, streaks, grain, time, split, edge, black, white, heat, colorful, warp, contrast;
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   // The curve of a film: the middle stays, bright light rolls off softly and loses its color late.
@@ -70,8 +70,8 @@ const FILM = /* glsl */ `
   }
   vec2 wave(vec2 uv, vec4 s) {
     if (s.w == 0.) return vec2(0.);
-    vec2 d = (uv - s.xy) * vec2(size.x / size.y, 1.); float r = length(d), k = (r - s.z) / .11;
-    return -normalize(d + 1e-5) * s.w * exp(-k * k) * vec2(size.y / size.x, 1.);
+    vec2 d = (uv - s.xy) * vec2(aspect, 1.); float r = length(d), k = (r - s.z) / .11;
+    return -normalize(d + 1e-5) * s.w * exp(-k * k) * vec2(1. / aspect, 1.);
   }
   vec3 world(vec2 uv) {
     vec3 c = texture(map, uv).rgb;
@@ -154,6 +154,7 @@ export class Film {
       depth: null,
       soft: null,
       size: new Vector2(),
+      aspect: 1,
       shock: [0, 0, 0, 0],
       shock2: [0, 0, 0, 0],
       lift: new Vector3(),
