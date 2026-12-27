@@ -5,30 +5,28 @@
  */
 import { wallWords } from "../engine/arena.js";
 import { encore } from "./encore.js";
-import { clamp, FLOOR, hit, into, mix, out, smooth, span } from "./kit.js";
+import { across, beside, clamp, FLOOR, hit, into, jets, mix, out, PLATE, smooth, span } from "./kit.js";
 
 export function winner(d, { darts, names, color, line = "", record = null, guests = [], own = {} }) {
   const { stage, set, desk } = d;
   const { view, board } = stage;
-  const wide = d.wide;
-  const slim = clamp(wide / 1.55, 0.46, 1);
+  const { tall } = d;
+  const BACK = 13.2;
   // Two names stand on two lines, and a long one breaks at its space.
   const lines = names.length > 1 ? names.slice(0, 2) : linesOf(names[0]);
   const words = lines.map((line) => set.word(line.toLocaleUpperCase(), "gold", { deep: 0.36, edge: 0.04 }));
-  const room = 8.6 * slim;
-  const high = Math.min(...words.map((word) => word.fit(room, lines.length > 1 ? 1.45 : 2.25)));
+  const widest = words.reduce((one, two) => (two.width > one.width ? two : one));
+  const { size, rise } = widest.fill(Math.min(8.6, across(d, BACK - 2.6)), lines.length > 1 ? 1.45 : 2.25, tall);
   words.forEach((word, n) => {
-    word.group.scale.setScalar(high);
-    word.group.position.set(0, FLOOR + (words.length - 1 - n) * high * 1.1, 1.6 - n * 0.12);
+    word.group.scale.set(size, rise, size);
+    word.group.position.set(0, FLOOR + (words.length - 1 - n) * rise * 1.1, 1.6 - n * 0.12);
     stage.props.add(word.group);
   });
-  // So far away that the longest name fits into the picture while the figures bow.
-  const widest = Math.max(...words.map((word) => word.width * high));
-  const near = Math.max(11.4 / slim, 1.6 + (widest * 0.54) / (Math.tan((13 * Math.PI) / 180) * wide));
   const all = words.flatMap((word) => word.letters);
-  const tall = high * (1 + (words.length - 1) * 1.1);
-  board.group.position.set(0, Math.max(1.35, FLOOR + tall + 0.95), -2.6);
-  board.group.scale.setScalar(1.05);
+  const top = FLOOR + rise * (1 + (words.length - 1) * 1.1);
+  const wheel = mix(1.05, Math.min(1.28, across(d, BACK + 2.6) / 3.24), tall);
+  board.group.position.set(0, Math.max(mix(1.35, 1.9, tall), top + 0.95 * wheel), -2.6);
+  board.group.scale.setScalar(wheel);
   d.pose(darts, color, 3);
   const last = darts.length - 1;
   desk.colors("#ffa51f", d.theme.second, true);
@@ -39,45 +37,55 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
   const FIRST = 0.95;
   const step = Math.min(0.2, 1.5 / all.length);
   const DONE = FIRST + step * all.length + 0.25;
-  const back = 13.2 / slim;
-  set.fire.set([
-    [-5.4, -1, DONE],
-    [5.4, -1, DONE + 0.04],
-    [-3.8, -3.4, DONE + 0.16],
-    [3.8, -3.4, DONE + 0.2],
-    [-5.4, -1, DONE + 2.4],
-    [5.4, -1, DONE + 2.44],
-    [-3.8, -3.4, DONE + 2.6],
-    [3.8, -3.4, DONE + 2.64],
-  ]);
+  set.fire.set(
+    beside(d, [
+      [-5.4, -1, DONE],
+      [5.4, -1, DONE + 0.04],
+      [-3.8, -3.4, DONE + 0.16],
+      [3.8, -3.4, DONE + 0.2],
+      [-5.4, -1, DONE + 2.4],
+      [5.4, -1, DONE + 2.44],
+      [-3.8, -3.4, DONE + 2.6],
+      [3.8, -3.4, DONE + 2.64],
+    ]),
+  );
   const at = board.group.position;
   const spot = darts[last]?.x === null || !darts[last] ? [0, 0] : [darts[last].x, darts[last].y];
   // The hymn has its last chord 6.7 s after the name is complete: there they bow.
   const CURTAIN = DONE + 4.35;
-  const cast = encore(d, { guests, color, own });
+  // On an upright screen the figures stand on the name, before the board: so there is room for them and for every letter.
+  const cast = encore(d, { guests, color, own, at: tall > 0.5 ? [top, 1.75] : [FLOOR, 3.5] });
   return {
+    show: [
+      ...all.map((of, n) => ({ of, from: FIRST + n * step })),
+      { ...board.whole, round: 1.4, from: FIRST - 0.05, to: DONE + 0.3 },
+      { ...board.whole, from: DONE + 0.3, to: tall > 0.5 ? Infinity : CURTAIN },
+      ...cast.show.map(({ of, from }) => ({ of, from: from + CURTAIN })),
+    ],
     sounds: [[HIT, "dart2"], [HIT, "boom"], ...all.map((_, n) => [FIRST + n * step, "boom", { volume: 0.4 + (0.3 * n) / all.length }]), [DONE - 0.04, "win"]],
     long: DONE + 11.8,
     done: DONE,
     letters: all.length,
     at(t) {
       const start = t < FIRST - 0.05;
-      const [bx, by] = [at.x + spot[0] * 1.05, at.y + spot[1] * 1.05];
+      const [bx, by] = [at.x + spot[0] * wheel, at.y + spot[1] * wheel];
       if (darts[last]) d.fly(last, darts[last], { part: clamp(t / HIT), after: Math.max(0, t - HIT), near: true });
       const after = t - DONE;
       const drift = Math.max(0, after);
       if (start) {
-        view.from.set(bx + 0.5 - t * 0.2, by - 0.35, at.z + 1.35 + 0.5 * out(t, HIT, FIRST));
+        view.shot = 1;
+        view.from.set(bx + (0.5 - t * 0.2) * mix(1, 0.4, tall), by - mix(0.35, 0.6, tall), at.z + 1.35 + 0.5 * out(t, HIT, FIRST));
         view.to.set(bx, by, at.z);
         view.fov = 34;
         view.roll = -0.1 + t * 0.05;
       } else {
         // Along the letters as they come, then up and back.
         const k = smooth(t, FIRST, DONE + 0.35);
-        const turn = mix(-0.75, 0.0, k) + Math.sin(drift * 0.2) * 0.3;
-        const far = mix(6.4 / slim, back, out(t, DONE - 0.5, DONE + 1.6, 2.4)) - drift * 0.1;
+        const turn = (mix(-0.75, 0.0, k) + Math.sin(drift * 0.2) * 0.3) * mix(1, 0.4, tall);
+        const far = mix(6.4, BACK, out(t, DONE - 0.5, DONE + 1.6, 2.4)) - drift * 0.1;
         view.from.set(Math.sin(turn) * far, mix(-1.2, 0.25, k) + drift * 0.13, 1.6 + Math.cos(turn) * far);
-        view.to.set(mix(-1.5 * slim, 0, k), mix(-0.8, 0.12, k), mix(1.6, 0, k));
+        view.to.set(mix(-1.5 * mix(1, 0.2, tall), 0, k), mix(mix(-0.8, 0.2, tall), mix(0.12, 0.45, tall), k), mix(1.6, 0, k));
+        view.low = PLATE * tall * k;
         view.fov = mix(34, 27, k) + 4 * hit(t, DONE, 4);
         view.roll = mix(-0.07, 0, k) + Math.sin(drift * 0.3) * 0.01;
       }
@@ -87,7 +95,7 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
         const k = into(t, when - 0.26, when, 2.2);
         const ring = hit(t, when, 7) * Math.sin(Math.max(0, t - when) * 36);
         one.visible = t > when - 0.26;
-        one.position.y = (1 - k) * (6 / high) + ring * 0.02 + 0.028 * hit(t, DONE, 5) * Math.sin(t * 40 + n);
+        one.position.y = (1 - k) * (6 / rise) + ring * 0.02 + 0.028 * hit(t, DONE, 5) * Math.sin(t * 40 + n);
         one.rotation.set(-(1 - k) * 0.8 + ring * 0.03, (1 - k) * 0.7, 0);
         shake += 0.55 * hit(t, when, 9);
       });
@@ -98,8 +106,9 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
       const home = smooth(t, DONE + 9.6, DONE + 11.6);
       if (bows > 0) {
         // Down to the figures, with the name behind them.
-        view.from.set(mix(view.from.x, 0.9 - (t - CURTAIN) * 0.12, bows), mix(view.from.y, -0.75, bows), mix(view.from.z, near, bows));
-        view.to.set(0, mix(view.to.y, lines.length > 1 ? 0.1 : -0.45, bows), mix(view.to.z, 2.4, bows));
+        view.from.set(mix(view.from.x, 0.9 - (t - CURTAIN) * 0.12, bows), mix(view.from.y, mix(-0.75, 0.1, tall), bows), mix(view.from.z, 11.4, bows));
+        view.to.set(0, mix(view.to.y, mix(lines.length > 1 ? 0.1 : -0.45, 0.3, tall), bows), mix(view.to.z, 2.4, bows));
+        view.low = mix(PLATE, 0.06, bows) * tall;
         view.fov = mix(view.fov, 26, bows);
       }
       cast.at(t - CURTAIN);
@@ -139,7 +148,7 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
         const word = words.find((one) => one.letters.includes(letter));
         if (t < DONE)
           set.sparks
-            .burst(letter.position.x * high, word.group.position.y + 0.05, 2, { fast: 6, wide: 1.2, fall: 7, life: 0.7, way: [0, 0.7, 0.6] })
+            .burst(letter.position.x * size, word.group.position.y + 0.05, 2, { fast: 6, wide: 1.2, fall: 7, life: 0.7, way: [0, 0.7, 0.6] })
             .at(t - (FIRST + n * step));
         else set.sparks.burst(0, FLOOR + 0.1, 2.2, { fast: 12, wide: 1.6, fall: 7, life: 1.5, way: [0, 0.8, 0.3], size: 1.4 }).at(after);
       }
@@ -150,14 +159,14 @@ export function winner(d, { darts, names, color, line = "", record = null, guest
       set.rain.at(after - 1.1);
       set.more
         .fountain(
-          [
+          jets(d, [
             [-6.4, FLOOR, 0.6],
             [6.4, FLOOR, 0.6],
             [-7.6, FLOOR, -2.2],
             [7.6, FLOOR, -2.2],
             [-4.6, FLOOR, -4],
             [4.6, FLOOR, -4],
-          ],
+          ]),
           { long: 5.2, fast: 10 },
         )
         .at(after - 0.2);

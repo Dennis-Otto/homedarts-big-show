@@ -80,6 +80,9 @@ export function modelOf(state, ui, theme) {
     model.aimRow = game.aimRow;
     model.lowest = game.lowestWins;
   } else if (game.mode === "bull_off") {
+    // Everybody has one dart. What HomeDarts says about it stands with whoever is up: before it, and once there is another one after it.
+    model.one = game.dart === undefined ? "" : game.note;
+    model.extra = game.dart && game.noteKind === "info" ? game.note : "";
     model.throws = game.throws.map((one) => ({
       name: one.player.name,
       color: theme.seats[(one.player.seat - 1) % theme.seats.length],

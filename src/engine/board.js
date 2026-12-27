@@ -16,11 +16,13 @@ import {
   InstancedMesh,
   LatheGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   NearestFilter,
   Object3D,
   PlaneGeometry,
   RGBAFormat,
+  RingGeometry,
   ShaderMaterial,
   Shape,
   ShapeGeometry,
@@ -196,6 +198,8 @@ export class Board {
     crown.frustumCulled = false;
     group.add(crown);
     this.front = front;
+    // All of it, with the light of its crown: what stays in the picture, see frame.js.
+    this.whole = { of: group, round: 1.62 };
     // Rings of light that close in on the bed that wins.
     this.mark = new Mesh(
       new PlaneGeometry(1.5, 1.5),
@@ -220,6 +224,21 @@ export class Board {
     this.mark.visible = false;
     this.mark.renderOrder = 3;
     group.add(this.mark);
+    // Around the one dart that counts in the bull-off.
+    const around = (from, to, z, look) => {
+      const one = new Mesh(new RingGeometry(from, to, 64), new MeshBasicMaterial({ transparent: true, depthWrite: false, ...look }));
+      one.position.z = z;
+      return one;
+    };
+    // Its own color on a dark edge, so that it is there on the light fields and on the dark ones.
+    const color = around(0.112, 0.142, 0.002, {});
+    this.first = new Group();
+    this.first.color = color.material.color;
+    this.first.add(around(0.098, 0.156, 0.001, { color: "#000000" }), color);
+    color.renderOrder = 1;
+    this.first.position.z = 0.012;
+    this.first.visible = false;
+    group.add(this.first);
   }
 
   // Lights beds: { T20: [r, g, b, own] }, the color above white, and 1 for a bed that stays bright in the dark.

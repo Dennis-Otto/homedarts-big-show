@@ -2,21 +2,23 @@
  * The director: brings a game into the hall. It knows where the board, the screen and the number stand in a
  * room of any shape, what flies when, where the camera is, and when the lights go down.
  */
-import { MathUtils, Vector3 } from "three";
+import { Color, MathUtils, Vector3 } from "three";
 import { Pen } from "../paint/pen.js";
 import { paint } from "../paint/paint.js";
 import { modelOf } from "../paint/model.js";
-import { bedsOf, beside, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
+import { bedsOf, beside, colorOf, firstOf, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
 import { heatOf, LAYERS } from "../heat.js";
 import { words } from "../words.js";
 import * as moments from "../moments/index.js";
 import { FLOOR, Number3D } from "./stage.js";
 import { Desk } from "./desk.js";
+import { Frame, slimOf } from "./frame.js";
 import { Set } from "../moments/kit.js";
 import { Toys } from "./props.js";
 
 const FOV = 24;
 const rad = MathUtils.degToRad;
+const WHITE = new Color("#ffffff");
 
 /*
  * Who is ahead, and by how much from 0 to 1: the hall leans towards that color, so that one feels it from the corner of the
@@ -32,7 +34,7 @@ function leadOf({ game }, { sides }) {
 }
 
 // Where nobody sees letters.
-const NONE = { shown: null, third() {}, loud() {}, show() {}, off() {} };
+const NONE = { shown: null, linesOf: (text) => [text], third() {}, loud() {}, show() {}, off() {} };
 const WARM = ["max", "winner", "trick"];
 
 export class Director {
@@ -41,6 +43,7 @@ export class Director {
   constructor(stage, theme) {
     this.stage = stage;
     this.desk = new Desk(stage);
+    this.frame = new Frame(stage.view, FLOOR);
     this.set = new Set(stage);
     this.later = [];
     this.played = new Map();
@@ -258,15 +261,16 @@ export class Director {
     if (!ui) return;
     const loud = !theme.crowd ? 0 : tense === "match" ? 0.05 : tense ? 0.4 : 1;
     if (theme.music) {
-      this.layers = LAYERS.map(([name, from]) => {
-        const now = tense === "match" || this.heat < from ? 0 : tense ? 0.45 : 1;
+      this.layers = LAYERS.map(([name, quiet, from]) => {
+        const now = (this.heat < from ? quiet : 1) * (tense === "match" ? 0 : tense ? 0.45 : 1);
         const layer = ui.play(name, { loop: true, volume: now });
         layer.volume?.(now, now ? 2 : 1.2);
         return layer;
       });
     }
     if (theme.crowd) {
-      this.crowd = ui.play("crowd", { loop: true, volume: loud });
+      // People are no music: where the hall has none, HomeDarts plays its own.
+      this.crowd = ui.play("crowd", { loop: true, volume: loud, music: false });
       this.crowd.volume?.(loud, tense ? 1.6 : 2.5);
     }
     if (tense) {
@@ -337,8 +341,13 @@ export class Director {
     if (animate) this.between(state, lastLeg);
   }
 
-  darts({ darts, visit }, { animate }, model) {
+  darts(state, { animate }, model) {
+    const { darts, visit } = state;
     const { stage } = this;
+    const { first } = stage.board;
+    this.first = firstOf(state);
+    if (darts[this.first]) first.position.set(...placeOf(darts[this.first], this.first), first.position.z);
+    first.color.set(model.up.color).lerp(WHITE, 0.12).multiplyScalar(1.5);
     const thrown = this.thrown ?? [];
     const now = darts.map((dart, n) => `${visit.id}.${n}.${dart.bed}`);
     stage.darts.forEach((one, n) => {
@@ -347,10 +356,12 @@ export class Director {
         if (one.group.visible && !(animate && thrown[n] && !this.leave(n))) one.group.visible = false;
         return;
       }
+      one.tint(colorOf(state, dart, model.up.color));
       if (now[n] === thrown[n]) return;
       const [x, y] = placeOf(dart, n);
-      one.tint(model.up.color);
       one.group.visible = dart.bed !== null;
+      // Of a visit that somebody entered as its score, nobody knows the beds: there is no dart to see, and none that lands.
+      if (!one.group.visible) return;
       const seed = (Math.sin((visit.id + n * 7.3) * 12.9898) * 43758.5453) % 1;
       const pose = { x, y, side: 0.36 + (n - 1) * 0.12 + seed * 0.1, lean: 0.36 + Math.abs(seed) * 0.1 };
       if (!animate) one.fly(pose);
@@ -374,7 +385,7 @@ export class Director {
     this.held = { places: this.places, size: [this.width, this.height] };
     this.resize({ width, height, ratio });
     stage.panel.group.visible = false;
-    stage.board.mark.visible = false;
+    stage.board.mark.visible = stage.board.first.visible = false;
     this.desk.beat = 0;
     this.say = words(this.ui?.language ?? "en");
     this.moment = { ...make(this, about), time: 0 };
@@ -386,15 +397,44 @@ export class Director {
     this.crowd?.volume?.(0.35, 0.3);
     // A long sound is decoded only when it is asked for: so it is asked for now, and plays when its picture is there.
     for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(sound, { volume: 0 })?.stop();
+    this.rehearse();
     return this.moment;
+  }
+
+  // The frame goes through the moment once, with nobody in the hall, and everything is back in its place afterwards.
+  rehearse() {
+    const { moment, desk, titles, wide } = this;
+    const { goal, pace, mode, white } = desk;
+    this.titles = NONE;
+    this.frame.rehearse(moment, wide);
+    this.titles = titles;
+    Object.assign(desk, { goal, pace, mode, white });
+    this.set.clear();
+    if (!moment.time) return;
+    this.frame.ready();
+    moment.at(moment.time, 0);
+    this.frame.hold(moment.time);
   }
 
   // The moment has another room now, such as after a tablet was turned.
   resize({ width, height, ratio }) {
+    const same = this.now?.width === width && this.now?.height === height;
     this.now = { width, height };
-    this.stage.crowd.uniforms.over.value = width < height ? 1 : 0;
-    this.stage.size(width, height, ratio);
+    this.stage.size(width, height, ratio, true);
+    // Only sharper or less sharp, such as on a device that is too slow: the camera stands where it stood.
+    if (same && this.moment) return;
     this.wide = width / height;
+    // From 0, where the things of a moment stand beside each other, to 1 on an upright screen, where they stand one above the other.
+    this.tall = slimOf(this.wide);
+    this.people(this.tall);
+    if (this.moment) this.rehearse();
+  }
+
+  // An upright picture is taken from closer: the first rows come closer to the stage, or nobody would be in it.
+  people(tall) {
+    const { uniforms, mesh } = this.stage.crowd;
+    uniforms.over.value = tall > 0.5 ? 1 : 0;
+    mesh.position.set(0, 0.75 * tall, -2.6 * tall);
   }
 
   close() {
@@ -408,6 +448,7 @@ export class Director {
     stage.film.set.shock2.value = [0, 0, 0, 0];
     stage.tubes.uniforms.kick.value = 0;
     this.titles.off();
+    this.people(0);
     this.desk.white = 0;
     this.desk.mode = "fan";
     [this.width, this.height] = held.size;
@@ -491,7 +532,9 @@ export class Director {
         const [, sound, options] = moment.due.shift();
         this.play(sound, options);
       }
+      this.frame.ready();
       moment.at(moment.time, delta);
+      this.frame.hold(moment.time);
       desk.move(delta);
       // The way in of the players is no moment of the card: it ends here.
       if (moment.own && moment.time >= moment.long) {
@@ -530,7 +573,8 @@ export class Director {
       const thump = (at) => Math.exp(-Math.max(0, phase - at) * 14) * (phase >= at ? 1 : 0);
       desk.beat = (thump(0) + thump(0.24) * 0.7) * (this.tense === "match" ? 1 : 0.5);
     } else desk.beat *= Math.exp(-delta * 6);
-    const { mark } = stage.board;
+    const { mark, first } = stage.board;
+    first.visible = this.first >= 0 && !this.flights.some(({ one, landed, out }) => one === stage.darts[this.first] && !landed && !out);
     mark.visible = Boolean(this.tense);
     mark.material.uniforms.time.value = this.time;
     mark.material.uniforms.power.value = this.tense === "match" ? 1 : 0.6;

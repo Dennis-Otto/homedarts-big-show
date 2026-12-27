@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { beatOf, Pace, state as hallState } from "../src/hall.js";
 import { heatOf } from "../src/heat.js";
-import { shadow } from "../src/light.js";
+import { Light, shadow } from "../src/light.js";
 import { Color } from "three";
 import { Director } from "../src/engine/director.js";
 import { Letters } from "../src/engine/letters.js";
@@ -16,7 +16,7 @@ import { shortNames } from "../src/names.js";
 import { modelOf } from "../src/paint/model.js";
 import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
-import { bedsOf, beside, placesOf, stakesOf } from "../src/places.js";
+import { bedsOf, beside, NOBODY, placesOf, stakesOf } from "../src/places.js";
 import { plan } from "../src/plan.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
@@ -82,6 +82,17 @@ test("the skin says who it is, and every setting has its name in five languages"
     skin.settings.find(({ id }) => id === "world").values.map(({ value }) => value),
     Object.keys(WORLDS),
   );
+});
+
+test("whoever chooses a look reads in five languages what it is, and sees a small picture of it", () => {
+  const { about, author, picture } = globalThis.window.homedartsSkins[0];
+  assert.deepEqual(Object.keys(about), LANGUAGES);
+  for (const [language, words] of Object.entries(about)) assert.ok(words.length > 20 && words.length < 80, language);
+  assert.equal(author, "Dennis Otto");
+  const file = readFileSync(new URL(picture, DIST));
+  assert.equal(file.toString("latin1", 8, 16), "WEBPVP8 ");
+  assert.deepEqual([file.readUInt16LE(26), file.readUInt16LE(28)], [640, 360]);
+  assert.ok(file.length < 30_000, `${file.length} bytes`);
 });
 
 test("the words of the show are there in five languages", () => {
@@ -561,6 +572,52 @@ test("a best of the board is said with the visit or the leg that sets it, and ne
   }
 });
 
+// The bull-off as HomeDarts 2.27 tells it: neither which dart counts nor that another one doesn't.
+function before(state) {
+  const { dart: _, ...game } = state.game;
+  return { ...state, darts: state.darts.map((dart) => ({ ...dart, dead: false })), game: { ...game, note: "Bull", noteKind: "aim", shortNote: "Bull" } };
+}
+
+test("in the bull-off, the screen says that the first dart counts, once there is another one", () => {
+  const { bull_off_more: more } = states;
+  const { note } = more.game;
+  const asks = "Ein Dart aufs Bull";
+  const waits = { ...more, darts: [], game: { ...more.game, dart: null, note: asks, noteKind: "aim", throws: states.bull_off.game.throws } };
+  for (const room of ROOMS) {
+    const says = (state, text) => screen(state, room).said.includes(text.toUpperCase());
+    assert.ok(says(more, note) && says(more, "35.3 mm"), room.join(" × "));
+    assert.ok(says(waits, asks) && !says(waits, "▶ Bull"));
+    // A HomeDarts that doesn't know it yet: the distance, and nothing that nobody said.
+    assert.ok(!says(before(more), note) && says(before(more), "35.3 mm"));
+    assert.ok(says(before(waits), "▶ Bull"));
+  }
+});
+
+test("in the light version, the dart of the bull-off that counts has a mark, and every further one is grey", () => {
+  const seen = (state) => {
+    const light = { root: { style: { setProperty() {} } }, theme: themeOf(), time: 5, settle() {}, aim() {} };
+    Light.prototype.show.call(light, state, { animate: false }, ui);
+    return light.darts.map(({ color, first }) => [color, first]);
+  };
+  const { bull_off_more: more } = states;
+  const own = themeOf().seats[1];
+  assert.deepEqual(seen(more), [
+    [own, true],
+    [NOBODY, false],
+    [NOBODY, false],
+  ]);
+  // The first one bounced off, so the second one counts; and in Cricket, a dart that brings nothing keeps its color.
+  const second = { ...more, game: { ...more.game, dart: 2 }, darts: more.darts.map((dart, n) => (n ? { ...dart, dead: n === 2 } : { ...dart, bed: null })) };
+  assert.deepEqual(seen(second), [
+    [own, true],
+    [NOBODY, false],
+  ]);
+  assert.deepEqual(seen(before(more)), Array(3).fill([own, false]));
+  const { cricket } = states;
+  const dead = { ...cricket, darts: [{ ...more.darts[0], dead: true }] };
+  assert.deepEqual(seen(dead), [[themeOf().seats[cricket.game.up.seat - 1], false]]);
+});
+
 test("a visit is worth what the game counts: marks in Cricket, and nothing where it counts nothing", () => {
   const cricket = states.tactics;
   const [player] = cricket.game.players;
@@ -650,13 +707,15 @@ test("a surprise that this skin has no toy for is left to the card", () => {
 
 test("the hall is loaded only where a graphics card draws it", async () => {
   const { prepare } = await import("../src/parts.js");
+  let back;
   const asks = async (context) => {
     const asked = [];
     globalThis.document = {
       createElement: () => ({ getContext: (kind, wish) => (wish.failIfMajorPerformanceCaveat ? context : assert.fail("the browser may say no")) }),
     };
     try {
-      await prepare({ ...ui, file: (name) => (asked.push(name), "data:text/javascript,export const open = () => {}") });
+      const hall = "export const open = () => {}; export const isOpen = () => true; export const close = () => { globalThis.closed = true; }";
+      back = await prepare({ ...ui, file: (name) => (asked.push(name), `data:text/javascript,${hall}`) });
     } finally {
       delete globalThis.document;
     }
@@ -674,13 +733,16 @@ test("the hall is loaded only where a graphics card draws it", async () => {
     context("WebKit WebGL", "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)"),
     context("llvmpipe, or similar"),
   ])
-    assert.deepEqual(await asks(processor), []);
+    assert.deepEqual([await asks(processor), back], [[], null]);
   for (const card of [
     context("WebKit WebGL", "ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0)"),
     context("Apple GPU"),
     context("WebKit WebGL", null),
   ])
     assert.deepEqual(await asks(card), ["big-show-hall.js"]);
+  // And it goes with the last scoreboard that has the skin.
+  back();
+  assert.ok(globalThis.closed);
 });
 
 // A hall that only counts what it was asked for.

@@ -15,8 +15,8 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 ## Ein Abend mit Big Show
 
 1. **Die Halle ist dunkel.** Scheinwerfer suchen die Bühne ab, und jeder Spieler läuft ein, den Namen in Buchstaben aus Metall.
-2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute.
-3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: erst ein Bass, dann Trommeln, dann eine Melodie.
+2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute, und vom ersten Dart an läuft leise Musik.
+3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: Erst kommt der Bass nach vorn, dann setzen Trommeln ein, dann spielt die Melodie in voller Stärke.
 4. **Ein Dart zum Match.** Die Halle wird dunkel, ein einziges Licht steht auf dem Feld, das gewinnt, und du hörst nur noch ein Herz. Daneben: einen Atemzug lang ist gar nichts zu hören. Getroffen: alles explodiert.
 5. **Das Finale.** Dein Name in Gold, so hoch, wie die Halle es zulässt. Dann kommen die Figuren eures Abends noch einmal auf die Bühne und verbeugen sich mit dem Sieger.
 
@@ -36,7 +36,13 @@ Manche wachsen: Das erste Frühstück ist Toast, das dritte ein Buffet.
 
 <img src="pictures/de/games.jpg" alt="Vier Spiele auf der Leinwand der Halle: Cricket mit seinen Zeichen, Killer zu acht mit den Leben als große Zahl, dem Double jedes Spielers als Schild und Fadenkreuzen, Golf mit der Karte von vier Spielern und Bob's 27 mit seinem Ziel" width="100%">
 
-X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Eine Aufnahme ist, was das Spiel daraus macht: T18, S18 und das Bull sind bei Cricket *6 Marks*. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
+X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Partyspiele, die Trainingsspiele und das Ausbullen, für einen bis acht Spieler und für Teams, auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Die Tafel zeigt die Darts, die du geworfen hast, und ein Pfeil, was du als Nächstes wirfst und was dann bleibt. Beim Ausbullen, wo jeder einen Dart hat, trägt der Dart, der zählt, einen Ring, jeder weitere ist grau, und die Tafel sagt, warum (mit einem HomeDarts, das neuer ist als 2.27). Eine Aufnahme ist, was das Spiel daraus macht: T18, S18 und das Bull sind bei Cricket *6 Marks*. Bei Killer sagt eine Zeile, wessen Double du brauchst, und solange die Erkennung des Boards gestoppt ist, sagt die Halle das und hält für niemanden den Atem an.
+
+## Auf einem Hochkant-Monitor
+
+<img src="pictures/de/upright.jpg" alt="Vier große Momente auf einem Hochkant-Bildschirm: eine goldene 180, so breit wie das Bild, unter dem Board, ein Doppeldecker, der mit Buchstaben im Schlepp einen Looping um das Board fliegt, zwei Türen übereinander mit einem Paket an der falschen, und der Sieger mit den Figuren des Abends auf den Buchstaben des Namens" width="100%">
+
+**Ein Bildschirm im Hochformat bekommt eine eigene Bühne,** mit dem Board oben und dem Geschehen darunter, so groß, wie der Bildschirm breit ist. Auf einem breiten steht dasselbe nebeneinander. Worum es in einem Moment geht, das bleibt im Bild, vom Handy bis zum breitesten Fernseher.
 
 ## Auf dem Handy und auf einem alten Tablet
 
@@ -53,7 +59,7 @@ X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Party
 | **Farben der Halle** | Gold und Violett, Neon, Eis oder Feuer |
 | **Kamera** | Ruhig, lebendig oder wild |
 | **Das Publikum ist zu hören** | Leute, die zwischen den Darts reden |
-| **Musik, die mit dem Leg wächst** | Bass, Trommeln und eine Melodie |
+| **Musik, die mit dem Leg wächst** | Leise vom ersten Dart an, und voller, je näher das Leg |
 
 Welche Momente sich zeigen, wie oft Überraschungen kommen und ob misslungene Darts geneckt werden dürfen, stellst du in der Karte ein, für jeden Look.
 
@@ -107,6 +113,8 @@ npm test                                  # Format, Dateien, jedes Spiel in jede
 npm run build                             # dist/ aus src/
 npm run look -- max 0.2,1,1.4,3           # Bilder der 180 zu diesen Sekunden, in try/look.html
 npm run look -- breakfast 0.8 '{"times":3}'
+npm run sheet -- after                    # jeder Moment und jede Überraschung auf SIZE=1080x1920, in try/after.html
+npm run edges                             # was abgeschnitten ist, auf acht Formen von Bildschirmen: nichts
 npm run sounds -- ding                    # ein Ton oder alle; LOOK=1 sagt, wie laut
 npm run type && npm run plates            # die Schrift und die Fotos der leichten Fassung
 ```

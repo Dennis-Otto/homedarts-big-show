@@ -18,7 +18,9 @@ canvas.style.cssText = "display:block;width:100vw;height:100vh";
 const stage = new Stage(canvas, font);
 for (const step of stage.steps()) void step;
 const director = new Director(stage, themeOf());
-director.ui = { ...labUi(), play: () => ({ stop() {}, volume() {} }) };
+// ?en is the hall in English.
+const english = location.search === "?en";
+director.ui = { ...labUi(english ? { language: "en", t: (key) => ({ winner: "Winner" })[key] ?? key } : {}), play: () => ({ stop() {}, volume() {} }) };
 director.room(innerWidth, innerHeight, 1);
 director.titles = new Titles(document.body);
 director.titles.size(innerWidth, innerHeight);
@@ -46,7 +48,7 @@ window.play = (name, about) => {
     killer: "#27c4ff",
     out: "Out",
   };
-  const surprise = !(name in moments);
+  const surprise = Boolean(about?.trick) || !(name in moments);
   director.open(
     moments[surprise ? "trick" : name],
     { ...known, ...(surprise ? { trick: name } : {}), ...about },

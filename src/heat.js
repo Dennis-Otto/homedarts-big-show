@@ -21,9 +21,10 @@ export function heatOf({ game, match }) {
   if (typeof game.steps === "number") return (game.done / game.steps) * 0.7;
   return 0.3;
 }
-// From where on each layer plays.
+// The layers of the music: how loud each is from the first dart on, and from where on it plays in full. No leg is silent: the bass and
+// the tune are there at once, quietly, and the tune is what a small speaker can play.
 export const LAYERS = [
-  ["layer1", 0.4],
-  ["layer2", 0.58],
-  ["layer3", 0.78],
+  ["layer1", 0.7, 0.4],
+  ["layer2", 0, 0.58],
+  ["layer3", 0.5, 0.78],
 ];

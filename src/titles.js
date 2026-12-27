@@ -19,12 +19,29 @@ export const TITLES = `
   .third > * { animation: slide .5s cubic-bezier(.2, 1, .3, 1) var(--d, 0s) both; }
   .third > :nth-child(2) { --d: .1s; } .third > :nth-child(3) { --d: .2s; }
   @keyframes slide { from { translate: calc(var(--u) * -9) 0; opacity: 0; } }
-  .loud { position: absolute; left: 50%; bottom: calc(var(--u) * 3.4); translate: -50% 0; text-align: center; font-size: calc(var(--u) * 7); white-space: nowrap; transform-origin: 50% 80%; animation: pop .55s cubic-bezier(.2, 1.5, .4, 1) both, sway 1.6s ease-in-out .55s infinite alternate; }
-  .loud span { display: inline-block; background: var(--c); color: #07080c; padding: .12em .5em .14em; clip-path: polygon(.24em 0, 100% 0, calc(100% - .24em) 100%, 0 100%); box-decoration-break: clone; }
-  .loud small { display: block; width: max-content; margin: calc(var(--u) * -.5) auto 0; font-size: .34em; background: #090a11f2; color: #f5f7fc; padding: .42em 1.1em; clip-path: polygon(.4em 0, 100% 0, calc(100% - .4em) 100%, 0 100%); letter-spacing: .05em; }
+  .loud { --size: min(calc(var(--u) * 7), calc(84cqw / var(--n, 1))); position: absolute; left: 50%; bottom: calc(var(--u) * 3.4); translate: -50% 0; text-align: center; font-size: var(--size); white-space: nowrap; transform-origin: 50% 80%; animation: pop .55s cubic-bezier(.2, 1.5, .4, 1) both, sway 1.6s ease-in-out .55s infinite alternate; }
+  .loud span { display: block; width: max-content; margin: 0 auto; background: var(--c); color: #07080c; padding: .12em .5em .14em; clip-path: polygon(.24em 0, 100% 0, calc(100% - .24em) 100%, 0 100%); }
+  .loud span + span { margin-top: -.1em; }
+  .loud small { display: block; width: max-content; margin: calc(var(--u) * -.5) auto 0; font-size: max(.34em, calc(var(--u) * 2)); background: #090a11f2; color: #f5f7fc; padding: .42em 1.1em; clip-path: polygon(.4em 0, 100% 0, calc(100% - .4em) 100%, 0 100%); letter-spacing: .05em; }
   @keyframes pop { from { transform: scale(.1) rotate(-14deg); opacity: 0; } }
   @keyframes sway { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
 `;
+
+// A long text on two lines: it breaks at the space that makes both as short as can be, and never before a mark of French.
+export function linesOf(text) {
+  const parts = String(text).trim().split(/ +/);
+  const ways = parts.slice(1).map((_, n) => [parts.slice(0, n + 1).join(" "), parts.slice(n + 1).join(" ")]);
+  const longest = (lines) => Math.max(...lines.map((line) => [...line].length));
+  return ways.reduce((best, way) => (longest(way) < longest(best) ? way : best), [parts.join(" ")]);
+}
+
+// How wide a text is, by the size of its letters.
+let pen = null;
+export function wideOf(text) {
+  pen ??= document.createElement("canvas").getContext("2d");
+  pen.font = '900 100px "Big Show", "Arial Black", system-ui, sans-serif';
+  return pen.measureText(text.toLocaleUpperCase()).width / 100;
+}
 
 const el = (kind, name, parent) => {
   const one = document.createElement(kind);
@@ -40,7 +57,8 @@ export class Titles {
   }
 
   size(width, height) {
-    this.root.classList.toggle("tall", width < height);
+    this.tall = width < height;
+    this.root.classList.toggle("tall", this.tall);
     // The scene of a game is wide and low: there a plate needs more of its height to be read from three metres.
     this.root.classList.toggle("low", width > height * 2);
   }
@@ -65,12 +83,19 @@ export class Titles {
     });
   }
 
-  // The title of a surprise.
+  // On an upright screen a long title stands on two lines.
+  linesOf(text) {
+    return this.tall && [...text].length > 11 ? linesOf(text) : [text];
+  }
+
+  // The title of a surprise, which is never wider than the picture.
   loud(key, text, color, below) {
     this.show(key, (root) => {
       const box = el("div", "loud", root);
       box.style.setProperty("--c", color);
-      el("span", "", box).textContent = text;
+      const lines = this.linesOf(text);
+      box.style.setProperty("--n", (Math.max(...lines.map(wideOf)) + 1).toFixed(2));
+      for (const line of lines) el("span", "", box).textContent = line;
       if (below) el("small", "", box).textContent = below;
     });
   }

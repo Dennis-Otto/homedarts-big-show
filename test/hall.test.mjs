@@ -1,0 +1,209 @@
+/*
+ * What the hall takes of the graphics card, counted on one that draws nothing: that a big moment makes no picture buffer anew where
+ * it has nearly the room of the scene, and that nothing of the hall stays once nobody has this skin any more.
+ */
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { beforeEach, test } from "node:test";
+import { Director } from "../src/engine/director.js";
+import { Stage } from "../src/engine/stage.js";
+import { close, isOpen, open } from "../src/hall.js";
+import * as moments from "../src/moments/index.js";
+import { NOBODY } from "../src/places.js";
+import { themeOf } from "../src/theme.js";
+import { labUi } from "../tools/lab/ui.js";
+import { graphics } from "./gl.mjs";
+
+const file = readFileSync(new URL("../dist/big-show-900.ttf", import.meta.url));
+const font = () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
+const darts = [-0.01, 0, 0.01].map((x) => ({ bed: "T20", x, y: 0.6 }));
+const at = (width, height, ratio = 1) => ({ width, height, ratio });
+let books;
+
+beforeEach(() => {
+  const card = graphics();
+  books = card.books;
+  Object.assign(globalThis, {
+    document: card.document,
+    window: { devicePixelRatio: 1 },
+    requestAnimationFrame: (run) => setTimeout(() => run(performance.now()), 1),
+    fetch: async () => ({ ok: true, arrayBuffer: async () => font() }),
+  });
+});
+
+async function theHall() {
+  const stage = new Stage(document.createElement("canvas"), font());
+  for (const step of stage.steps()) void step;
+  const director = new Director(stage, themeOf());
+  await director.warm(async () => {});
+  return { stage, director };
+}
+
+test("a big moment with nearly the room of the scene makes no picture buffer, neither at its start nor at its end", async () => {
+  const { stage, director } = await theHall();
+  // How many it makes for a moment in a room, from the start to the picture after it.
+  const moment = (room, then = () => {}) => {
+    const before = books.made;
+    director.open(moments.max, { darts, name: "Alex", color: "#ffb02e", count: 1 }, room);
+    stage.draw(1);
+    const { aspect } = stage.camera;
+    then();
+    director.close();
+    stage.draw(2);
+    return { made: books.made - before, aspect };
+  };
+  director.room(1264, 728, 1);
+  stage.draw(0);
+  assert.ok(books.made > 20, "this counts something");
+  // A tablet on the wall: the moment lies over the header of Home Assistant as well. What is round stays round in the picture.
+  assert.deepEqual(moment(at(1280, 800)), { made: 0, aspect: 1.6 });
+  assert.equal(stage.camera.aspect, 1264 / 728);
+  assert.equal(moment(at(1500, 700)).made, 0);
+  // Turned in the middle of the moment, and a card that is a small part of the page: there it needs a picture of its own.
+  assert.ok(moment(at(1280, 800), () => (director.resize(at(800, 1280)), stage.draw(3))).made > 20);
+  assert.ok(moment(at(1920, 1080)).made > 20);
+  assert.deepEqual([stage.width, stage.height], [1264, 728]);
+});
+
+test("once no scoreboard has this skin any more, nothing of the hall stays, and it can come again", async () => {
+  const ui = { file: (name) => name };
+  for (let time = 0; time < 3; time += 1) {
+    await open(ui, themeOf(), async () => {});
+    assert.ok(isOpen() && books.there.size > 300, `${books.there.size} pictures and buffers`);
+    assert.equal(books.contexts, 1);
+    close();
+    assert.ok(!isOpen());
+    assert.deepEqual([books.contexts, books.there.size], [0, 0]);
+  }
+  // One that is still being built when the last scoreboard leaves goes as well.
+  let breaths = 0;
+  await open(ui, themeOf(), async () => void ((breaths += 1) === 12 && close()));
+  assert.ok(breaths > 12 && !isOpen());
+  assert.deepEqual([books.contexts, books.there.size], [0, 0]);
+});
+
+test("in the bull-off, the dart that counts keeps its color and gets a ring once it is in the board, and every further one is grey", async () => {
+  const { stage, director } = await theHall();
+  const { bull_off_more: more, x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  director.room(1080, 1920, 1);
+  director.ui = { ...labUi(), play: () => ({ stop() {}, volume() {} }) };
+  const show = (state, animate = false) => {
+    director.show(state, { cause: animate ? "dart" : "first", events: [], before: null, animate }, director.ui);
+    director.move(1 / 60);
+    return { colors: stage.darts.map(({ color }) => `#${color.getHexString()}`), ring: stage.board.first.visible };
+  };
+  const own = director.theme.seats[1];
+  const none = { ...more, darts: [], game: { ...more.game, dart: null } };
+  assert.equal(show(none).ring, false);
+  // On its way to the board it has no ring yet.
+  const thrown = { ...more, darts: more.darts.slice(0, 1) };
+  assert.equal(show(thrown, true).ring, false);
+  for (let time = 0; time < 0.3; time += 1 / 60) director.move(1 / 60);
+  assert.equal(stage.board.first.visible, true);
+  assert.deepEqual(show(more), { colors: [own, NOBODY, NOBODY], ring: true });
+  const { x, y } = more.darts[0];
+  assert.deepEqual(stage.board.first.position.toArray().slice(0, 2), [x, y]);
+  // A big moment has the board for itself, and the next visit begins without it.
+  director.open(moments.max, { darts, name: "Alex", color: "#ffb02e", count: 1 }, at(1080, 1920));
+  assert.equal(stage.board.first.visible, false);
+  director.close();
+  assert.equal(show(none).ring, false);
+  // A HomeDarts that doesn't say it yet, and every other game.
+  const { dart: _, ...game } = more.game;
+  assert.deepEqual(show({ ...more, visit: { ...more.visit, id: 9 }, game, darts: more.darts.map((dart) => ({ ...dart, dead: false })) }), {
+    colors: [own, own, own],
+    ring: false,
+  });
+  assert.equal(show(x01).ring, false);
+});
+
+test("HomeDarts knows what is music here: the band and the walk-on, and never the crowd", async () => {
+  const { director } = await theHall();
+  const { x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  const music = {};
+  // What HomeDarts takes for music: what goes round, unless the skin says otherwise.
+  director.ui = { ...labUi(), play: (name, { loop = false, music: own = loop } = {}) => ((music[name] = own), { stop() {}, volume() {} }) };
+  director.room(1920, 1080, 1);
+  director.show(x01, { cause: "first", events: [], before: null, animate: false }, director.ui);
+  assert.deepEqual(music, { crowd: false, layer1: true, layer2: true, layer3: true });
+  director.walkon({ match: { fresh: true }, game: { ...x01.game, id: "next" }, darts: [] });
+  director.move(0.1);
+  assert.equal(music.walk, true);
+  director.close();
+  // And so in every place that plays one of them round and round.
+  const src = new URL("../src/", import.meta.url);
+  const loops = readdirSync(src, { recursive: true })
+    .filter((name) => name.endsWith(".js"))
+    .flatMap((name) => readFileSync(new URL(name.replaceAll("\\", "/"), src), "utf8").match(/\.play\([^()]*loop: true[^()]*\)/g) ?? []);
+  assert.equal(loops.length, 3);
+  for (const one of loops) assert.equal(one.includes("music: false"), one.includes('"crowd"'), one);
+});
+
+test("a visit that somebody enters as its score has no darts to see, and the show goes on, in every game", async () => {
+  const { stage, director } = await theHall();
+  const states = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  director.room(1080, 1920, 1);
+  director.ui = { ...labUi(), play: () => ({ stop() {}, volume() {} }) };
+  const show = (state, id, darts, event) => {
+    const { game } = state;
+    const now = { ...state, darts, visit: { ...state.visit, id, done: darts.length > 0 } };
+    const change = event ? { cause: "visit", events: [], before: { game }, animate: true } : { cause: "first", events: [], before: null, animate: false };
+    director.show(now, change, director.ui);
+    for (let time = 0; time < 1.5; time += 1 / 30) director.move(1 / 30);
+    return stage.darts.filter(({ group }) => group.visible).length;
+  };
+  for (const [name, state] of Object.entries(states)) {
+    // Its beds are unknown, also of the one dart that stands for all of them.
+    const entered = (count) =>
+      Array.from({ length: count }, () => ({ bed: null, number: 0, multiplier: 0, points: 100, worth: null, x: null, y: null, dead: false }));
+    assert.equal(show(state, 900, []), 0, name);
+    for (const count of [1, 2, 3]) assert.equal(show(state, 900 + count, entered(count), true), 0, `${name}: ${count}`);
+    // The next one is thrown again, and leaves the board for one that is entered.
+    assert.equal(show(state, 910, darts, true), 3, `${name}: thrown`);
+    assert.equal(show(state, 911, entered(3), true), 0, `${name}: entered after thrown ones`);
+  }
+});
+
+test("a leg has music from its first dart on, more of it the closer it gets, and nothing but a heart before a match dart", async () => {
+  const { director } = await theHall();
+  const states = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  // What plays, by its name: how loud it is wanted now.
+  const heard = {};
+  const play = (name, { volume = 1 } = {}) => {
+    heard[name] = volume;
+    return { stop: () => delete heard[name], volume: (value) => (heard[name] = value) };
+  };
+  director.room(1080, 1920, 1);
+  const music = (state, theme = themeOf()) => {
+    director.wear(theme);
+    director.ui = { ...labUi(), play };
+    director.show(state, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    return ["layer1", "layer2", "layer3"].map((name) => heard[name] ?? null);
+  };
+  const { match } = states;
+  const leg = (remaining) => ({
+    ...match,
+    darts: [],
+    match: { ...match.match, stakes: null },
+    game: { ...match.game, leaves: null, sides: match.game.sides.map((side) => ({ ...side, remaining })) },
+  });
+  // From a match dart to a rematch: the bass and the tune are there, and the heart is gone.
+  assert.deepEqual(music(match), [0, 0, 0]);
+  assert.ok(heard.heart > 0);
+  const [bass, drums, tune] = music(leg(501));
+  assert.ok(bass >= 0.5 && drums === 0 && tune >= 0.4 && !("heart" in heard), JSON.stringify(heard));
+  let before = 0;
+  for (const remaining of [501, 301, 180, 120, 60]) {
+    const now = music(leg(remaining)).reduce((sum, one) => sum + one, 0);
+    assert.ok(now >= before && now > 0, `${remaining}: ${now} after ${before}`);
+    before = now;
+  }
+  assert.equal(before, 3);
+  // Every game has it, but for the one where a dart can win the match, and the switch turns it off.
+  for (const [name, state] of Object.entries(states)) {
+    if (state.match?.stakes?.decides === "match") continue;
+    assert.ok(music(state)[2] > 0, name);
+  }
+  for (const name of Object.keys(heard)) delete heard[name];
+  assert.deepEqual(music(leg(501), themeOf({ music: false })), [null, null, null]);
+});

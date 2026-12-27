@@ -9,8 +9,10 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
+    "edges": "node tools/edges.mjs",
     "look": "node tools/look.mjs",
     "plates": "node tools/plates.mjs",
+    "sheet": "node tools/sheet.mjs",
     "sounds": "node tools/sounds/make.mjs",
     "type": "node tools/type.mjs",
     "test": "prettier --check src test/*.mjs tools && node --test"

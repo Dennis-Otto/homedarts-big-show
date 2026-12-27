@@ -15,8 +15,8 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 ## An evening with Big Show
 
 1. **The hall is dark.** Spotlights search the stage, and every player walks on with the name in letters of metal.
-2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk.
-3. **It gets serious.** The closer the leg, the more there is of the music: first a bass, then drums, then a tune.
+2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and there is quiet music from the first dart on.
+3. **It gets serious.** The closer the leg, the more there is of the music: first the bass comes forward, then drums join in, then the tune plays in full.
 4. **One dart for the match.** The hall goes dark, a single light stands on the bed that wins, and all you hear is a heart. A miss, and for a breath there is no sound at all. A hit, and everything explodes.
 5. **The finale.** Your name in gold, as high as the hall lets it be. Then the figures that were in your evening come back onto the stage and take a bow with the winner.
 
@@ -36,7 +36,13 @@ Some of them grow: the first breakfast is toast, the third one a buffet.
 
 <img src="pictures/en/games.jpg" alt="Four games on the screen of the hall: Cricket with its marks, Killer for eight with the lives in large, the double of each player as a tag and crosshairs, Golf with the card of four players, and Bob's 27 with its target" width="100%">
 
-X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. A visit is what the game makes of it: T18, S18 and the bull are *6 marks* in Cricket. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
+X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games, the training games and the bull-off, for one to eight players and for teams, in English, German, Spanish, French and Dutch. The board shows the darts that you threw, and an arrow what to throw next and what it leaves. In the bull-off, where everybody has one dart, a ring marks the one that counts, every further one is grey, and the screen says why (with a HomeDarts newer than 2.27). A visit is what the game makes of it: T18, S18 and the bull are *6 marks* in Cricket. In Killer, one line says whose double you need, and while the detection of the board is stopped, the hall says so and holds nobody's breath.
+
+## On an upright monitor
+
+<img src="pictures/en/upright.jpg" alt="Four big moments on an upright screen: a golden 180 as wide as the picture below the board, a biplane that flies a loop around the board with letters behind it, two doors above each other with a parcel at the wrong one, and the winner with the figures of the evening standing on the letters of the name" width="100%">
+
+**An upright screen gets a stage of its own,** with the board above and what happens below it, as large as the screen is wide. On a wide one, the same things stand side by side. Whatever a moment is about stays in the picture, from a phone to the widest TV.
 
 ## On a phone, and on an old tablet
 
@@ -53,7 +59,7 @@ X01, all six kinds of Cricket, Killer, Golf, Baseball and all other party games,
 | **Colors of the hall** | Gold and violet, Neon, Ice or Fire |
 | **Camera** | Calm, alive or wild |
 | **The crowd can be heard** | People who talk between the darts |
-| **Music that grows with the leg** | Bass, drums and a tune |
+| **Music that grows with the leg** | Quiet from the first dart on, and fuller the closer the leg |
 
 Which moments show, how often surprises come and whether darts that go wrong may be teased, you choose in the card, for every look.
 
@@ -107,6 +113,8 @@ npm test                                  # the format, the files, every game in
 npm run build                             # dist/ out of src/
 npm run look -- max 0.2,1,1.4,3           # pictures of the 180 at these seconds, in try/look.html
 npm run look -- breakfast 0.8 '{"times":3}'
+npm run sheet -- after                    # every moment and every surprise on SIZE=1080x1920, in try/after.html
+npm run edges                             # what is cut off, on eight shapes of screens: nothing
 npm run sounds -- ding                    # one sound or all of them; LOOK=1 says how loud
 npm run type && npm run plates            # the typeface, and the photographs of the light version
 ```

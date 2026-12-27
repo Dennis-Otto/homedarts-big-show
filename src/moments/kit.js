@@ -23,6 +23,16 @@ export const land = (t, from, to, bounce = 0.12) => {
   return 1 - Math.sin(after * Math.PI) * bounce;
 };
 
+// How wide the picture is `far` in front of a camera with this angle, less a little room at both sides.
+export const across = ({ wide }, far, fov = 27) => 2 * far * Math.tan((fov * Math.PI) / 360) * wide * 0.93;
+// Fire and fountains stand at both sides of the stage, on an upright screen close to the middle of it.
+export const beside = ({ tall }, list) =>
+  list.map(([x, z, at]) => [mix(x, Math.sign(x) * Math.min(1.75, 0.55 + Math.abs(x) * 0.22), tall), mix(z, 0.7, tall), at]);
+export const jets = ({ tall }, list) => list.map(([x, y, z]) => [mix(x, x * 0.32, tall), y, mix(z, z * 0.6 - 0.8, tall)]);
+// The lower part of an upright picture belongs to the plate with the name, or to the title of a surprise.
+export const PLATE = 0.125;
+export const TITLE = 0.18;
+
 export class Set {
   constructor(stage) {
     this.stage = stage;

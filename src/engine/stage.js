@@ -32,6 +32,7 @@ import { Crowd, Floor, FLOOR, Haze, Rig, Tubes, Wall } from "./arena.js";
 import { Board, Dart } from "./board.js";
 import { Film } from "./film.js";
 import { PIXEL } from "./effects.js";
+import { swingOf } from "./frame.js";
 import { Letters } from "./letters.js";
 
 export { FLOOR };
@@ -81,6 +82,9 @@ function* surroundings(renderer) {
   maker.dispose();
   return made;
 }
+
+// How much a picture may be stretched, each way.
+const NEAR = 1.25;
 
 export class Stage {
   constructor(canvas, font, { quality = 3 } = {}) {
@@ -151,16 +155,21 @@ export class Stage {
     this.view = { from: new Vector3(0, 0, 9), to: new Vector3(0, 0, 0), roll: 0, fov: 24, shake: 0 };
   }
 
-  size(width, height, ratio) {
+  // The room of the picture, and how many pixels the screen has for each of the page. A moment is `lent` the picture of the scene
+  // where that has nearly its size, as on a tablet on the wall, and the page stretches it by the little that is missing, which nobody
+  // sees. All the buffers behind a picture made anew take such a device a tenth of a second, right as the moment begins, and once
+  // more at its end.
+  size(width, height, ratio, lent = false) {
+    this.camera.aspect = this.film.set.aspect.value = width / height;
+    this.camera.updateProjectionMatrix();
     const [w, h] = [Math.max(2, Math.round(width * ratio)), Math.max(2, Math.round(height * ratio))];
-    if (w === this.width && h === this.height) return;
+    const near = (one, other) => one <= other * NEAR && other <= one * NEAR;
+    if (lent ? near(w, this.width) && near(h, this.height) : w === this.width && h === this.height) return;
     Object.assign(this, { width: w, height: h });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h, false);
     this.film.size(w, h);
     this.floor.size(w / 2, h / 2);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
   }
 
   // Every shader is made before its picture is needed, one after the other, so that the page goes on between them.
@@ -197,8 +206,9 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  draw(time) {
-    const { camera, view, film, floor, renderer, scene } = this;
+  // The camera goes where the picture is taken from.
+  aim(time) {
+    const { camera, view } = this;
     camera.fov = view.fov;
     PIXEL.value = (2 * Math.tan((view.fov * Math.PI) / 360)) / this.height;
     camera.position.copy(view.from);
@@ -206,12 +216,18 @@ export class Stage {
     camera.lookAt(view.to);
     if (view.shake > 0) {
       const wave = (a, b) => Math.sin(time * a) * Math.sin(time * b + 1.3);
-      camera.rotation.x += wave(61, 23) * view.shake * 0.02;
-      camera.rotation.y += wave(53, 29) * view.shake * 0.02;
-      camera.rotation.z += wave(47, 19) * view.shake * 0.014;
+      const [x, y, z] = swingOf(view, camera.aspect);
+      camera.rotation.x += wave(61, 23) * x;
+      camera.rotation.y += wave(53, 29) * y;
+      camera.rotation.z += wave(47, 19) * z;
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+  }
+
+  draw(time) {
+    const { camera, film, floor, renderer, scene } = this;
+    this.aim(time);
     for (const one of [this.wall, this.tubes, this.crowd, this.haze, floor]) one.uniforms.time.value = time;
     this.rig.shared.time.value = time;
     this.board.crown.uniforms.time.value = time;
@@ -238,6 +254,8 @@ export class Stage {
     this.world.dispose();
     this.panel.destroy();
     this.renderer.dispose();
+    // A browser has only so many contexts, and keeps one with all that is still in it until it cleans up on its own.
+    this.renderer.forceContextLoss();
   }
 }
 

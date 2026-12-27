@@ -9,6 +9,16 @@ const label = (en, de, es, fr, nl) => ({ en, de, es, fr, nl });
   version: VERSION, // that of package.json, see tools/build.mjs
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-big-show/issues",
+  // For whoever chooses a look: what it is, who made it, and a picture beside this file.
+  about: label(
+    "A TV final in a 3D hall, with a crowd, fire and confetti.",
+    "Ein TV-Finale in einer 3D-Halle, mit Publikum, Feuer und Konfetti.",
+    "Una final de televisión en una sala 3D, con público, fuego y confeti.",
+    "Une finale télévisée dans une salle en 3D, avec public, feu et confettis.",
+    "Een tv-finale in een 3D-zaal, met publiek, vuur en confetti.",
+  ),
+  author: "Dennis Otto",
+  picture: "homedarts-big-show.webp",
   settings: [
     {
       id: "world",

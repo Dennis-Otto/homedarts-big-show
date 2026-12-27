@@ -587,7 +587,10 @@ function scorecard(p, { x, y, w, h }, model) {
   return null;
 }
 
-/* The bull-off ----------------------------------------------------------------------------------------------------- */
+/*
+ * The bull-off. Whoever is up reads below the name what HomeDarts says about the one dart: that there is one, and once another one
+ * follows it, that the first one counts. In place of the bar then, as it is what everybody wonders about.
+ */
 function bullOff(p, { x, y, w, h }, model) {
   const rows = model.throws.length;
   const high = Math.min(h / rows, h * 0.36);
@@ -598,21 +601,26 @@ function bullOff(p, { x, y, w, h }, model) {
     p.fill(x, a + high * 0.05, w, high * 0.9, one.up ? p.across(x, 0, w, clear(one.color, 0.55), clear(one.color, 0.12)) : "rgba(222,228,245,.05)");
     p.fill(x, a + high * 0.05, Math.max(4, high * 0.07), high * 0.9, one.color);
     const size = Math.min(high * 0.3, w * 0.07);
+    const words = one.up && !model.paused ? (one.bed ? model.extra : model.one) : "";
     // The name has what the distance, and the star of who is closest, leave.
-    const more = one.bed ? p.wide(one.text, size * 1.1, { max: w * 0.4 }) + size * (one.leads ? 1.9 : 0.6) : one.up ? w * 0.48 : 0;
-    nameIn(p, model, one, x + high * 0.24, middle - (one.bed ? high * 0.13 : 0), size, { max: w - high * 0.5 - more });
+    const more = one.bed ? p.wide(one.text, size * 1.1, { max: w * 0.4 }) + size * (one.leads ? 1.9 : 0.6) : one.up && !words ? w * 0.48 : 0;
+    nameIn(p, model, one, x + high * 0.24, middle - (one.bed || words ? high * 0.13 : 0), size, { max: w - high * 0.5 - more });
+    if (words) p.text(words, x + high * 0.24, middle + high * 0.24, size * 0.86, { max: w - high * 0.5 });
     if (one.bed) {
       // The closer, the longer.
       const long = one.distance === null ? 0.5 : Math.max(0.03, 1 - one.distance / far);
-      p.fill(x + high * 0.24, middle + high * 0.2, w - high * 0.5, high * 0.07, LINE);
-      p.fill(x + high * 0.24, middle + high * 0.2, (w - high * 0.5) * long, high * 0.07, one.leads ? WHITE : one.color);
+      if (!words) {
+        p.fill(x + high * 0.24, middle + high * 0.2, w - high * 0.5, high * 0.07, LINE);
+        p.fill(x + high * 0.24, middle + high * 0.2, (w - high * 0.5) * long, high * 0.07, one.leads ? WHITE : one.color);
+      }
       p.text(one.text, x + w - high * 0.24, middle - high * 0.13, size * 1.1, { align: "right", color: one.leads ? WHITE : MUTED, max: w * 0.4 });
       if (one.leads)
         p.text("★", x + w - high * 0.34 - p.wide(one.text, size * 1.1, { max: w * 0.4 }), middle - high * 0.13, size * 0.8, {
           align: "right",
           color: one.color,
         });
-    } else if (one.up) p.text(model.paused ? model.note : "▶ BULL", x + w - high * 0.24, middle, size, { align: "right", color: one.color, max: w * 0.45 });
+    } else if (one.up && !words)
+      p.text(model.paused ? model.note : "▶ BULL", x + w - high * 0.24, middle, size, { align: "right", color: one.color, max: w * 0.45 });
   });
   return null;
 }
