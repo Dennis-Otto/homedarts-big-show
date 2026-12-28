@@ -346,3 +346,19 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
     }
   assert.ok(said.every((text) => !/undefined|\{/.test(text)));
 });
+
+test("time stops in the middle of the best visit, and its cheers with it", async () => {
+  const { director } = await theHall();
+  Object.assign(director, { titles: { ...director.titles, linesOf: (text) => [text], loud() {}, off() {}, show() {} } });
+  const playing = new Set();
+  const play = (name) => (playing.add(name), { stop: () => playing.delete(name), volume() {} });
+  director.ui = { ...labUi({ language: "en" }), play };
+  const about = { scene: "hundred", round: 1, name: "Alex", color: "#ffb02e", points: 85, value: 85, dice: 0.3, own: { hair: "#ffb02e" }, darts };
+  const moment = director.open(moments.scene, about, at(1280, 800));
+  const [, , { until }] = moment.sounds.find(([, name]) => name === "max");
+  while (director.moment.time < until - 0.1) director.move(0.05);
+  assert.ok(playing.has("max"));
+  while (director.moment.time < until + 0.1) director.move(0.05);
+  assert.ok(!playing.has("max") && playing.has("squeak"));
+  director.close();
+});
