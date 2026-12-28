@@ -310,7 +310,9 @@ export function ambulance({ d, toys, all, board, round, say, up, own }) {
         one.position.set(mix(up ? 0.4 : 0.6, at[0], go), FLOOR + hop, mix(back + 1.2, at[1], go));
         one.scale.setScalar(up ? 0.86 : 1.05);
         one.rotation.y = -side * mix(0.75, 0.3, cured);
-        one.eyes.look(-side * 0.5, 0.1);
+        // After a while they look at each other, and then at us.
+        const puzzled = (1 - cured) * smooth(t, SAYS + 1.5, SAYS + 1.7);
+        one.eyes.look(-side * mix(0.5, t > SAYS + 2.5 ? 0 : 0.8, puzzled), 0.1);
         one.mouth(t > SAYS + 0.1 && t < SAYS + 1 ? 1 : cured);
         const gives = !flies && n === 0 ? smooth(t, WRAPS - 0.2, WRAPS) * (1 - smooth(t, WRAPS + 0.15, WRAPS + 0.4)) : 0;
         one.both(Math.max(gives * 0.7, cured * (0.8 + wave(t, 12, n) * 0.15), 0.12), 0.3 * gives);
@@ -351,7 +353,11 @@ export function ambulance({ d, toys, all, board, round, say, up, own }) {
       sheet.visible = k > 0.01;
       sheet.position.set(up ? 0 : -1.75, up ? (flies ? 2.95 : round > 1 ? 3.1 : 2.75) : 1.15, mix(7, up ? 0.9 : 2.2, k));
       sheet.rotation.z = -0.035 + hit(t, SAYS, 5) * wave(t, 26) * 0.05;
+      // Close to the dart when it turns away.
+      const near = flies ? 0 : smooth(t, SAYS + 1, SAYS + 1.8);
       return {
+        from: up ? [-0.2, 0.2, mix(12.6, 12, near)] : [mix(-0.4, 0.5, near), -0.1, mix(12.4, 11.2, near)],
+        to: up ? [0, mix(0.8, 0.7, near), 0] : [mix(0, 0.35, near), -0.18, 0],
         shake: 0.9 * hit(t, SAYS, 6) + (flies ? 0.7 * hit(t, LANDS, 6) : 0),
         light: { key: mix(4.2, 5, cured), beams: mix(0.7, 1, cured) },
         mode: cured > 0.5 ? "up" : "cross",

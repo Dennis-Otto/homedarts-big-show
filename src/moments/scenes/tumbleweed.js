@@ -109,7 +109,16 @@ export function tumbleweed({ toys, all, board, points, value, round, say, up }) 
     long: 6.2,
     colors: ["#ff9a3c", "#8a2be2"],
     low: 0,
-    seen: [[board], [dunes], [hero, RESTS - 0.3, GOES], ...children.map((one) => [one, RESTS + 0.4, GOES]), ...(round > 2 ? [[tree, 0, GOES]] : [])],
+    seen: [
+      [board],
+      [dunes],
+      [sign],
+      [tree, 0, RESTS],
+      [sun, 0, RESTS],
+      [hero, RESTS - 0.3, GOES],
+      ...children.map((one) => [one, RESTS + 0.4, GOES]),
+      ...(round > 2 ? [[tree, 0, GOES]] : []),
+    ],
     sounds: [
       [0.5, "cricket"],
       [RESTS + 0.3, "tick"],
@@ -145,7 +154,7 @@ export function tumbleweed({ toys, all, board, points, value, round, say, up }) 
       hero.eyes.shut(still ? 0.18 + Math.max(hit(t, 2.62, 12), hit(t, 2.95, 12)) * 0.8 + smooth(t, GOES - 0.5, GOES - 0.3) * 0.35 : 0.1);
       children.forEach((one, n) => {
         const small = scale * (0.42 - n * 0.05);
-        const own = roll(0.35 + n * 0.16, 0.45 + n * 0.12, places.stop - (up ? 0.75 : 1.5) - n * (up ? 0.0 : 0.85) + (up ? n * 0.72 : 0), places.far);
+        const own = roll(0.35 + n * 0.16, 0.45 + n * 0.12, places.stop - (up ? 0.75 : 1.5) - n * (up ? 0 : 0.7) + (up ? n * 0.72 : 0), places.far);
         const jump = Math.abs(wave(t, 9, n)) * 0.35;
         one.position.set(own.x, FLOOR + small + jump * (own.k < 0.98 || own.off > 0 ? 1 : 0.25), places.z + (up ? 0.75 : 0.5));
         one.scale.setScalar(small);
@@ -161,7 +170,15 @@ export function tumbleweed({ toys, all, board, points, value, round, say, up }) 
       tree.eyes.look(t > RESTS ? mix(0.7, 0.9, wonders) : 0, -0.3 * wonders);
       tree.eyes.shut(round > 2 ? 0.5 * (1 - wonders) : 0.55 + Math.max(0, hit(t, 3.3, 9)) * 0.45);
       const night = smooth(t, GONE - 0.6, 6);
+      // The picture comes a little closer while nothing happens at all.
+      const near = smooth(t, RESTS, GOES - 0.2) * (1 - smooth(t, GOES + 0.3, GONE));
       return {
+        ...(up
+          ? { from: [-0.2, mix(-0.3, 0.1, near), mix(12.6, 11, near)], to: [0, mix(0.35, 0.2, near), 0] }
+          : {
+              from: [mix(-0.4, -0.2, near), mix(-0.5, -0.3, near), mix(12.2, round > 1 ? 12.2 : 11.4, near)],
+              to: [mix(0, 0.1, near), mix(-0.28, -0.2, near), 0],
+            }),
         cue: "night",
         light: {
           ...DESERT,

@@ -149,7 +149,9 @@ export function news({ d, toys, all, on, board, darts, name, round, say, up, own
       // The board looks at the dart in it, and then at the police.
       eyes.look(mix(0.1, -0.8, police), mix(0.95, -0.4, police));
       eyes.shut(police * 0.12 + hit(t, 1.7, 12));
-      mouth.scale.set(0.15, 0.11 + 0.07 * police, 0.05);
+      // The second time it is the witness that speaks.
+      const tells = round === 2 && t > POLICE + 0.6 && t < POLICE + 2.6 ? Math.abs(wave(t, 12)) * 0.12 : 0;
+      mouth.scale.set(0.15, 0.11 + 0.07 * police + tells, 0.05);
       const hides = round > 1 ? land(t, POLICE + 0.5, POLICE + 0.8, 0.1) : 0;
       bar.visible = hides > 0;
       bar.position.y = mix(2.6, 0.1, hides);
@@ -170,7 +172,18 @@ export function news({ d, toys, all, on, board, darts, name, round, say, up, own
       if (t > POLICE + 0.45) title = { text: said(`end_${round}`), color: "#ffd21f", below: said(round) };
       else if (t > 1.15) title = { text: said(`head_${round}`), color: "#ffffff", below: found };
       else if (t > 0.25) title = { text: said("title"), color: "#ff3048" };
-      return { title, shake: 0.7 * hit(t, 0.12, 6) + 0.5 * hit(t, POLICE + 0.35, 8), mode: police > 0.5 ? "cross" : "fan" };
+      // The picture goes slowly to where it has happened.
+      const near = smooth(t, POLICE + 0.6, 6.6);
+      const [from, to] = up
+        ? [
+            [-0.2, mix(0, 0.3, near), mix(12.6, 11.8, near)],
+            [0, mix(0.3, 0.45, near), 0],
+          ]
+        : [
+            [mix(-0.5, 0.1, near), mix(-0.1, 0.1, near), mix(12, 10.6, near)],
+            [mix(-0.2, 0, near), mix(-0.33, -0.15, near), 0],
+          ];
+      return { from, to, title, shake: 0.7 * hit(t, 0.12, 6) + 0.5 * hit(t, POLICE + 0.35, 8), mode: police > 0.5 ? "cross" : "fan" };
     },
   };
 }

@@ -57,7 +57,7 @@ export function hundred({ d, toys, all, board, darts, color, name, value, points
   const starAt = (n) => STOPS + STAR * (n + 1);
   const flat = FALLS + 0.42;
   return {
-    long: 6.6,
+    long: 7.4,
     seen: [...letters.map((one) => [one, LANDS, FALLS]), [board, LANDS], ...list.map((one, n) => [one, starAt(n), FALLS]), [stars], [little, flat + 0.35]],
     sounds: [
       [0.1, "dart1"],

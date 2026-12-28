@@ -194,7 +194,13 @@ export function doors({ toys, all, board, darts, value, round, say, up, own }) {
     long: 6.6,
     low: 0,
     colors: ["#ffc93c", "#1f9fb8"],
-    seen: [[board], [hero, 0.95], ...visits.map(([, opens, shuts], n) => [talk[n], opens + 0.4, shuts]), gone ? [note, OPENS + 0.6] : [talk[2], OPENS + 0.6]],
+    seen: [
+      [board],
+      ...list.map((one) => [one, 0, 1.1]),
+      [hero, 0.95],
+      ...visits.map(([, opens, shuts], n) => [talk[n], opens + 0.4, shuts]),
+      gone ? [note, OPENS + 0.6] : [talk[2], OPENS + 0.6],
+    ],
     sounds: [
       ...visits.flatMap(([knocks, opens, shuts], n) => [
         [knocks, "knock"],
@@ -268,7 +274,17 @@ export function doors({ toys, all, board, darts, value, round, say, up, own }) {
       note.scale.setScalar(Math.max(0.01, springs));
       note.rotation.z = -0.05 + hit(t, OPENS + 0.55, 3) * wave(t, 17) * 0.09;
       const quiet = round > 1 ? smooth(t, 3.2, 3.5) * (1 - smooth(t, 4.05, 4.2)) : 0;
+      // The picture goes close to each door that opens.
+      let [fx, fy, near] = [0, 0, 0];
+      [...visits.map(([, opens, shuts]) => [opens, shuts]), [OPENS, NEVER]].forEach(([opens, shuts], n, all) => {
+        const share = smooth(t, opens - 0.15, opens + 0.4) * (1 - smooth(t, shuts, shuts + 0.4));
+        const [x, y] = places[n === all.length - 1 ? 2 : n];
+        [fx, fy, near] = [fx + x * share, fy + (y - FLOOR) * share, near + share];
+      });
       return {
+        ...(up
+          ? { from: [-0.2 + near * 0.2, mix(0.4, FLOOR + 1.15, near) + fy, mix(12.6, 9.2, near)], to: [0, mix(1, FLOOR + 1.15, near) + fy, 0] }
+          : { from: [-0.3 + fx * 0.6, 0, mix(12.4, 9.6, near)], to: [fx * 0.72, mix(-0.08, 0.12, near), 0] }),
         light: { key: mix(4.4, 1.6, quiet), exposure: mix(1.05, 0.8, quiet) },
         shake: visits.reduce((sum, [, , shuts]) => sum + 0.8 * hit(t, shuts, 7), 0),
       };
