@@ -2,7 +2,7 @@
  * Each dart counts less than the one before: the three numbers go down a slide, and the last one gets stuck. The second time there
  * is water, and the smallest of them makes the biggest splash. The third time the last one jumps, off a ski jump and before a jury.
  */
-import { Group, InstancedMesh, Object3D } from "three";
+import { Group, InstancedMesh, Object3D, SphereGeometry } from "three";
 import { pfeil } from "../../engine/cast.js";
 import { letters } from "../../engine/signs.js";
 import { clamp, FLOOR, hit, mix, out, smooth } from "../kit.js";
@@ -49,14 +49,16 @@ function numberOf(toys, text, color, size) {
 
 // A way made of pieces: `path(u)` is [x, y], `wide` how deep it is, with a wall on each side.
 function chute(toys, all, path, { z, wide, paint, wall, walls, parts = 26 }) {
+  const pieces = [];
   for (let n = 0; n < parts; n += 1) {
     const [a, b] = [path(n / parts), path((n + 1) / parts)];
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
     const [long, turn] = [Math.hypot(dx, dy) * 1.12, [0, 0, Math.atan2(dy, dx)]];
     const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    all.add(toys.box(long, 0.1, wide, paint, [x, y - 0.05, z], turn));
-    for (const side of [-1, 1]) all.add(toys.box(long, walls, 0.1, wall, [x, y + walls * 0.24, z + side * (wide / 2 + 0.03)], turn));
+    pieces.push(toys.box(long, 0.1, wide, paint, [x, y - 0.05, z], turn));
+    for (const side of [-1, 1]) pieces.push(toys.box(long, walls, 0.1, wall, [x, y + walls * 0.24, z + side * (wide / 2 + 0.03)], turn));
   }
+  all.add(...toys.pack(pieces));
 }
 const slope = (path, u) => {
   const [a, b] = [path(Math.max(0, u - 0.015)), path(Math.min(1, u + 0.015))];
@@ -118,7 +120,8 @@ function playground({ toys, all, up }, watery = false) {
   const deck = up ? 0.75 : 1.9;
   all.add(toys.brick(deck, 1.25, 0.14, 0.05, blue, [from - deck / 2 + 0.05, FLOOR + high - 0.08, z], [Math.PI / 2, 0, 0]));
   for (const x of [from - deck + 0.15, from - 0.05]) for (const side of [-1, 1]) all.add(toys.rod(0.07, high, blue, [x, FLOOR + high / 2, z + side * 0.55]));
-  for (let n = 0; n < 7; n += 1) all.add(toys.rod(0.05, 1.1, blue, [from - deck + 0.15, FLOOR + 0.35 + n * 0.45, z], [Math.PI / 2, 0, 0]));
+  const steps = Array.from({ length: 7 }, (_, n) => toys.rod(0.05, 1.1, blue, [from - deck + 0.15, FLOOR + 0.35 + n * 0.45, z], [Math.PI / 2, 0, 0]));
+  all.add(...toys.pack(steps));
   return {
     path,
     z,
@@ -274,7 +277,7 @@ function wet(stage) {
       return { time, way: k * 2.4, size: 0.035 + 0.06 * a, fast: [1.1, 1.4, 2.3][n] * (0.25 + b), high: [4.2, 5.2, 9.4][n] * (0.55 + 0.5 * ((k * 0.329) % 1)) };
     }),
   );
-  const { geometry } = toys.ball(1, blue);
+  const geometry = toys.keep("drop", () => new SphereGeometry(1, 10, 7));
   const drops = new InstancedMesh(geometry, blue, ways.length);
   drops.frustumCulled = false;
   all.add(drops);
@@ -383,6 +386,7 @@ function jump({ toys, all, numbers, up }) {
     card.add(toys.brick(0.86, 0.76, 0.06, 0.07, toys.paint("#ffffff", { rough: 0.4, glow: 0.1 })), words);
     one.add(card);
     one.card = card;
+    one.traverse((part) => (part.castShadow = false));
     one.scale.setScalar(up ? 0.78 : 1.05);
     one.position.set(...(up ? [0.45 + n * 0.55, FLOOR + 3.1, -0.6] : [1.35 + n * 1.3, FLOOR + 1.15, -0.4]));
     all.add(one);

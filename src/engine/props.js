@@ -17,6 +17,7 @@ import {
   SphereGeometry,
   TorusGeometry,
   Vector2,
+  InstancedMesh,
 } from "three";
 
 export class Toys {
@@ -66,6 +67,27 @@ export class Toys {
     else one.scale.setScalar(scale);
     one.castShadow = one.receiveShadow = true;
     return one;
+  }
+
+  // Things that don't move, drawn in one go for each shape and paint. `shadow`: whether they throw one.
+  pack(list, shadow = true) {
+    const kinds = new Map();
+    for (const one of list) {
+      const key = `${one.geometry.uuid}${one.material.uuid}`;
+      if (!kinds.has(key)) kinds.set(key, []);
+      kinds.get(key).push(one);
+    }
+    return [...kinds.values()].map((same) => {
+      const all = new InstancedMesh(same[0].geometry, same[0].material, same.length);
+      same.forEach((one, n) => {
+        one.updateMatrix();
+        all.setMatrixAt(n, one.matrix);
+      });
+      all.castShadow = shadow;
+      all.receiveShadow = true;
+      all.frustumCulled = false;
+      return all;
+    });
   }
 
   ball(r, paint, at, scale) {

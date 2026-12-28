@@ -22,11 +22,17 @@ function racer(toys, name, color, up) {
     [1.15, 0.66],
     [-1.05, -0.66],
     [1.15, -0.66],
-  ].map(([x, z]) => wheel(toys, 0.4, [x, 0.4, z]));
+  ].map(([x, z]) => {
+    const made = wheel(toys, 0.4, [x, 0.4, z]);
+    const [tyre, ...inner] = made.children;
+    made.clear().add(tyre, ...toys.pack(inner, false));
+    return made;
+  });
   const hood = new Group();
   hood.position.set(0.5, 0.98, 0);
   hood.add(toys.brick(1.2, 0.1, 1.1, 0.04, paint, [0.6, 0, 0], undefined, 0.03));
   const driver = pfeil(toys, { hair: color, hat: "cap" });
+  driver.traverse((part) => (part.castShadow = false));
   driver.position.set(-0.3, 0.55, 0);
   driver.rotation.y = up ? 1.35 : 0.5;
   const sign = plate(toys, name, { w: 1.7, h: 0.56, color: "#ffffff", size: Math.min(0.6, 4.6 / [...name].length / 1.05) });
@@ -35,7 +41,8 @@ function racer(toys, name, color, up) {
     sign.rotation.y = Math.PI / 2;
   } else sign.position.set(0, 0.5, 0.74);
   const puffs = [0, 1, 2].map(() => {
-    const puff = cloud(toys);
+    const puff = new Group();
+    puff.add(...toys.pack(cloud(toys).children, false));
     one.add(puff);
     return puff;
   });
@@ -128,12 +135,14 @@ function finish(toys, up) {
   const one = new Group();
   const tones = [toys.paint("#ffffff", { rough: 0.5 }), toys.paint("#101116", { rough: 0.5 })];
   const red = toys.paint("#e8332a", { rough: 0.25 });
-  for (let n = 0; n < 11; n += 1) for (const k of [0, 1]) one.add(toys.box(0.36, 0.02, 0.36, tones[(n + k) % 2], [k * 0.36 - 0.18, 0.03, n * 0.36 - 0.5]));
+  const squares = [];
+  for (let n = 0; n < 11; n += 1) for (const k of [0, 1]) squares.push(toys.box(0.36, 0.02, 0.36, tones[(n + k) % 2], [k * 0.36 - 0.18, 0.03, n * 0.36 - 0.5]));
+  one.add(...toys.pack(squares, false));
   const banner = new Group();
   const high = up ? 4.8 : 3.3;
   const [columns, wide] = up ? [11, 0.36] : [6, 0.34];
-  for (let n = 0; n < columns; n += 1)
-    for (const k of [0, 1]) banner.add(toys.box(wide, wide, 0.12, tones[(n + k) % 2], [(n - (columns - 1) / 2) * wide, k * wide, 0]));
+  const black = Array.from({ length: columns }, (_, n) => toys.box(wide, wide, 0.13, tones[1], [(n - (columns - 1) / 2) * wide, ((n + 1) % 2) * wide, 0]));
+  banner.add(toys.box(columns * wide, wide * 2, 0.12, tones[0], [0, wide / 2, 0]), ...toys.pack(black, false));
   if (up) banner.rotation.y = Math.PI / 2;
   banner.position.set(0, up ? 4.5 : 3.1, up ? 1.3 : -0.75);
   one.add(banner);
@@ -156,7 +165,8 @@ export function overtake({ d, toys, all, board, own, up, round, say, name }) {
   const white = toys.paint("#ffffff", { rough: 0.6 });
   road.add(toys.box(40, 0.02, 4.3, grey, [0, 0.01, 1.3]));
   for (const z of [-0.72, 3.32]) road.add(toys.box(40, 0.02, 0.09, white, [0, 0.022, z]));
-  for (let n = 0; n < 16; n += 1) road.add(toys.box(0.8, 0.02, 0.09, white, [n * 1.8 - 14, 0.022, 1.3]));
+  const dashes = Array.from({ length: 16 }, (_, n) => toys.box(0.8, 0.02, 0.09, white, [n * 1.8 - 14, 0.022, 1.3]));
+  road.add(...toys.pack(dashes, false));
   const gate = finish(toys, up);
   gate.position.x = GOAL;
   // The first car stands right before the line, and the others behind it.
