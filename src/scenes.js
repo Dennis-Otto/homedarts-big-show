@@ -4,7 +4,7 @@
  */
 
 // What the hall has, by the name of its file in moments/scenes/.
-export const BUILT = ["crack"];
+export const BUILT = ["crack", "phoenix"];
 
 const ROUNDS = 3;
 // The scenes of a surprise take turns, and each comes three times in an evening: the second and the third time, it has grown.

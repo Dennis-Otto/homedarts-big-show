@@ -65,11 +65,11 @@ export function hat(toys, kind, color = "#ff3b3b") {
 }
 
 // `hair`, `face` and `hat` make him everybody's own.
-export function pfeil(toys, { hair = "#ff3b3b", glasses = false, cheeks = true, face = "happy", hat: wears = null } = {}) {
+export function pfeil(toys, { hair = "#ff3b3b", glasses = false, cheeks = true, face = "happy", hat: wears = null, skin: tone = "#f4f1ea" } = {}) {
   const one = new Group();
   const body = new Group();
   one.add(body);
-  const skin = toys.paint("#f4f1ea", { rough: 0.24, light: 0.75 });
+  const skin = toys.paint(tone, { rough: 0.24, light: 0.75 });
   const dark = toys.paint("#17181d", { rough: 0.3 });
   const steel = toys.paint("#c9ced8", { metal: 1, rough: 0.18, light: 1.2 });
   const tint = toys.paint(hair, { rough: 0.3 });
