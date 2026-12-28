@@ -165,6 +165,27 @@ const WORDS = {
   phoenix_1: ["A phoenix.|Nearly.", "Ein Phönix.|Fast.", "Un fénix.|Casi.", "Un phénix.|Presque.", "Een feniks.|Bijna."],
   phoenix_2: ["No phoenix.|But on fire.", "Kein Phönix.|Aber on fire.", "Fénix, no.|Pero ardo.", "Pas un phénix.|Mais en feu.", "Geen feniks.|Wel on fire."],
   phoenix_3: ["Smoke alarm|works fine.", "Rauchmelder|funktioniert.", "La alarma|funciona.", "L'alarme|fonctionne.", "Rookmelder|doet het."],
+  // lift
+  lift_1: ["Ground floor.", "Erdgeschoss.", "Planta baja.", "Rez-de-chaussée.", "Begane grond."],
+  lift_short: ["Ground fl…", "Erdge…", "Planta b…", "Rez-de-ch…", "Begane gr…"],
+  lift_2: ["Basement.", "Keller.", "Sótano.", "Sous-sol.", "Kelder."],
+  lift_3: ["Australia.", "Australien.", "Australia.", "Australie.", "Australië."],
+  // shop
+  shop_1: ["We don’t|want any.", "Wir kaufen|nichts.", "No queremos|nada.", "On n’achète|rien.", "Wij kopen|niets."],
+  shop_2: ["The pizza, yes.|You, no.", "Die Pizza ja.|Du nicht.", "La pizza, sí.|Tú, no.", "La pizza, oui.|Toi, non.", "De pizza wel.|Jij niet."],
+  shop_3: ["Way out:|the window.", "Ausgang:|Fenster.", "Salida:|la ventana.", "Sortie :|la fenêtre.", "Uitgang:|het raam."],
+  // bonus
+  bonus_1: ["Every tenth one|is free.", "Der zehnte Einser|ist gratis.", "El décimo uno,|gratis.", "Le dixième 1|est offert.", "De tiende één|is gratis."],
+  bonus_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme|d’habitude ?", "Zoals altijd?"],
+  bonus_3: ["Customer|of the month.", "Kunde|des Monats.", "Cliente|del mes.", "Client|du mois.", "Klant|van de maand."],
+  // snores
+  snores_1: ["Please do|not wake.", "Bitte nicht|wecken.", "No despertar,|por favor.", "Ne pas|réveiller.", "Niet wakker|maken."],
+  snores_2: ["Five more|minutes.", "Noch fünf|Minuten.", "Cinco|minutos más.", "Encore cinq|minutes.", "Nog vijf|minuten."],
+  snores_3: ["Good night.", "Gute Nacht.", "Buenas noches.", "Bonne nuit.", "Welterusten."],
+  // cobwebs
+  cobwebs_1: ["Still alive.", "Er lebt noch.", "Sigue vivo.", "Toujours en vie.", "Hij leeft nog."],
+  cobwebs_2: ["No rush.", "Keine Eile.", "Sin prisa.", "Rien ne presse.", "Geen haast."],
+  cobwebs_3: ["I think …|now.", "Ich glaube …|jetzt.", "Creo que …|ya.", "Je crois …|que là.", "Volgens mij …|nu."],
 };
 
 const LANGUAGES = ["en", "de", "es", "fr", "nl"];

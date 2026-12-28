@@ -123,6 +123,7 @@ export function pfeil(toys, { hair = "#ff3b3b", glasses = false, cheeks = true, 
   oh.visible = false;
   body.add(smile, oh);
   if (face === "proud") smile.scale.set(0.13, 0.08, 0.1);
+  if (face === "flat") smile.scale.set(0.09, 0.008, 0.1);
   if (wears) {
     const worn = hat(toys, wears, hair);
     worn.position.y = wears === "cap" ? 1.22 : 1.3;
@@ -142,9 +143,9 @@ export function pfeil(toys, { hair = "#ff3b3b", glasses = false, cheeks = true, 
     return arm;
   });
   // Somebody who sulks, until the mouth opens.
-  one.sulk = () => {
-    smile.position.set(0, 0.71, 0.345);
-    smile.rotation.set(-0.1, 0, 0);
+  one.sulk = (does = true) => {
+    smile.position.set(0, does ? 0.71 : 0.8, does ? 0.345 : 0.335);
+    smile.rotation.set(does ? -0.1 : 0.1, 0, does ? 0 : Math.PI);
   };
   one.body = body;
   one.crest = crest;

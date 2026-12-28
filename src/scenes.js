@@ -19,6 +19,8 @@ export const BUILT = [
   "search",
   "breakfast",
   "slide",
+  "shop",
+  "lift",
 ];
 
 const ROUNDS = 3;
@@ -38,6 +40,9 @@ export const TURNS = {
   first_dart_bust: { scenes: ["terminal"] },
   serial_bust: { scenes: ["flood"] },
   phoenix: { scenes: ["phoenix"] },
+  crash: { scenes: ["lift"] },
+  double_trouble: { scenes: ["shop"] },
+  closed_shop: { scenes: ["shop"] },
 };
 
 // The scene of the hall for a surprise that comes this often in an evening, and its round; null where the hall has none.
