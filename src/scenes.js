@@ -34,7 +34,7 @@ export const TURNS = {
   slide: { scenes: ["slide"], every: 2 },
   nine_lives: { scenes: ["tightrope"], every: 2 },
   breakfast: { scenes: ["breakfast"] },
-  overtake: { scenes: ["overtake", "terminal"] },
+  overtake: { scenes: ["overtake"] },
   first_dart_bust: { scenes: ["terminal"] },
   serial_bust: { scenes: ["flood"] },
   phoenix: { scenes: ["phoenix"] },

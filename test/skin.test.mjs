@@ -713,6 +713,8 @@ test("the scenes of the hall take turns and grow as those of HomeDarts do", () =
   assert.deepEqual(times("best_so_far", [1, 2, 3, 4, 7]), ["hundred 1", "hundred 2", "hundred 3", "hundred 1", "hundred 1"]);
   // Every third visit without a hit has one, and both scenes take turns.
   assert.deepEqual(times("three_misses", [1, 4, 7, 10, 13, 16, 19]), ["crack 1", "search 1", "crack 2", "search 2", "crack 3", "search 3", "crack 1"]);
+  // Whoever is overtaken again and again sees the race grow, and never the terminal of too many points.
+  assert.deepEqual(times("overtake", [1, 2, 3], BUILT), ["overtake 1", "overtake 2", "overtake 3"]);
   // One that isn't there leaves its turns to the other, so that nobody sees a drawing between two scenes of the hall.
   assert.deepEqual(times("three_misses", [1, 4, 7, 10], ["crack"]), ["crack 1", "crack 2", "crack 3", "crack 1"]);
   assert.deepEqual(times("lonely_one", [1]), [null]);
