@@ -42,8 +42,11 @@ const WARM = [
   ["winner", [0.2, 1.4, 3, 9]],
   ["leg", [0.2, 1.4, 3]],
   ["trick", [0.2, 1.4, 3]],
-  // The one with the most that nobody else has: a beam of light, a wall of bricks, words on paper.
-  ["scene", [0.2, 2, 5]],
+  // Those with something that nobody else has: a beam of light and a wall of bricks, glass, water, and a long receipt.
+  ["scene", [0.2, 2, 5], { scene: "search" }],
+  ["scene", [1.2], { scene: "crack" }],
+  ["scene", [1.2], { scene: "flood" }],
+  ["scene", [5.3], { scene: "terminal", round: 3 }],
 ];
 
 export class Director {
@@ -168,7 +171,7 @@ export class Director {
     const { stage } = this;
     const { width, height } = this;
     stage.size(320, 180, 1);
-    for (const [name, times] of WARM) {
+    for (const [name, times, more = {}] of WARM) {
       await breathe();
       this.held ??= { places: null, size: [320, 180] };
       this.open(
@@ -185,8 +188,8 @@ export class Director {
           more: ["1"],
           color: "#ffb02e",
           trick: "breakfast",
-          scene: "search",
           count: 3,
+          ...more,
         },
         { width: 320, height: 180, ratio: 1 },
       );
@@ -475,6 +478,8 @@ export class Director {
     stage.panel.group.visible = true;
     stage.film.set.shock.value = [0, 0, 0, 0];
     stage.film.set.shock2.value = [0, 0, 0, 0];
+    // A ring of light that was on its way over the floor doesn't stay there when somebody throws on.
+    stage.floor.uniforms.wave.value = [0, 0, -9, 0];
     stage.tubes.uniforms.kick.value = 0;
     this.titles.off();
     this.people(0);

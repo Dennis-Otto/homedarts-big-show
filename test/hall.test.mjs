@@ -348,7 +348,7 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
 });
 
 test("time stops in the middle of the best visit, and its cheers with it", async () => {
-  const { director } = await theHall();
+  const { stage, director } = await theHall();
   Object.assign(director, { titles: { ...director.titles, linesOf: (text) => [text], loud() {}, off() {}, show() {} } });
   const playing = new Set();
   const play = (name) => (playing.add(name), { stop: () => playing.delete(name), volume() {} });
@@ -360,5 +360,7 @@ test("time stops in the middle of the best visit, and its cheers with it", async
   assert.ok(playing.has("max"));
   while (director.moment.time < until + 0.1) director.move(0.05);
   assert.ok(!playing.has("max") && playing.has("squeak"));
+  assert.ok(stage.floor.uniforms.wave.value[3] > 0);
   director.close();
+  assert.equal(stage.floor.uniforms.wave.value[3], 0, "whoever throws on takes the ring of light off the floor");
 });
