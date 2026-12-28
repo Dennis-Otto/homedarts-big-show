@@ -118,7 +118,7 @@ function clinic(toys, text) {
   return one;
 }
 
-function helicopter(toys) {
+export function helicopter(toys) {
   const one = new Group();
   const white = toys.paint("#ffffff", { rough: 0.16, light: 0.8 });
   const [dark, glass] = [toys.paint("#22242c", { rough: 0.35 }), toys.paint("#8fd8ff", { rough: 0.05, light: 1.5, glow: 0.15 })];

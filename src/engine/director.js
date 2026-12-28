@@ -42,6 +42,8 @@ const WARM = [
   ["winner", [0.2, 1.4, 3, 9]],
   ["leg", [0.2, 1.4, 3]],
   ["trick", [0.2, 1.4, 3]],
+  // The one with the most that nobody else has: a beam of light, a wall of bricks, words on paper.
+  ["scene", [0.2, 2, 5]],
 ];
 
 export class Director {
@@ -183,6 +185,7 @@ export class Director {
           more: ["1"],
           color: "#ffb02e",
           trick: "breakfast",
+          scene: "search",
           count: 3,
         },
         { width: 320, height: 180, ratio: 1 },

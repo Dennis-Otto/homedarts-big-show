@@ -10,3 +10,4 @@ export { doors } from "./doors.js";
 export { ambulance } from "./ambulance.js";
 export { terminal } from "./terminal.js";
 export { tightrope } from "./tightrope.js";
+export { search } from "./search.js";
