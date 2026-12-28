@@ -15,7 +15,7 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 ## An evening with Big Show
 
 1. **The hall is dark.** Spotlights search the stage, and every player walks on with the name in letters of metal.
-2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and a band plays house music from the first moment on, with a beat that asks for a party. It answers your darts: each one that sticks gets three tones, after two triples the drums roll until the third dart is there, and a bust stops the record.
+2. **The game.** The darts stick where yours really landed, the score turns, and the light of the hall leans towards the one who is ahead. Behind it, people talk, and a band plays house music from the first moment on, with a beat that asks for a party. It answers your darts: each one that sticks gets three tones, after two triples that can still become a great score, the drums roll until the third dart is there, and a bust stops the record.
 3. **It gets serious.** The closer the leg, the more of the band plays. After a 180, between two legs and in the leg that decides the match, everybody does, and the light of the hall moves with the beat.
 4. **One dart for the match.** The hall goes dark, a single light stands on the bed that wins, and all you hear is a heart. A miss, and for a breath there is no sound at all. A hit, and everything explodes.
 5. **The finale.** Your name in gold, as high as the hall lets it be. The band plays a song for you, and the figures that were in your evening come back onto the stage and take a bow with the winner.
