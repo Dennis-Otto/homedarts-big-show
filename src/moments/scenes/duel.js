@@ -51,8 +51,10 @@ function house(toys, w, h, color, text) {
   return one;
 }
 
+// How far the pistols point upwards where there is no room between the two.
+const SKY = 1.35;
 // What each of them draws: a pistol, with a flag in it that says what it would have done.
-function pistol(toys, text, water) {
+function pistol(toys, text, water, up) {
   const one = new Group();
   const [body, grip] = water ? [toys.paint("#19c2b0", { rough: 0.2 }), toys.paint("#ff8f2e", { rough: 0.2 })] : [toys.paint("#5b6475", { metal: 1, rough: 0.3 }), toys.paint("#7a4a24", { rough: 0.5 })]; // prettier-ignore
   one.add(
@@ -64,13 +66,16 @@ function pistol(toys, text, water) {
     one.flag = new Group();
     one.flag.position.set(0.5, 0, 0);
     const words = letters(toys, text, { w: 0.86, h: 0.5, inks: ["#d3122e"] });
-    words.position.set(0.52, -0.3, 0.03);
+    words.position.z = 0.03;
     one.words = words;
-    one.flag.add(
-      toys.rod(0.015, 1, toys.paint("#efe6d2"), [0.5, 0, 0], [0, 0, PI / 2]),
-      toys.brick(0.92, 0.56, 0.03, 0.03, toys.paint("#fff8e6", { rough: 0.7 }), [0.52, -0.3, 0]),
-      words,
-    );
+    const cloth = new Group();
+    // Upright it stands beside its pole, which points at the sky.
+    if (up) cloth.position.set(0.78, -0.34, 0);
+    else cloth.position.set(0.52, -0.3, 0);
+    cloth.rotation.z = up ? -SKY : 0;
+    cloth.add(toys.brick(0.92, 0.56, 0.03, 0.03, toys.paint("#fff8e6", { rough: 0.7 })), words);
+    if (up) cloth.scale.setScalar(0.7);
+    one.flag.add(cloth, toys.rod(0.015, 1, toys.paint("#efe6d2"), [0.5, 0, 0], [0, 0, PI / 2]));
     one.add(one.flag);
   }
   return one;
@@ -136,7 +141,7 @@ export function duel({ toys, all, board, value, round, say, up, own }) {
     one.body.add(toys.turned("round", ROUND, toys.paint("#f4f1ea", { rough: 0.24, light: 0.75 })));
     // A scarf in the color of the player.
     one.body.add(toys.ring(0.27, 0.055, toys.paint(look.hair ?? "#ffb02e", { rough: 0.6 }), [0, 0.58, 0], [PI / 2, 0, 0]));
-    const gun = pistol(toys, say("duel_bang"), water);
+    const gun = pistol(toys, say("duel_bang"), water, up);
     if (n && gun.words) gun.words.scale.x *= -1;
     all.add(one, gun);
     return { one, gun, side, hat };
@@ -153,8 +158,8 @@ export function duel({ toys, all, board, value, round, say, up, own }) {
   const love = heart(toys);
   love.visible = false;
   all.add(street, town, gate, love, ...drops);
-  const size = up ? 1.02 : 1.42;
-  const [apart, z] = up ? [1.12, 2] : [3.2, 2];
+  const size = up ? 0.96 : 1.42;
+  const [apart, z] = up ? [1.2, 2] : [3.2, 2];
   const head = FLOOR + 1.02 * size;
   const point = drops[0]?.matrix.clone();
   return {
@@ -212,11 +217,13 @@ export function duel({ toys, all, board, value, round, say, up, own }) {
         hat.position.y = 1.27 + jolt * 0.35;
         gun.visible = drawn > 0;
         gun.position.set(x - side * 0.62 * size, FLOOR + 0.98 * size, z + 0.45);
-        gun.scale.set(-side * size, size, size);
-        gun.rotation.z = side * (jolt * 0.5);
+        const held = size * (up ? 0.72 : 1);
+        gun.scale.set(-side * held, held, held);
+        // On an upright screen there is no room between them, so they aim at the sky.
+        gun.rotation.z = side * (jolt * 0.5 - (up && !water ? SKY : 0));
         if (gun.flag) {
           const pops = land(t, DRAWS + 0.02 + n * 0.1, DRAWS + 0.24 + n * 0.1, 0.25);
-          gun.flag.scale.setScalar(Math.max(0.01, pops * (up ? 0.62 : 1)));
+          gun.flag.scale.setScalar(Math.max(0.01, pops));
           gun.flag.rotation.x = wave(t, 5, n) * 0.12;
         }
       });
@@ -258,7 +265,7 @@ export function duel({ toys, all, board, value, round, say, up, own }) {
         const turn = -eyes * 0.85;
         look = {
           from: [x + Math.sin(turn) * back - eyes * 0.05, head - 0.1, z + Math.cos(turn) * back],
-          to: [x + Math.sin(turn) * 0.3, head + 0.02, z],
+          to: [x + (up ? 0 : Math.sin(turn) * 0.3), head + 0.02, z],
           fov: up ? 30 : 24,
           shot: eyes < 0 ? 1 : 2,
         };

@@ -2,7 +2,7 @@
 import { bell, boom, brass, glide, pluck, reed, roll, snare, tom } from "./music.mjs";
 import { cheer, claps, laugh, sigh, voice } from "./crowd.mjs";
 import { drums } from "./great.mjs";
-import { clamp, dice, fade, filter, make, noise, note, reverb, swell, TAU, Track } from "./dsp.mjs";
+import { clamp, dice, fade, filter, make, noise, note, RATE, reverb, swell, TAU, Track } from "./dsp.mjs";
 
 const small = (level, seconds, build, room = {}) => ({
   level,
@@ -120,6 +120,60 @@ export const FUNNY = {
       0.17,
       0.6,
     );
+  }),
+  // The whistle of a referee, with its pea: short, and then long.
+  whistle: small(
+    -21,
+    1.1,
+    (track, chance) => {
+      for (const [from, long] of [
+        [0, 0.13],
+        [0.2, 0.52],
+      ]) {
+        const loud = (t) => swell(t, 0.01, long * 0.75, long * 0.25, 1);
+        const pea = (t) => 0.62 + 0.38 * Math.sin(TAU * 34 * t);
+        for (const [pitch, share] of [
+          [2840, 0.5],
+          [3010, 0.42],
+          [5700, 0.1],
+        ]) {
+          let at = 0;
+          const tone = make(long, (t) => {
+            at += (TAU * (pitch + 90 * Math.sin(TAU * 34 * t))) / RATE;
+            return Math.sin(at) * loud(t) * pea(t) * share;
+          });
+          track.add(tone, from, 0.6);
+        }
+        track.add(
+          filter(
+            make(long, (t) => (chance() * 2 - 1) * loud(t)),
+            "band",
+            3000,
+            2,
+          ),
+          from,
+          0.35,
+        );
+      }
+    },
+    { wet: 0.3, long: 1.3 },
+  ),
+  // A gull that has seen something: it laughs, and the cries get shorter.
+  gull: small(-22, 1.3, (track) => {
+    for (const [from, long, high] of [
+      [0, 0.34, 1],
+      [0.36, 0.2, 0.96],
+      [0.58, 0.17, 0.93],
+      [0.78, 0.15, 0.9],
+    ]) {
+      let at = 0;
+      const cry = make(long, (t) => {
+        const u = t / long;
+        at += (TAU * high * (980 + 620 * Math.sin(Math.min(1, u * 1.7) * Math.PI * 0.62) - 240 * u)) / RATE;
+        return (Math.sin(at) + 0.75 * Math.sin(2 * at) + 0.5 * Math.sin(3 * at) + 0.2 * Math.sin(5 * at)) * 0.4 * swell(t, 0.02, long * 0.5, long * 0.45, 1);
+      });
+      track.add(filter(cry, "band", 2100, 0.8), from, 0.9);
+    }
   }),
   down: small(-21, 1.3, (track) =>
     track.add(

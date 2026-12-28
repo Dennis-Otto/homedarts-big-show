@@ -74,7 +74,11 @@ export function video({ d, toys, all, on, board, darts, round, say, up, own }) {
   screen.add(...lines);
   all.add(mine, hero, screen);
   const [stand, wait, size] = up ? [[-0.95, 2.1], [0.98, 2.1], 1] : [[-3.1, 1.9], [3.1, 1.7], 1.4]; // prettier-ignore
-  const close = [1.25, 0.5, 0.85][round - 1];
+  // The third time the picture shows the dart and the face of the wire.
+  const r = Math.hypot(x, y);
+  const face1 = ring ? [(x * ring + y * 0.17) / r, (y * ring - x * 0.17) / r] : [x + 0.15, y];
+  const beside = round > 2 ? [(face1[0] - x) * 0.45 * scale.x, (face1[1] - y) * 0.45 * scale.y] : [0, 0];
+  const close = [1.25, 0.5, up ? 1.35 : 0.85][round - 1];
   const end = [THERE + 0.35, THERE + 0.35, SAYS + 1.15][round - 1];
   const back = [BACK, BACK, SAYS + 1.25][round - 1];
   return {
@@ -135,10 +139,7 @@ export function video({ d, toys, all, on, board, darts, round, say, up, own }) {
       const wakes = round > 2 ? land(t, SAYS - 0.5, SAYS - 0.1, 0.2) * (1 - smooth(t, back, back + 0.1)) : 0;
       face.visible = wakes > 0;
       const shakes = wave(t, 13) * smooth(t, SAYS, SAYS + 0.1) * (1 - smooth(t, SAYS + 0.95, SAYS + 1.1));
-      const aside = ring ? [y / Math.hypot(x, y), -x / Math.hypot(x, y)] : [0.12, 0];
-      const far = 0.17;
-      const to1 = ring ? [(x * ring) / Math.hypot(x, y) + aside[0] * far, (y * ring) / Math.hypot(x, y) + aside[1] * far] : [x + 0.15, y];
-      face.position.set(to1[0] + shakes * 0.012, to1[1], 0.035);
+      face.position.set(face1[0] + shakes * 0.012, face1[1], 0.035);
       face.scale.setScalar(Math.max(0.01, wakes) * 1.25);
       face.rotation.y = shakes * 0.45;
       eyes.look(t > SAYS - 0.05 ? 0 : -0.9, 0);
@@ -149,8 +150,8 @@ export function video({ d, toys, all, on, board, darts, round, say, up, own }) {
       const far1 = mix(3.4, close, slow);
       const wide = up ? { from: [-0.2, 0, 12.6], to: [0, 0.35, 0] } : { from: [-0.5, -0.1, 12.2], to: [0, -0.33, 0] };
       const spot = {
-        from: [at[0] - far1 * 0.34, at[1] - far1 * 0.16, at[2] + far1],
-        to: [at[0] + (round > 2 ? 0.06 : 0), at[1] - (up ? 0.05 : 0.07) * far1, at[2]],
+        from: [at[0] + beside[0] - far1 * 0.34, at[1] + beside[1] - far1 * 0.16, at[2] + far1],
+        to: [at[0] + beside[0], at[1] + beside[1] - (up ? 0.05 : 0.07) * far1, at[2]],
       };
       const now = t < back ? near : 0;
       const lerp = (one, other) => one.map((value, k) => mix(value, other[k], now));

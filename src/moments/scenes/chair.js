@@ -179,21 +179,21 @@ export function chair({ toys, all, on, board, value, round, say, up, own }) {
   const shade = parasol(toys);
   const bird = gull(toys);
   const said = say(`chair_${round}`);
-  const talk = bubble(toys, said, up ? { w: 2.5, h: 0.92, lean: -0.1 } : { w: 3.3, h: 1.15, lean: -0.6 });
+  const talk = bubble(toys, said, up ? { w: 1.95, h: 0.76, lean: -0.95 } : { w: 3.3, h: 1.15, lean: -0.6 });
   const sign = placard(toys, say("chair_sign", { n: value ?? 90 }), {
-    w: up ? 1.15 : 1.7,
-    h: up ? 0.5 : 0.66,
+    w: up ? 0.98 : 1.7,
+    h: up ? 0.42 : 0.66,
     color: "#b97b43",
     frame: "#5e381a",
     inks: ["#fff6df"],
     post: up ? 0.5 : 0.6,
   });
   all.add(sea, beach, ...boats, lounge, shade, bird, talk, sign);
-  const size = up ? 0.92 : 1.22;
-  const at = up ? [0.1, 1.9] : [1.35, 1.7];
+  const size = up ? 0.82 : 1.22;
+  const at = up ? [0.2, 1.9] : [1.35, 1.7];
   const high = FLOOR + 0.2;
-  const pole = up ? [1.35, 1.15] : [3.55, 1];
-  const tall = size * (up ? 0.86 : 0.76);
+  const pole = up ? [1.28, 1.05] : [3.55, 1];
+  const tall = size * (up ? 0.84 : 0.76);
   const top = 3.28 * tall;
   // Where the gull sits: on the parasol, or on the end of the chair.
   const rests = round < 3 ? [pole[0], high + top + 0.35 * size] : [at[0] + 1.2 * size, high + 2.15 * size];
@@ -264,9 +264,9 @@ export function chair({ toys, all, on, board, value, round, say, up, own }) {
       const says = land(t, SAYS, SAYS + 0.35, 0.2);
       talk.visible = says > 0;
       talk.scale.setScalar(Math.max(0.01, says));
-      const mouth = up ? [at[0] + 0.45, high + 1.95 * size] : [at[0] + -0.1, high + 2 * size];
-      talk.position.set(mouth[0] + mine[0] * 0.8, mouth[1] + mine[1] * 0.12, at[1] + 0.9);
-      sign.position.set(up ? -1.05 : -2.6, FLOOR + 0.1, 2.1);
+      const mouth = up ? [at[0] + 0.12, high + 2.25 * size] : [at[0] + -0.1, high + 2 * size];
+      talk.position.set(mouth[0] + mine[0] * 0.8, mouth[1] + mine[1] * 0.12, up ? 0.85 : at[1] + 0.9);
+      sign.position.set(up ? -0.92 : -2.6, FLOOR + 0.1, 2.1);
       sign.rotation.set(0, 0.12, 0.04);
       const near = smooth(t, 0, 3) * (1 - (round > 1 ? smooth(t, TAKES, TAKES + 1.2) : 0));
       return up
