@@ -5,6 +5,7 @@
 import { Group } from "three";
 import { pfeil } from "../../engine/cast.js";
 import { Glass } from "../../engine/glass.js";
+import { placard } from "../../engine/signs.js";
 import { FLOOR, hit, into, mix, out, smooth, span } from "../kit.js";
 
 const [JUMP, SMACK, SLIDE, STICK, PEEL] = [0.45, 0.8, 1.9, 2.95, 4.2];
@@ -65,13 +66,31 @@ export function crack({ d, toys, all, board, own, up, round, say, darts }) {
     return one;
   });
   const last = round === 3;
+  // In the end he looks over the notice, and has got a plaster himself.
+  const patch = new Group();
+  patch.add(toys.brick(0.3, 0.1, 0.03, 0.045, pink, [0, 0, 0]), toys.brick(0.1, 0.09, 0.035, 0.01, pad, [0, 0, 0.004]));
+  patch.position.set(0.13, 1.14, 0.27);
+  patch.rotation.set(-0.5, 0.3, 0.5);
+  patch.visible = false;
+  runner.body.add(patch);
   const long = last ? 6.2 : 5.2;
   const FALL = 2.35;
   const words = say(`crack_${round}`);
+  // Behind the glass, there is nothing left but a notice on two ropes.
+  const notice = new Group();
+  if (last) {
+    const wide = up ? 2.5 : 3.7;
+    const sign = placard(toys, words, { w: wide, h: wide * 0.62 });
+    sign.position.y = -5;
+    const rope = toys.paint("#c9a36a", { rough: 0.8 });
+    notice.add(sign, ...[-1, 1].map((side) => toys.rod(0.03, 4.4, rope, [side * wide * 0.4, -5 + wide * 0.31 + 2.2, -0.05])));
+    all.add(notice);
+  }
   return {
     long,
     // They hang before the lens, and the frame looks after the hall alone.
-    seen: [[runner]],
+    seen: [[runner], [notice]],
+    low: last ? 0 : undefined,
     light: { people: 0.7, beams: 0.4 },
     sounds: [
       [0.12, "boing", { volume: 0.5 }],
@@ -83,8 +102,9 @@ export function crack({ d, toys, all, board, own, up, round, say, darts }) {
             [1.7, "crack", { volume: 0.5 }],
             [FALL, "shatter"],
             [FALL + 0.95, "ohh", { volume: 0.7 }],
-            [4.6, "clink", { volume: 0.6 }],
-            [4.75, "laugh", { volume: 0.9 }],
+            [3.9, "thud", { volume: 0.5 }],
+            [4.6, "laugh", { volume: 0.9 }],
+            [5.3, "clink", { volume: 0.6 }],
           ]
         : [
             [SLIDE, "squeak", { volume: 0.8 }],
@@ -103,6 +123,13 @@ export function crack({ d, toys, all, board, own, up, round, say, darts }) {
       runner.press(crouch * 0.55 - jump * 0.4);
       runner.both(crouch ? -0.1 : jump, 0);
       runner.eyes.look(0, 0.1);
+      if (last && t > 4.45) {
+        runner.visible = patch.visible = true;
+        runner.press(0);
+        runner.position.set(up ? 0.35 : 0.6, (up ? 0.6 : -0.3) + out(t, 4.5, 4.8, 2) * (up ? 0.36 : 0.6), 0.8);
+        runner.eyes.look(t < 5.2 ? 0 : -0.8, t < 5.2 ? 0 : -0.5);
+        runner.both(0, 0);
+      } else patch.visible = false;
       const fly = into(t, JUMP, SMACK, 2);
       const stuck = t >= SMACK;
       const slide = into(t, SLIDE, SLIDE + 0.75, 2);
@@ -139,13 +166,17 @@ export function crack({ d, toys, all, board, own, up, round, say, darts }) {
         one.rotation.set(0, 0, one.turn - (n ? -1 : 1) * hang * 1.1 - drop * 2);
         one.scale.setScalar(1 + hit(t, STICK, 14) * (fresh ? 0.12 : 0));
       });
+      const comes = out(t, 3.35, 3.95, 2);
+      notice.visible = last && t > 3.3;
+      notice.position.set(0, mix(8.5, up ? 5.6 : 4.8, comes) + 0.12 * hit(t, 3.95, 5) * Math.sin((t - 3.95) * 16), 1.1);
+      notice.rotation.z = 0.05 * Math.sin((t - 3.4) * 3.2) * hit(t, 3.4, 0.5);
       const dark = last ? smooth(t, FALL + 0.3, FALL + 1) : 0;
       board.rotation.z = last ? hit(t, FALL, 3) * 0.05 * Math.sin((t - FALL) * 30) : 0;
       return {
         shake: hit(t, SMACK, 7) * 1.3 + (last ? hit(t, FALL, 4) * 1.4 + 0.18 * span(t, 1.6, FALL) * (t < FALL ? 1 : 0) : 0),
         fov,
         light: last ? { people: mix(0.7, 0.25, dark), beams: mix(0.4, 0.1, dark), tubes: mix(0.9, 0.1, dark), wall: mix(0.6, 0.1, dark) } : {},
-        title: t > (last ? 3.7 : STICK + 0.12) ? { text: words } : null,
+        title: !last && t > STICK + 0.12 ? { text: words } : null,
       };
     },
     end: () => glasses.forEach((one) => one.destroy()),
