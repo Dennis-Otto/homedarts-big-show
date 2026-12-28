@@ -471,6 +471,7 @@ export function show(name, theme, tell, { over = "screen", ms, best }, flat) {
         // The hall goes back to its scene, and the card asks for the light version.
         hall.lent = false;
         director.moment = null;
+        director.stage.near.clear();
         enter(hall);
         throw error;
       }

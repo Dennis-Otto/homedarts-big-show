@@ -38,6 +38,7 @@ export function scene(d, { scene: name, round = 1, darts, color, value = null, t
     desk.cue(cue, { pace: now.pace ?? pace, more: { ...(cue === "party" ? { ...LIGHT, ...made.light } : {}), ...more }, mode });
   };
   light(made.at(0) ?? {}, 30);
+  const { wide } = d;
   desk.jump();
   return {
     show,
@@ -46,6 +47,8 @@ export function scene(d, { scene: name, round = 1, darts, color, value = null, t
     at(t, delta) {
       const now = made.at(t, delta) ?? {};
       light(now, 10);
+      // Who turns the phone meanwhile has water and glass from edge to edge all the same.
+      stage.near.scale.x = d.wide / wide;
       const drift = t * 0.08;
       const { from, to } = usual;
       view.from.set(...(now.from ?? [from[0] + drift, from[1] + drift * 0.3, from[2] - drift]));
@@ -69,6 +72,7 @@ export function scene(d, { scene: name, round = 1, darts, color, value = null, t
       for (const one of guests) one.removeFromParent();
       board.group.rotation.set(0, 0, 0);
       stage.near.clear();
+      stage.near.scale.x = 1;
       made.end?.();
     },
   };

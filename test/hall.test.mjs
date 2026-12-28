@@ -347,6 +347,24 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
   assert.ok(said.every((text) => !/undefined|\{/.test(text)));
 });
 
+test("whoever turns the phone in the middle of a flood has water from edge to edge", async () => {
+  const { stage, director } = await theHall();
+  Object.assign(director, { titles: { ...director.titles, linesOf: (text) => [text], loud() {}, off() {}, show() {} } });
+  director.ui = { ...labUi({ language: "en" }), play: () => ({ stop() {}, volume() {} }) };
+  director.open(
+    moments.scene,
+    { scene: "flood", round: 1, name: "Alex", color: "#ffb02e", points: 0, dice: 0.3, own: { hair: "#ffb02e" }, darts },
+    at(400, 800),
+  );
+  director.move(1);
+  assert.equal(stage.near.scale.x, 1);
+  director.resize(at(800, 400));
+  director.move(0.1);
+  assert.equal(stage.near.scale.x, 4);
+  director.close();
+  assert.equal(stage.near.scale.x, 1);
+});
+
 test("time stops in the middle of the best visit, and its cheers with it", async () => {
   const { stage, director } = await theHall();
   Object.assign(director, { titles: { ...director.titles, linesOf: (text) => [text], loud() {}, off() {}, show() {} } });
