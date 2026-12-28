@@ -58,6 +58,8 @@ export function hundred({ d, toys, all, board, darts, color, name, value, points
   const flat = FALLS + 0.42;
   return {
     long: 7.4,
+    // On a wide screen the title is one large line, and the number stands above it.
+    ...(up ? {} : { low: 0.26 }),
     seen: [...letters.map((one) => [one, LANDS, FALLS]), [board, LANDS], ...list.map((one, n) => [one, starAt(n), FALLS]), [stars], [little, flat + 0.35]],
     sounds: [
       [0.1, "dart1"],
@@ -80,8 +82,8 @@ export function hundred({ d, toys, all, board, darts, color, name, value, points
       const { x, y, z } = view.from;
       const close = smooth(t, STOPS, STOPS + 0.3) * (1 - smooth(t, FALLS - 0.1, FALLS + 0.3));
       const after = smooth(t, FALLS, flat + 0.3);
-      const from = [mix(mix(x, 0.4, close), 0, after), mix(mix(y, 0.2, close), 0.5, after), mix(z - close * (up ? 0.6 : 1.6), up ? 12.2 : 10.6, after)];
-      const to = [mix(view.to.x + close * (up ? 0.1 : 0.8), 0, after), mix(mix(view.to.y, 0.5, close), up ? -0.35 : -0.92, after), 0];
+      const from = [mix(mix(x, 0.4, close), 0, after), mix(mix(y, 0.2, close), 0.5, after), mix(z - close * (up ? 0.6 : 1.6), up ? 12.2 : 12.4, after)];
+      const to = [mix(view.to.x + close * (up ? 0.1 : 0.8), 0, after), mix(mix(view.to.y, up ? 0.5 : -0.5, close), up ? -0.35 : -1.75, after), 0];
       if (t > FALLS) set.paper.at(own1 - LANDS + (t - FALLS) * 0.5);
       list.forEach((one, n) => {
         const at = starAt(n);
