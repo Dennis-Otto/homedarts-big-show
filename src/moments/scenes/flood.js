@@ -242,7 +242,7 @@ export function flood({ d, toys, all, board, own, up, round, say, color }) {
 
   function theBoat() {
     const one = submarine(toys, own);
-    const size = up ? 0.78 : 1.15;
+    const size = up ? 0.7 : 1.15;
     one.scale.setScalar(size);
     // Light that gets less with its way.
     const cone = new ConeGeometry(1, 1, 40, 6, true).translate(0, -0.5, 0);
@@ -288,7 +288,8 @@ export function flood({ d, toys, all, board, own, up, round, say, color }) {
     boot.position.set(up ? -0.55 : -1.9, FLOOR, 1.7);
     boot.rotation.z = 0.12;
     all.add(one, boot, ...weeds);
-    seen.push([one, 2.3], ...weeds.map((plant) => [plant]), [boot]);
+    // On an upright screen the hull alone: the light reaches far, and would make it small.
+    seen.push([one], [up ? one.children[0] : one, 2.3], ...weeds.map((plant) => [plant]), [boot]);
     const [LOOKS, NONE] = [1.9, 4.3];
     return {
       long: 7,
@@ -305,7 +306,7 @@ export function flood({ d, toys, all, board, own, up, round, say, color }) {
       at(t) {
         const comes = out(t, 1.2, 3.2, 2);
         const lean = smooth(t, NONE, NONE + 0.4);
-        one.position.set(mix(up ? 4.2 : 7.4, up ? 0.15 : 1.05, comes) + 0.05 * sin(t), (up ? 0.1 : 0.45) + 0.12 * sin(t * 1.6), 1.9);
+        one.position.set(mix(up ? 4.2 : 7.4, up ? 0.3 : 1.05, comes) + 0.05 * sin(t), (up ? 0.1 : 0.45) + 0.12 * sin(t * 1.6), 1.9);
         one.rotation.set(0, 0, 0.07 * sin(t * 1.4) - (1 - comes) * 0.12);
         one.screw.rotation.x = t * 16 * (1.15 - comes);
         // The lamp goes over the ground, up to the board, and back to the boot.
