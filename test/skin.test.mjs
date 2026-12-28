@@ -750,6 +750,32 @@ test("a surprise with a scene of HomeDarts is left to the card, and without one 
   }
 });
 
+test("while somebody takes aim, webs grow over the hall itself, and those of HomeDarts wherever the hall isn't there", async () => {
+  const { moment, prepare } = await import("../src/parts.js");
+  const event = { id: 5, visit: 3, dart: null, type: "trick", trick: "cobwebs", mood: "fail", player: states.match.game.players[0], dice: 0, scene: true };
+  const asked = (effects, more) => moment({ ...event, ...more }, states.match, { ...ui, effects });
+  const code = `export const open = () => {}; export const isOpen = () => globalThis.there; export const close = () => {}; export const webs = (tell) => tell;`;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ getParameter: () => "A graphics card", getExtension: () => null }) }) };
+  globalThis.there = true;
+  let away;
+  try {
+    away = await prepare({ ...ui, file: () => `data:text/javascript,${encodeURIComponent(code)}` });
+    assert.deepEqual(
+      [1, 2, 3, 4].map((timesAll) => asked("full", { timesAll }).round),
+      [1, 2, 3, 1],
+    );
+    assert.equal(asked("light"), undefined);
+    // It never takes the whole screen while somebody aims: where HomeDarts has no scene for it, nothing comes.
+    assert.equal(asked("full", { scene: false }), undefined);
+    globalThis.there = false;
+    assert.equal(asked("full"), undefined);
+  } finally {
+    away?.();
+    delete globalThis.document;
+    delete globalThis.there;
+  }
+});
+
 test("a scene that is due comes in the hall, and as the drawing of HomeDarts wherever the hall isn't there", async () => {
   const { moment, prepare } = await import("../src/parts.js");
   const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0, scene: true };

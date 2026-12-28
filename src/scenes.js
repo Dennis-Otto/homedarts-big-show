@@ -25,7 +25,9 @@ export const BUILT = [
   "snores",
 ];
 
-const ROUNDS = 3;
+export const ROUNDS = 3;
+// The surprise that comes while somebody takes aim: it grows over the hall and leaves the board and the scores as they are.
+export const WEBS = "cobwebs";
 // The scenes of a surprise take turns, and each comes three times in an evening: the second and the third time, it has grown.
 // `every` is how many of the surprise there are for one scene. HomeDarts counts them the same way, so its rounds are ours.
 export const TURNS = {

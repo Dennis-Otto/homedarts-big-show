@@ -3,7 +3,7 @@
  * the hall (small.js), and only what makes people stand up takes the whole picture.
  */
 import { words } from "./words.js";
-import { sceneOf } from "./scenes.js";
+import { ROUNDS, sceneOf, WEBS } from "./scenes.js";
 import { titleOf, TOYS } from "./tricks.js";
 import { bestOf, worthOf } from "./worth.js";
 
@@ -209,6 +209,7 @@ export function plan(event, state, ui, theme) {
       const times = event.timesAll ?? event.times ?? 1;
       // HomeDarts has a scene for the whole screen here, which comes where the hall has none of its own.
       if (event.scene === true) {
+        if (event.trick === WEBS) return { webs: { round: 1 + ((times - 1) % ROUNDS) } };
         const own = sceneOf(event.trick, times);
         if (!own) return undefined;
         const { points = null } = state.visit;

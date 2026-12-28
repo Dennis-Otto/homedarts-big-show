@@ -403,7 +403,7 @@ function through(stage) {
   all.add(earth, core, land3, roo);
   const dirt = d.set.more.burst(0, base, 1, { fast: 8, wide: 3, fall: 9, life: 1.1, way: [0, 1, 0.3], heat: 0.12, power: 0.8, size: 0.9 });
   return {
-    long: SAYS + 2.4,
+    long: SAYS + 2.2,
     sounds: [
       [DOWN, "boom"],
       [DOWN + 0.05, "motor", { until: POPS - 0.15 }],
