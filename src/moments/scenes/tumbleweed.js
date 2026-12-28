@@ -112,7 +112,8 @@ export function tumbleweed({ toys, all, board, points, value, round, say, up }) 
     seen: [
       [board],
       [dunes],
-      [sign],
+      // On an upright screen it stands at the edge, and its words stay in the picture.
+      ...(up ? [] : [[sign]]),
       [tree, 0, RESTS],
       [sun, 0, RESTS],
       [hero, RESTS - 0.3, GOES],
