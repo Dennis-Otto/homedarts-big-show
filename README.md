@@ -24,7 +24,7 @@ A TV final for your dartboard: a skin for the scoreboard of [HomeDarts](https://
 
 ## A show for everybody
 
-You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you. Where HomeDarts has a surprise that isn't in the hall yet, its sticker rests beside the board and covers no score, with a HomeDarts newer than 2.29. With *Party fun* on *Party*, a HomeDarts newer than 2.33 lets some of them grow into a scene that takes the whole hall: a flood with a duck, a waiter who serves a 26, sharks with table manners. When a scene comes back, it goes further than the last time.
+You don't have to hit a 180. Three darts in the 20, three doubles, the same bed three times, your best visit so far: 34 small surprises come when nobody expects them, and one in twenty comes in gold. Darts that go wrong have the best ones. The joke is on the toast, never on you. Where HomeDarts has a surprise that isn't in the hall yet, its sticker rests beside the board and covers no score, with a HomeDarts newer than 2.29. With *Party fun* on *Party*, a HomeDarts newer than 2.33 lets some of them grow into a scene that takes the whole hall: a flood with a duck, a waiter who serves a 26, sharks with table manners. When a scene comes back, it goes further than the last time. A HomeDarts newer than 2.34 has ten more of them, and whoever takes aim for ages is grown over by cobwebs, until the next dart sweeps them away.
 
 A new record of your board stands on the wall of the hall, in the very film of the 180 or the leg that has set it.
 
