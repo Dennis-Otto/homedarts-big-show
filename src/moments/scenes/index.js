@@ -7,3 +7,4 @@ export { news } from "./news.js";
 export { tumbleweed } from "./tumbleweed.js";
 export { overtake } from "./overtake.js";
 export { doors } from "./doors.js";
+export { ambulance } from "./ambulance.js";

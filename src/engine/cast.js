@@ -141,6 +141,11 @@ export function pfeil(toys, { hair = "#ff3b3b", glasses = false, cheeks = true, 
     body.add(arm);
     return arm;
   });
+  // Somebody who sulks, until the mouth opens.
+  one.sulk = () => {
+    smile.position.set(0, 0.71, 0.345);
+    smile.rotation.set(-0.1, 0, 0);
+  };
   one.body = body;
   one.crest = crest;
   one.eyes = eyes;
