@@ -257,7 +257,7 @@ const closer = ({ up, tx }, t, since) => {
   const near = (t - since) * 0.07;
   return {
     shot: 1,
-    ...(up ? { from: [0.6, 0.9, 11.4 - near], to: [0.1, 0.55, 0] } : { from: [tx + 1.9, 0.7, 10.9 - near], to: [tx + 1.6, 0.4, 0] }),
+    ...(up ? { from: [0.6, 0.9, 11.4 - near], to: [0.1, 0.55, 0] } : { from: [tx + 2.35, 0.7, 11 - near], to: [tx + 2.05, 0.4, 0] }),
   };
 };
 
@@ -299,7 +299,7 @@ function declines({ toys, all, d, up, hx, hz, size, device, hero, card }) {
       }
       queue.forEach((one, n) => {
         const comes = clamp((t - 0.95 - n * 0.25) / 0.7);
-        const x = up ? hx + 0.25 + n * 0.5 : hx + 1.75 + n * 1.35;
+        const x = up ? hx + 0.25 + n * 0.5 : hx + 1.65 + n * 1.05;
         const waits = comes === 1 ? Math.max(0, Math.sin(t * 9 + n * 2)) : 0;
         one.position.set(x + (1 - comes) * 5, FLOOR + hops(comes, 3) * 0.4 + waits * 0.1, up ? hz - 1.6 - n * 0.9 : hz - 0.5 - n * 0.3);
         one.rotation.set(0, -0.55, no > 0 ? 0.12 * Math.sin(Math.min(1, no * 3) * Math.PI * 0.5) : 0);
