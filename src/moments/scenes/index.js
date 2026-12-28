@@ -12,3 +12,4 @@ export { terminal } from "./terminal.js";
 export { tightrope } from "./tightrope.js";
 export { search } from "./search.js";
 export { breakfast } from "./breakfast.js";
+export { slide } from "./slide.js";

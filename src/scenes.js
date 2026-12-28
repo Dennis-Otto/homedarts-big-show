@@ -18,6 +18,7 @@ export const BUILT = [
   "tightrope",
   "search",
   "breakfast",
+  "slide",
 ];
 
 const ROUNDS = 3;
