@@ -19,7 +19,7 @@ export const TITLES = `
   .third > * { animation: slide .5s cubic-bezier(.2, 1, .3, 1) var(--d, 0s) both; }
   .third > :nth-child(2) { --d: .1s; } .third > :nth-child(3) { --d: .2s; }
   @keyframes slide { from { translate: calc(var(--u) * -9) 0; opacity: 0; } }
-  .loud { --size: min(calc(var(--u) * var(--h, 7)), calc(84cqw / var(--n, 1))); position: absolute; left: 50%; bottom: calc(var(--u) * 3.4); translate: -50% 0; text-align: center; font-size: var(--size); white-space: nowrap; transform-origin: 50% 80%; animation: pop .55s cubic-bezier(.2, 1.5, .4, 1) both, sway 1.6s ease-in-out .55s infinite alternate; }
+  .loud { --size: min(calc(var(--u) * var(--h)), calc(84cqw / var(--n, 1))); position: absolute; left: 50%; bottom: calc(var(--u) * 3.4); translate: -50% 0; text-align: center; font-size: var(--size); white-space: nowrap; transform-origin: 50% 80%; animation: pop .55s cubic-bezier(.2, 1.5, .4, 1) both, sway 1.6s ease-in-out .55s infinite alternate; }
   .loud span { display: block; width: max-content; margin: 0 auto; background: var(--c); color: #07080c; padding: .12em .5em .14em; clip-path: polygon(.24em 0, 100% 0, calc(100% - .24em) 100%, 0 100%); }
   .loud span + span { margin-top: -.1em; }
   .loud small { display: block; width: max-content; margin: calc(var(--u) * -.5) auto 0; font-size: max(.34em, calc(var(--u) * 2)); background: #090a11f2; color: #f5f7fc; padding: .42em 1.1em; clip-path: polygon(.4em 0, 100% 0, calc(100% - .4em) 100%, 0 100%); letter-spacing: .05em; }
@@ -90,12 +90,12 @@ export class Titles {
   }
 
   // The title of a surprise, which is never wider than the picture.
-  loud(key, text, color, below) {
+  loud(key, text, color, below, high = 7) {
     this.show(key, (root) => {
       const box = el("div", "loud", root);
       box.style.setProperty("--c", color);
       const lines = this.linesOf(text);
-      if (lines.length > 2) box.style.setProperty("--h", "5");
+      box.style.setProperty("--h", String(high));
       box.style.setProperty("--n", (Math.max(...lines.map(wideOf)) + 1).toFixed(2));
       for (const line of lines) el("span", "", box).textContent = line;
       if (below) el("small", "", box).textContent = below;

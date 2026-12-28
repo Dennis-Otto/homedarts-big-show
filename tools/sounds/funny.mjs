@@ -262,6 +262,31 @@ export const FUNNY = {
     track.add(bell(2489, 1.1, { hard: 1.2 }), 0.008, 0.5, 0.4);
     track.add(bell(5200, 0.4), 0, 0.2);
   }),
+  // Glass that gets a crack: dry, and with a little ring.
+  crack: small(-19, 0.7, (track, chance) => {
+    for (let n = 0; n < 16; n += 1)
+      track.add(filter(burst(chance, 0.05, 90), "band", chance.span(1600, 6200), 1.6), 0.24 * chance() ** 2.2, chance.span(0.7, 1.9), chance.span(-0.5, 0.5));
+    for (let n = 0; n < 7; n += 1)
+      track.add(bell(chance.span(2400, 7000), 0.3, { hard: 1.7 }), 0.02 + chance() * 0.14, chance.span(0.08, 0.24), chance.span(-0.6, 0.6));
+  }),
+  // And glass that comes down, all of it.
+  shatter: small(
+    -17,
+    2.2,
+    (track, chance) => {
+      track.add(filter(burst(chance, 0.5, 9), "high", 1400), 0, 0.8);
+      for (let n = 0; n < 90; n += 1)
+        track.add(
+          bell(1900 + 6800 * chance() ** 1.4, chance.span(0.12, 0.5), { hard: 1.6 }),
+          1.45 * chance() ** 1.7,
+          chance.span(0.06, 0.26),
+          chance.span(-0.9, 0.9),
+        );
+      for (let n = 0; n < 34; n += 1)
+        track.add(filter(burst(chance, 0.04, 100), "band", chance.span(1500, 6500), 1.5), 1.2 * chance() ** 1.5, chance.span(0.4, 1.4), chance.span(-0.8, 0.8));
+    },
+    { long: 1.2 },
+  ),
   coin: small(-21, 1, (track) => {
     track.add(bell(note("B5"), 0.12, { hard: 0.6 }), 0, 0.7);
     track.add(bell(note("E6"), 0.8, { hard: 0.6 }), 0.08, 0.7);

@@ -58,8 +58,11 @@ export function scene(d, { scene: name, round = 1, darts, color, value = null, t
       const { shock = null } = now;
       stage.film.set.shock.value = shock !== null && t > shock && t < shock + 0.4 ? [0.5, 0.6, (t - shock) * 2, 0.03 * (1 - (t - shock) / 0.4)] : CALM;
       set.metals.shine(t * 0.5);
-      if (now.title) d.titles.loud(`scene ${now.title.text}`, now.title.text, now.title.color ?? color, now.title.below);
-      else d.titles.off();
+      if (now.title) {
+        // It is the joke, so it is larger than the name of a small surprise.
+        const { text, color: tint = color, below } = now.title;
+        d.titles.loud(`scene ${text}`, text, tint, below, [9.5, 7.5, 5.5][d.titles.linesOf(text).length - 1]);
+      } else d.titles.off();
     },
     end() {
       all.removeFromParent();
