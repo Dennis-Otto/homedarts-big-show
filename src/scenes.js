@@ -23,6 +23,11 @@ export const BUILT = [
   "lift",
   "bonus",
   "snores",
+  "video",
+  "chair",
+  "notice",
+  "duel",
+  "award",
 ];
 
 export const ROUNDS = 3;
@@ -49,6 +54,11 @@ export const TURNS = {
   snoring_board: { scenes: ["snores"] },
   double_trouble: { scenes: ["shop"] },
   closed_shop: { scenes: ["shop"] },
+  wire: { scenes: ["video"] },
+  deck_chair: { scenes: ["chair"] },
+  fallen_dart: { scenes: ["notice"] },
+  duel: { scenes: ["duel"] },
+  last_place: { scenes: ["award"] },
 };
 
 // The scene of the hall for a surprise that comes this often in an evening, and its round; null where the hall has none.

@@ -17,3 +17,8 @@ export { shop } from "./shop.js";
 export { lift } from "./lift.js";
 export { bonus } from "./bonus.js";
 export { snores } from "./snores.js";
+export { video } from "./video.js";
+export { chair } from "./chair.js";
+export { notice } from "./notice.js";
+export { duel } from "./duel.js";
+export { award } from "./award.js";

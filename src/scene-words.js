@@ -186,6 +186,65 @@ const WORDS = {
   cobwebs_1: ["Still alive.", "Er lebt noch.", "Sigue vivo.", "Toujours en vie.", "Hij leeft nog."],
   cobwebs_2: ["No rush.", "Keine Eile.", "Sin prisa.", "Rien ne presse.", "Geen haast."],
   cobwebs_3: ["I think …|now.", "Ich glaube …|jetzt.", "Creo que …|ya.", "Je crois …|que là.", "Volgens mij …|nu."],
+  // video
+  var_title: ["VAR CHECK", "VAR PRÜFT", "REVISIÓN VAR", "VAR EN COURS", "VAR KIJKT"],
+  var_no_1: ["NO HIT", "KEIN TREFFER", "NO ENTRA", "PAS DEDANS", "NIET RAAK"],
+  var_no_2: ["STILL NO HIT", "IMMER NOCH NICHT", "SIGUE SIN ENTRAR", "TOUJOURS PAS", "NOG STEEDS NIET"],
+  var_no_3: ["THE WIRE SAYS NO", "DER DRAHT SAGT NEIN", "EL ALAMBRE DICE NO", "LE FIL DIT NON", "DE DRAAD ZEGT NEE"],
+  var_why_1: ["By a wire.", "Um einen Draht.", "Por un alambre.", "À un fil près.", "Op een draadje na."],
+  var_why_2: ["Not even in slow motion.", "Auch in Zeitlupe nicht.", "Ni a cámara lenta.", "Même au ralenti.", "Ook niet in slow motion."],
+  var_why_3: ["It was there.", "Er war dabei.", "Estaba allí.", "Il était là.", "Die was erbij."],
+  // chair
+  chair_sign: ["{n} ahead", "{n} voraus", "{n} de ventaja", "{n} d’avance", "{n} voor"],
+  chair_1: [
+    "Wake me when|you catch up.",
+    "Weckt mich, wenn|ihr so weit seid.",
+    "Despertadme cuando|lleguéis hasta aquí.",
+    "Réveillez-moi quand|vous serez là.",
+    "Maak me wakker|als jullie er zijn.",
+  ],
+  chair_2: [
+    "Anybody still|back there?",
+    "Ist da hinten|noch jemand?",
+    "¿Queda alguien|ahí atrás?",
+    "Il y a encore|quelqu’un derrière ?",
+    "Is daar achter|nog iemand?",
+  ],
+  chair_3: ["Just five more|minutes …", "Nur noch|fünf Minuten …", "Cinco minutitos|más…", "Encore cinq|petites minutes…", "Nog vijf|minuutjes …"],
+  // notice
+  notice_letter: ["NOTICE", "KÜNDIGUNG", "RENUNCIA", "DÉMISSION", "ONTSLAG"],
+  notice_1: ["I quit.", "Ich kündige.", "Lo dejo.", "Je démissionne.", "Ik stop ermee."],
+  notice_2: ["This time|I mean it.", "Diesmal|wirklich.", "Esta vez|va en serio.", "Cette fois,|c’est sérieux.", "Deze keer|echt."],
+  notice_3: [
+    "Without me, there|are only two of you.",
+    "Ohne mich seid ihr|nur noch zu zweit.",
+    "Sin mí, solo|quedáis dos.",
+    "Sans moi, vous|n’êtes plus que deux.",
+    "Zonder mij zijn|jullie met z’n tweeën.",
+  ],
+  // duel
+  duel_1: [
+    "One of you has to|hit something today.",
+    "Einer muss heute|noch treffen.",
+    "Hoy alguno tendrá|que acertar.",
+    "Il faudra bien que|l’un de vous touche.",
+    "Eén van jullie moet|vandaag nog raken.",
+  ],
+  duel_2: [
+    "Two aim.|Nobody hits.",
+    "Zwei zielen.|Keiner trifft.",
+    "Dos apuntan.|Nadie acierta.",
+    "Deux visent.|Personne ne touche.",
+    "Twee mikken.|Niemand raakt.",
+  ],
+  duel_3: ["Shall we just|be friends?", "Wollen wir uns|vertragen?", "¿Y si hacemos|las paces?", "Et si on faisait|la paix ?", "Zullen we het|goedmaken?"],
+  duel_bang: ["BANG", "PENG", "PUM", "PAN", "PANG"],
+  // award
+  award_place: ["PLACE {n} OF {n}", "PLATZ {n} VON {n}", "PUESTO {n} DE {n}", "PLACE {n} SUR {n}", "PLAATS {n} VAN {n}"],
+  award_3: ["Bronze!", "Bronze!", "¡Bronce!", "Du bronze !", "Brons!"],
+  award_more: ["Almost bronze!", "Fast Bronze!", "¡Casi bronce!", "Presque du bronze !", "Bijna brons!"],
+  award_2nd: ["Small, but all yours.", "Klein, aber deiner.", "Pequeña, pero tuya.", "Petite, mais à toi.", "Klein, maar van jou."],
+  award_3rd: ["“I’d like to thank the wall.”", "„Ich danke der Wand.“", "«Doy las gracias a la pared.»", "« Je remercie le mur. »", "‘Ik bedank de muur.’"],
 };
 
 const LANGUAGES = ["en", "de", "es", "fr", "nl"];
