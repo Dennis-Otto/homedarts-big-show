@@ -25,7 +25,7 @@ const [WIDE, HIGH] = [1024, 112];
 function tape(toys, text, long, high) {
   const paint = toys.keep(`tape${text}|${long}|${high}`, () => {
     const canvas = Object.assign(document.createElement("canvas"), { width: WIDE, height: HIGH });
-    const c = canvas.getContext("2d");
+    const c = canvas.getContext("2d", { willReadFrequently: true });
     c.fillStyle = "#ffd21f";
     c.fillRect(0, 0, WIDE, HIGH);
     const words = text.toLocaleUpperCase();
@@ -60,7 +60,16 @@ function tape(toys, text, long, high) {
     // The words are in the middle of the picture.
     map.repeat.set((long * HIGH) / (high * WIDE), 1);
     map.offset.x = 0.5 - map.repeat.x / 2;
-    const made = new MeshStandardMaterial({ map, roughness: 0.35, envMapIntensity: 0.5, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.16 });
+    // With `transparent` it has the shader of all other words: one of its own would hold up the picture when the tape comes.
+    const made = new MeshStandardMaterial({
+      map,
+      transparent: true,
+      roughness: 0.35,
+      envMapIntensity: 0.5,
+      emissive: "#ffffff",
+      emissiveMap: map,
+      emissiveIntensity: 0.16,
+    });
     made.addEventListener("dispose", () => map.dispose());
     return made;
   });

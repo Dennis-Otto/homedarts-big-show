@@ -102,7 +102,7 @@ function receiptOf(toys, text) {
   const paint = toys.keep(`receipt${text}`, () => {
     const [w, h] = [600, 115];
     const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h * count });
-    const c = canvas.getContext("2d");
+    const c = canvas.getContext("2d", { willReadFrequently: true });
     c.fillStyle = "#fffdf4";
     c.fillRect(0, 0, w, h * count);
     c.textBaseline = "alphabetic";
@@ -173,7 +173,7 @@ function receiptOf(toys, text) {
 function loopsOf(toys, places) {
   const paint = toys.keep("printed", () => {
     const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 64 });
-    const c = canvas.getContext("2d");
+    const c = canvas.getContext("2d", { willReadFrequently: true });
     c.fillStyle = "#fffdf4";
     c.fillRect(0, 0, 512, 64);
     c.fillStyle = "#5d6270";

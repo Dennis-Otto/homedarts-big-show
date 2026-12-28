@@ -35,7 +35,7 @@ function poster(toys, [title, note], [w, h]) {
   const one = new Group();
   const picture = toys.keep(`poster${title}`, () => {
     const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 280 });
-    const c = canvas.getContext("2d");
+    const c = canvas.getContext("2d", { willReadFrequently: true });
     c.fillStyle = "#bcd9ea";
     c.fillRect(0, 0, 512, 280);
     TEAM.forEach((color, n) => {

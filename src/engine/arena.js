@@ -195,7 +195,7 @@ export class Wall {
 // Large words on the wall, in rows that run against each other.
 export function wallWords(wall, text, color, { rows = 3, outline = true } = {}) {
   const { canvas, texture } = wall;
-  const c = canvas.getContext("2d");
+  const c = canvas.getContext("2d", { willReadFrequently: true });
   c.clearRect(0, 0, canvas.width, canvas.height);
   const size = canvas.height / rows;
   c.font = `900 ${size * 1.12}px "Big Show", "Arial Black", sans-serif`;

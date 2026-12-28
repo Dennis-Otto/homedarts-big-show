@@ -14,7 +14,7 @@ export function letters(toys, text, { w, h, inks = ["#14151b"], tight = 0.94, up
   const key = `letters${text}|${w}|${h}|${inks.join()}`;
   const paint = toys.keep(key, () => {
     const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(w * SHARP), height: Math.round(h * SHARP) });
-    const c = canvas.getContext("2d");
+    const c = canvas.getContext("2d", { willReadFrequently: true });
     const lines = (upper ? text.toLocaleUpperCase() : text).split("|");
     c.font = FONT(100);
     c.textAlign = "center";
