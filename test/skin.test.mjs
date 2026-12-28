@@ -1118,6 +1118,36 @@ test("the band has a piece for each leg, and enough of each part that no evening
   );
 });
 
+test("the band answers a dart in time, with tones that each bar of a piece has, and a roll goes round in one bar", async () => {
+  const [asked, before] = [[], { fetch: globalThis.fetch, context: globalThis.OfflineAudioContext }];
+  globalThis.fetch = async (address) => (asked.push(new URL(address).pathname.split("/").at(-1)), { ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  globalThis.OfflineAudioContext = class {
+    decodeAudioData = async () => ({ length: 72000, numberOfChannels: 2, getChannelData: () => new Float32Array(72000).fill(0.5) });
+  };
+  const seconds = async (sound) => {
+    const view = new DataView(await sound());
+    return (view.byteLength - 44) / 4 / view.getUint32(24, true);
+  };
+  try {
+    for (const { bpm, answers } of music.pieces) {
+      assert.equal(answers.tones.length, 8, "calm, grow and full have eight bars");
+      for (const bar of answers.tones) {
+        assert.ok(bar.length >= 3 && bar.every((tone, n) => Number.isInteger(tone) && (!n || tone > bar[n - 1])), `${bar} go up`);
+        assert.ok(bar.at(-1) - bar[0] < 12, "the one after the last is the first one, an octave higher");
+      }
+      assert.equal(answers.roll, music.pieces[0].answers.roll, "HomeDarts keeps the roll once for all pieces");
+      assert.ok(Math.abs((await seconds(answers.roll)) - 240 / bpm) < 1e-4);
+      // The silence before the note stays away: 0.12 of 2.25 seconds.
+      assert.ok(Math.abs((await seconds(answers.note)) - 2.13) < 1e-4);
+    }
+  } finally {
+    globalThis.fetch = before.fetch;
+    globalThis.OfflineAudioContext = before.context;
+  }
+  assert.deepEqual([...new Set(asked)].sort(), ["organ-note.m4a", "piano-note.m4a", "roll.m4a", "strings-note.m4a"]);
+  for (const name of asked) assert.ok(names.includes(name), name);
+});
+
 test("everybody plays between two legs and in the leg that decides the match, and HomeDarts knows the rest", () => {
   const side = (legs, sets = 0) => ({ legs, sets });
   const ask = (sides, match = {}, game = {}) =>

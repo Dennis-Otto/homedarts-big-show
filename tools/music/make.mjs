@@ -36,11 +36,14 @@ function resample(data, rate) {
 
 // What goes into the file of a part.
 function quick(name, bus) {
-  const long = Math.min(bus.length, Math.round((PARTS[name].bars * 4 * (60 / BPM) + of(RINGS, name)) * SR));
-  const fade = FADE * SR;
+  const { bars, rings = of(RINGS, name), from = 0, long: whole = bars * 4 * (60 / BPM) + rings } = PARTS[name];
+  const first = Math.round(from * SR);
+  const long = Math.min(bus.length - first, Math.round(whole * SR));
+  // What goes round is as loud at its ends as anywhere.
+  const fade = (from ? 0.01 : FADE) * SR;
   const sides = bus.sides.map((side) =>
     resample(
-      side.slice(0, long).map((x, n) => x * Math.min(1, (long - n) / fade)),
+      side.slice(first, first + long).map((x, n) => x * Math.min(1, (long - n) / fade)),
       of(RATES, name),
     ),
   );
@@ -82,7 +85,7 @@ if (!process.env.PACK)
     const begin = performance.now();
     const piece = PARTS[name].make(Object.keys(PARTS).indexOf(name) + 1);
     const says = [];
-    const track = finish(piece, { target: piece.target, say: (text) => says.push(text) });
+    const track = finish(piece, { target: piece.target, ceiling: piece.ceiling, say: (text) => says.push(text) });
     writeFileSync(files[name], wav(track));
     writeFileSync(join(WAVS, `${name}.quick.wav`), wav(quick(name, track)));
     console.log(

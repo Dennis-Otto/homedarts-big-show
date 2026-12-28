@@ -1,10 +1,12 @@
 /*
  * node tools/music/clash.mjs: which tones rub against each other, half a tone or a ninth of a minor key apart, for longer than a
- * short moment: within each part, and between each melody and the first bars of every part that it may lie over.
+ * short moment: within each part, between each melody and the first bars of every part that it may lie over, and between all of that
+ * and the tones that answer a dart, wherever in a bar it lands.
  */
 import { midi, notes, Song } from "./engine.mjs";
 import { Band } from "./band.mjs";
 import { PARTS } from "./house.mjs";
+import { music } from "../../src/band.js";
 
 const NAMES = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
 const called = (note) => `${NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
@@ -106,3 +108,20 @@ for (const [name, all] of Object.entries(played)) {
   for (const other of Object.keys(played).filter((one) => new RegExp(`^${piece}-(calm|grow|full)`).test(one)))
     for (const text of [...clashes(all, played[other], 4 * bar), ...clashes(played[other], all, 4 * bar)]) console.log(`${name} with ${other}`, text);
 }
+
+// The tones of a dart, as the conductor of HomeDarts plays them: three in a row, each half a beat after the one before.
+const HALF = bar / 8;
+const G5 = midi("G5");
+const names = ["piano", "organ", "strings"];
+music.pieces.forEach(({ answers: { tones } }, n) => {
+  const others = Object.entries(played).filter(([name]) => new RegExp(`^${names[n]}-(calm|grow|full|hook)`).test(name));
+  const rubs = new Set();
+  for (let half = 0; half < 8 * 8; half += 1)
+    for (let place = 0; place < 5; place += 1) {
+      const list = tones[Math.floor(half / 8)];
+      const note = G5 + list[place % list.length] + 12 * Math.floor(place / list.length);
+      const one = [{ who: "dart", at: half * HALF, to: half * HALF + 0.5, note }];
+      for (const [name, all] of others) for (const text of [...clashes(one, all), ...clashes(all, one)]) rubs.add(`${name} ${text}`);
+    }
+  for (const text of rubs) console.log(text);
+});

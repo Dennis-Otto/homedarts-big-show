@@ -11,6 +11,55 @@ const RATES = { hook: 24_000, part: 32_000 };
 const sound = (name) => () => cut(name, { rate: name.includes("hook") ? RATES.hook : RATES.part });
 const files = (name, count) => Array.from({ length: count }, (_, n) => sound(`${name}${n + 1}`));
 const FILLS = files("fill", 2);
+
+/*
+ * What answers a dart: three tones of a note, higher with each dart of the visit, a roll after two triples, and at a bust the record
+ * stops. For each bar of a piece the three tones that fit calm, grow, full and the melodies best, in semitones from a G5. Where a chord
+ * comes early, one of them may rub for a moment, but never for a beat: tools/music/clash.mjs lists each such place.
+ */
+const TONES = {
+  piano: [
+    [-7, -4, -2],
+    [-4, -2, 5],
+    [-7, -4, 0],
+    [-4, -2, 3],
+    [-4, -2, 5],
+    [-4, -2, 3],
+    [-7, -4, -2],
+    [-9, -7, -3],
+  ],
+  organ: [
+    [-10, -3, 0],
+    [-7, -5, 2],
+    [-10, -3, 0],
+    [-5, 0, 4],
+    [-10, -3, 0],
+    [-5, -3, 0],
+    [-10, -3, 0],
+    [-8, -5, -3],
+  ],
+  strings: [
+    [-5, -2, 0],
+    [-7, -2, 2],
+    [-5, 0, 3],
+    [-5, -2, 3],
+    [-5, -2, 0],
+    [-7, -2, 2],
+    [-7, 0, 3],
+    [-5, -1, 2],
+  ],
+};
+// Such a note and the roll begin LEAD seconds after their file does, see tools/music/house.mjs, and of the roll one bar goes round. A file
+// counts its seconds as it plays, faster than the band.
+const LEAD = 0.12;
+const BAR = (4 * 60) / 122;
+const quick = RATES.part / 48_000;
+const answer =
+  (name, seconds = Infinity) =>
+  () =>
+    cut(name, { from: LEAD * quick, seconds: seconds * quick, rate: RATES.part });
+const ROLL = answer("roll", BAR);
+
 const piece = (name) => ({
   bpm: 122,
   parts: {
@@ -23,6 +72,7 @@ const piece = (name) => ({
     win: sound(`${name}-win`),
   },
   hooks: files(`${name}-hook`, 3),
+  answers: { note: answer(`${name}-note`), tones: TONES[name], roll: ROLL },
 });
 
 // From here on a leg is near its end, and HomeDarts knows best what is due: all of the band, the dark end, or the heart.
