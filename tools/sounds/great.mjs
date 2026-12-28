@@ -5,7 +5,7 @@
  */
 import { bell, boom, brass, choir, climb, crash, draw, glide, MOTIF, reed, roll, snare, strings, timpani, tom, whoosh } from "./music.mjs";
 import { cheer, claps, murmur, roar, sigh, whistle } from "./crowd.mjs";
-import { clamp, dice, fade, filter, make, noise, note, RATE, reverb, swell, TAU, Track, warm } from "./dsp.mjs";
+import { cut, clamp, dice, fade, filter, make, noise, note, RATE, reverb, swell, TAU, Track, warm } from "./dsp.mjs";
 
 export const drums = (track, list) => {
   for (const [at, what, loud = 1, pan = 0] of list) {
@@ -162,7 +162,7 @@ const win = (tune) => () => {
     hymn + beat * 13,
   );
   reverb(track, { wet: 0.3, long: 2.5 });
-  return fade(warm(track, 1.25), 11);
+  return cut(fade(warm(track, 1.25), 11, 15), 12.5);
 };
 
 const leg = (tune) => () => {

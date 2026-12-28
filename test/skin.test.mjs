@@ -720,6 +720,21 @@ test("the scenes of the hall take turns and grow as those of HomeDarts do", () =
   assert.equal(BUILT.filter((name) => !Object.keys(TURNS).some((trick) => [1, 4].some((n) => sceneOf(trick, n)?.scene === name))).length, 0);
 });
 
+test("the build takes only spaces and comments out of the shaders of three.js", async () => {
+  const { shadersOf, tightShaders } = await import("../tools/tight.mjs");
+  const code = readFileSync(new URL("../node_modules/three/build/three.module.js", import.meta.url), "utf8");
+  const [before, after] = [shadersOf(code), shadersOf(tightShaders(code))];
+  assert.ok(before.length > 100);
+  // Word by word, so nothing grows together: "a - -b" stays three signs, and "#define A (x)" keeps its space.
+  const words = (glsl) =>
+    glsl
+      .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ")
+      .replace(/^\s*#define \w+(?=\()/gm, "$&@")
+      .match(/[\w.]+|\+\+|--|[^\s\w]/g);
+  before.forEach((glsl, n) => assert.deepEqual(words(after[n]), words(glsl)));
+  assert.ok(after.join("").length < before.join("").length * 0.9);
+});
+
 test("a surprise with a scene of HomeDarts is left to the card, and without one the toy comes as before", async () => {
   const { moment } = await import("../src/parts.js");
   const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0 };

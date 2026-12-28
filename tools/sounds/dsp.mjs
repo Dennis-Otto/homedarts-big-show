@@ -269,6 +269,12 @@ export function master(track, target, ceiling = -1.2) {
 }
 
 export const fade = (track, from, to = track.seconds) => track.each((x, t) => x * (t < from ? 1 : Math.max(0, 1 - (t - from) / (to - from)) ** 1.6));
+// Leaves out an end that nobody hears.
+export function cut(track, seconds) {
+  const short = new Track(seconds);
+  for (const side of ["left", "right"]) short[side].set(track[side].subarray(0, short.length));
+  return fade(short, seconds - 0.3);
+}
 export const note = (name) => {
   const [, letter, sharp, octave] = /^([A-G])([#b]?)(\d)$/.exec(name);
   const step = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[letter] + { "#": 1, b: -1, "": 0 }[sharp] + (Number(octave) - 4) * 12;
