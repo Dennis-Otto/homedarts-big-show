@@ -4,9 +4,9 @@
  * bars, from a small beat to everybody, and melodies of four bars that go over any of them: so in the first four bars of a piece, the
  * chords are always the same. HomeDarts puts it together, bar by bar, as the leg goes.
  */
-import { midi } from "./engine.mjs";
-import { tom } from "./players.mjs";
-import { Band } from "./band.mjs";
+import { midi, tone } from "./engine.mjs";
+import { piano, snare, tom, vibes } from "./players.mjs";
+import { Band, BPM } from "./band.mjs";
 
 const times = (count, text) => Array(count).fill(text).join(" ");
 
@@ -51,7 +51,7 @@ const SMALL = {
 const MORE = { piano: -24, pad: -26.5, conga: -29.5, voice: -26, organ: -24.5, stab: -25 };
 
 /* One part: so many bars, how loud its file is, and who plays what. `alone` is a melody without its band. */
-const part = (bars, target, levels, play, { alone = false, tail } = {}) => ({
+const part = (bars, target, levels, play, { alone = false, tail, ceiling } = {}) => ({
   bars,
   make: (seed) => {
     const band = new Band(bars, { seed, tail });
@@ -62,6 +62,7 @@ const part = (bars, target, levels, play, { alone = false, tail } = {}) => ({
       song: band.song,
       score,
       target,
+      ceiling,
       tilt: [
         ["bell", 58, 0.8, -2],
         ["highshelf", 9500, 0.7, -1],
@@ -904,10 +905,76 @@ const STRINGS = {
 };
 
 // The files, by their names.
+/*
+ * ---- What answers a dart ----
+ * One note for each piece, a G5, which HomeDarts plays higher and lower: src/band.js says which tones fit which bar. And a roll on a
+ * snare, eight strokes a beat: of its three bars, the middle one goes into the file, with what still rings from the bar before, so it
+ * goes round without a seam. Both begin LEAD seconds after their file does, and src/band.js leaves that out: an AAC loses the first
+ * hundredth of a second, and with it the hammer of a piano.
+ */
+const LEAD = 0.12;
+const BEAT = 60 / BPM;
+const NOTE = midi("G5");
+const single = (play) => ({
+  ...part(0.25, -23, {}, (b) => play((sound, gain) => b.song.bus("piano").put(sound, LEAD, gain)), { alone: true, tail: 0.4, ceiling: -6 }),
+  rings: 0.7,
+});
+const NOTES = {
+  piano: single((put) => {
+    put(piano(NOTE, 0.5, { vel: 0.7 }), 1);
+    put(piano(NOTE + 12, 0.3, { vel: 0.5 }), 0.3);
+  }),
+  organ: single((put) => {
+    put(vibes(NOTE, 0.6, { vel: 0.9 }), 1);
+    put(piano(NOTE, 0.3, { vel: 0.8 }), 0.35);
+  }),
+  strings: single((put) =>
+    put(
+      tone(NOTE, 0.3, {
+        osc: [
+          ["saw", 1, 1],
+          ["saw", 1, 0.8, 9],
+          ["pulse", 2, 0.3],
+        ],
+        voices: 3,
+        detune: 12,
+        wide: 0.6,
+        cut: 1300,
+        env: 2.2,
+        fd: 0.18,
+        fs: 0.15,
+        q: 1.2,
+        a: 0.003,
+        d: 0.3,
+        s: 0.35,
+        r: 0.16,
+        vel: 0.95,
+        seed: 5,
+      }),
+      1,
+    ),
+  ),
+};
+const STROKES = 32;
+const ROLL = {
+  ...part(3, -17, { clap: -20 }, (b) => {
+    for (let n = 0; n < 3 * STROKES; n += 1) {
+      const place = n % STROKES;
+      const loud = place % 8 === 0 ? 1 : place % 4 === 0 ? 0.74 : [0.5, 0.62, 0.54, 0.66][place % 4];
+      b.song.bus("clap").put(snare({ hz: 200 + (place % 2) * 8, long: 0.09, seed: (place % 7) + 1 }), (n / 8) * BEAT, loud, place % 2 ? 0.12 : -0.12);
+    }
+  }),
+  // In seconds: where it is cut.
+  from: 4 * BEAT - LEAD,
+  long: 4 * BEAT + 2 * LEAD,
+};
+
 const named = (name, one) => (Array.isArray(one) ? one.map((part, n) => [`${name}${n + 1}`, part]) : [[name, one]]);
 export const PARTS = Object.fromEntries([
   ...Object.entries({ piano: PIANO, organ: ORGAN, strings: STRINGS }).flatMap(([piece, parts]) =>
     Object.entries(parts).flatMap(([name, one]) => named(`${piece}-${name.replace("hooks", "hook")}`, one)),
   ),
   ...named("fill", FILLS),
+  ...Object.entries(NOTES).map(([piece, one]) => [`${piece}-note`, one]),
+  ["roll", ROLL],
 ]);
