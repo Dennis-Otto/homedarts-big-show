@@ -345,6 +345,22 @@ export const FUNNY = {
       }),
     );
   }),
+  // The one cricket that is still there when nobody claps.
+  cricket: small(
+    -27,
+    0.8,
+    (track) => {
+      for (const at of [0.01, 0.36])
+        for (let n = 0; n < 3; n += 1)
+          track.add(
+            make(0.05, (t) => Math.sin(TAU * 4300 * t) * Math.sin((t / 0.05) * Math.PI) ** 2),
+            at + n * 0.062,
+            0.4,
+            0.3,
+          );
+    },
+    { long: 0.5 },
+  ),
   water: small(-22, 2.4, (track, chance) => {
     track.add(
       filter(filter(noise(2.2, chance), "band", 1500, 0.6), "low", 4200).map((x, n) => x * swell(n / 48000, 0.05, 1.7, 0.4, 1)),
