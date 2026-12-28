@@ -3,7 +3,7 @@
  * the wrong one, where the neighbour has a bath. The number that it is looking for has waited next door all the time. The second
  * time it wakes the other neighbour as well, and the third time the number has moved.
  */
-import { Group } from "three";
+import { Group, InstancedMesh, Matrix4 } from "three";
 import { duck, pfeil } from "../../engine/cast.js";
 import { bubble, placard } from "../../engine/signs.js";
 import { clamp, FLOOR, hit, into, land, mix, out, smooth } from "../kit.js";
@@ -15,6 +15,14 @@ const AROUND = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 
 const COLORS = ["#1f9fb8", "#d9402f", "#3f9a4d"];
 const [W, H, DEEP] = [1.95, 3, 1.3];
 const NEVER = 99;
+
+// The same thing at many places, drawn in one go.
+function crowd(thing, places) {
+  const all = new InstancedMesh(thing.geometry, thing.material, places.length);
+  const { x, y, z } = thing.scale;
+  places.forEach(([a, b, c], n) => all.setMatrixAt(n, new Matrix4().makeScale(x, y, z).setPosition(a, b, c)));
+  return all;
+}
 
 // A number with eyes on top, for somebody who lives behind a door.
 function somebody(toys, number, color) {
@@ -34,8 +42,12 @@ function show(toys, number, color, walls, hinge) {
   const bulb = toys.paint("#fff3c4", { glow: 1.6, rough: 0.3 });
   for (const side of [-1, 1]) one.add(toys.brick(0.3, H + 0.3, 0.42, 0.08, paint, [side * (W / 2 + 0.15), (H + 0.3) / 2, 0]));
   one.add(toys.brick(W + 0.6, 0.3, 0.42, 0.08, paint, [0, H + 0.15, 0]));
-  for (let n = 0; n < 6; n += 1) for (const side of [-1, 1]) one.add(toys.ball(0.07, bulb, [side * (W / 2 + 0.15), 0.3 + n * 0.56, 0.22]));
-  for (let n = 0; n < 4; n += 1) one.add(toys.ball(0.07, bulb, [(n - 1.5) * 0.56, H + 0.15, 0.22]));
+  one.add(
+    crowd(toys.ball(0.07, bulb), [
+      ...[-1, 1].flatMap((side) => Array.from({ length: 6 }, (_, n) => [side * (W / 2 + 0.15), 0.3 + n * 0.56, 0.22])),
+      ...[-1.5, -0.5, 0.5, 1.5].map((n) => [n * 0.56, H + 0.15, 0.22]),
+    ]),
+  );
   const room = toys.paint(walls.color, { rough: 0.8, light: 0.5, glow: walls.glow });
   one.add(
     toys.box(W, H, 0.06, room, [0, H / 2, -DEEP]),

@@ -102,6 +102,7 @@ function clinic(toys, text) {
       const who = nurse(toys);
       who.scale.setScalar(0.52);
       who.at = [x, y];
+      who.traverse((part) => (part.castShadow = false));
       one.add(who);
       return who;
     }),
