@@ -132,8 +132,8 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
     ],
     sounds: [
       [OPENS, "whoosh"],
-      [OPENS + 0.8, "roll", { until: FOUND }],
-      [FOUND, "drum"],
+      // Its boom comes after a short roll, just as the light finds the last one.
+      [FOUND - 0.62, "drum"],
       [MEDAL, "tada"],
       [MEDAL + 0.35, "coin"],
       ...(round === 2 ? [[MORE + 0.95, "ding"]] : []),

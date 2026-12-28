@@ -135,7 +135,6 @@ export function video({ d, toys, all, on, board, darts, round, say, up, own }) {
       flown.fly({ ...pose, part: Math.min(1, part), after: t < GOES ? 9 : Math.max(0, (t - THERE) * 0.5), from: [x - 0.5, y - 0.7, 5] });
       const lit = smooth(t, THERE + 0.1, THERE + 0.3) * (1 - smooth(t, back, back + 0.2));
       wire.visible = lit > 0;
-      wire.scale.z = ring ? 1 : wire.scale.z;
       const wakes = round > 2 ? land(t, SAYS - 0.5, SAYS - 0.1, 0.2) * (1 - smooth(t, back, back + 0.1)) : 0;
       face.visible = wakes > 0;
       const shakes = wave(t, 13) * smooth(t, SAYS, SAYS + 0.1) * (1 - smooth(t, SAYS + 0.95, SAYS + 1.1));

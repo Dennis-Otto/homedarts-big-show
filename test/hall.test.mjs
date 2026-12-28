@@ -13,6 +13,7 @@ import { Cobwebs } from "../src/moments/cobwebs.js";
 import * as moments from "../src/moments/index.js";
 import * as scenes from "../src/moments/scenes/index.js";
 import { NOBODY } from "../src/places.js";
+import { sounds } from "../src/sounds.js";
 import { BUILT } from "../src/scenes.js";
 import { themeOf } from "../src/theme.js";
 import { labUi } from "../tools/lab/ui.js";
@@ -336,7 +337,10 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
       const moment = director.open(moments.scene, { ...about, scene, round, darts: thrown }, room);
       const what = `${scene} ${round}`;
       assert.ok(moment.long >= 3 && moment.long <= 8, `${what} lasts ${moment.long} seconds`);
-      for (const [when] of moment.sounds) assert.ok(when >= 0 && when < moment.long, `${what}: a sound at ${when}`);
+      for (const [when, name] of moment.sounds) {
+        assert.ok(when >= 0 && when < moment.long, `${what}: a sound at ${when}`);
+        assert.ok(name in sounds, `${what}: HomeDarts doesn't know the sound ${name}`);
+      }
       for (let time = 0; time < moment.long; time += 0.25) {
         director.move(0.25);
         stage.draw(time);

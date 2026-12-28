@@ -180,7 +180,7 @@ const WORDS = {
   bonus_3: ["Customer|of the month.", "Kunde|des Monats.", "Cliente|del mes.", "Client|du mois.", "Klant|van de maand."],
   // snores
   snores_1: ["Please do|not wake.", "Bitte nicht|wecken.", "No despertar,|por favor.", "Ne pas|réveiller.", "Niet wakker|maken."],
-  snores_2: ["Five more|minutes.", "Noch fünf|Minuten.", "Cinco|minutos más.", "Encore cinq|minutes.", "Nog vijf|minuten."],
+  snores_2: ["Not today.", "Heute nicht.", "Hoy no.", "Pas aujourd’hui.", "Vandaag niet."],
   snores_3: ["Good night.", "Gute Nacht.", "Buenas noches.", "Bonne nuit.", "Welterusten."],
   // cobwebs
   cobwebs_1: ["Still alive.", "Er lebt noch.", "Sigue vivo.", "Toujours en vie.", "Hij leeft nog."],
