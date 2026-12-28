@@ -4,7 +4,7 @@
  */
 
 // What the hall has, by the name of its file in moments/scenes/.
-export const BUILT = ["crack", "phoenix", "flood", "hundred", "news", "tumbleweed", "overtake", "doors", "ambulance"];
+export const BUILT = ["crack", "phoenix", "flood", "hundred", "news", "tumbleweed", "overtake", "doors", "ambulance", "terminal"];
 
 const ROUNDS = 3;
 // The scenes of a surprise take turns, and each comes three times in an evening: the second and the third time, it has grown.
@@ -19,7 +19,7 @@ export const TURNS = {
   slide: { scenes: ["slide"], every: 2 },
   nine_lives: { scenes: ["tightrope"], every: 2 },
   breakfast: { scenes: ["breakfast"] },
-  overtake: { scenes: ["overtake"] },
+  overtake: { scenes: ["overtake", "terminal"] },
   first_dart_bust: { scenes: ["terminal"] },
   serial_bust: { scenes: ["flood"] },
   phoenix: { scenes: ["phoenix"] },

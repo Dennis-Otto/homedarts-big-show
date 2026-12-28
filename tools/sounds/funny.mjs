@@ -333,6 +333,22 @@ export const FUNNY = {
       0.3,
     );
   }),
+  // Somebody who liked the food.
+  burp: small(
+    -19,
+    0.62,
+    (track, chance) => {
+      let turn = 0;
+      const lips = make(0.5, (t) => {
+        turn += (TAU * (112 - 70 * t + 9 * Math.sin(TAU * 13 * t))) / 48000;
+        const beat = Math.max(0, Math.sin(turn)) ** 3;
+        return (beat * 2 - 0.6 + 0.3 * beat * (chance() * 2 - 1)) * (0.65 + 0.35 * Math.sin(TAU * 21 * t)) * swell(t, 0.02, 0.28, 0.2, 1);
+      });
+      track.add(filter(lips, "band", 430, 1.1), 0, 1.5);
+      track.add(filter(lips, "band", 1050, 1.6), 0, 0.7);
+    },
+    { long: 0.5 },
+  ),
   // A balloon that lets go: lips of rubber, and what is left of the air.
   pfff: small(-20, 2.1, (track, chance) => {
     let phase = 0;
