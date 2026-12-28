@@ -15,16 +15,16 @@ Ein TV-Finale für dein Dartboard: ein Skin für die Anzeigetafel von [HomeDarts
 ## Ein Abend mit Big Show
 
 1. **Die Halle ist dunkel.** Scheinwerfer suchen die Bühne ab, und jeder Spieler läuft ein, den Namen in Buchstaben aus Metall.
-2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute, und vom ersten Dart an läuft leise Musik.
-3. **Es wird ernst.** Je näher das Leg, desto mehr ist von der Musik da: Erst kommt der Bass nach vorn, dann setzen Trommeln ein, dann spielt die Melodie in voller Stärke.
+2. **Das Spiel.** Die Darts stecken dort, wo deine wirklich gelandet sind, der Stand dreht sich weiter, und das Licht der Halle neigt sich zu dem, der vorn liegt. Dahinter reden Leute, und vom ersten Moment an spielt eine Band House, mit einem Beat, der nach Party klingt.
+3. **Es wird ernst.** Je näher das Leg, desto mehr von der Band spielt mit. Nach einer 180, zwischen zwei Legs und in dem Leg, das das Match entscheidet, spielen alle, und das Licht der Halle geht mit dem Beat.
 4. **Ein Dart zum Match.** Die Halle wird dunkel, ein einziges Licht steht auf dem Feld, das gewinnt, und du hörst nur noch ein Herz. Daneben: einen Atemzug lang ist gar nichts zu hören. Getroffen: alles explodiert.
-5. **Das Finale.** Dein Name in Gold, so hoch, wie die Halle es zulässt. Dann kommen die Figuren eures Abends noch einmal auf die Bühne und verbeugen sich mit dem Sieger.
+5. **Das Finale.** Dein Name in Gold, so hoch, wie die Halle es zulässt. Die Band spielt ein Lied für dich, und die Figuren eures Abends kommen noch einmal auf die Bühne und verbeugen sich mit dem Sieger.
 
 <img src="pictures/de/moments.jpg" alt="Vier Bilder: die dunkle Halle mit einem Licht auf dem Bull und den Worten Zum Match, eine goldene 180 zwischen Feuer und Papier, der Name Alex in Gold, und davor in einer Reihe die Figuren des Abends, in der Mitte ein Dart mit Krone" width="100%">
 
 ## Eine Show für alle
 
-Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich.
+Eine 180 brauchst du dafür nicht. Drei Darts in die 20, drei Doubles, dreimal dasselbe Feld, deine beste Aufnahme bisher: 34 kleine Überraschungen kommen dann, wenn keiner damit rechnet, und jede zwanzigste kommt in Gold. Die besten gibt es, wenn etwas danebengeht. Der Witz geht auf den Toast, nie auf dich. Hat HomeDarts eine Überraschung, die es in der Halle noch nicht gibt, liegt ihr Sticker neben dem Board und verdeckt keinen Punktestand, mit einem HomeDarts nach 2.29.
 
 Ein neuer Rekord deines Boards steht an der Wand der Halle, gleich im Film der 180 oder des Legs, die ihn gebracht haben.
 
@@ -59,7 +59,7 @@ X01, alle sechs Arten von Cricket, Killer, Golf, Baseball und alle anderen Party
 | **Farben der Halle** | Gold und Violett, Neon, Eis oder Feuer |
 | **Kamera** | Ruhig, lebendig oder wild |
 | **Das Publikum ist zu hören** | Leute, die zwischen den Darts reden |
-| **Musik, die mit dem Leg wächst** | Leise vom ersten Dart an, und voller, je näher das Leg |
+| **Musik, die mit dem Leg wächst** | Erst klein, und voller, je näher das Leg. **Ton & Show** in HomeDarts hat eine Lautstärke dafür |
 
 Welche Momente sich zeigen, wie oft Überraschungen kommen und ob misslungene Darts geneckt werden dürfen, stellst du in der Karte ein, für jeden Look.
 
@@ -87,7 +87,9 @@ skin_big-show:
 
 - **Der Caller geht vor.** Musik, Publikum und große Momente treten weit zurück, während er spricht.
 - **Das Spiel wartet nie.** Der nächste Dart, ein Tippen oder ein Zurücknehmen beendet jeden Moment.
-- **4 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, und dein Browser behält sie. Aus dem Internet kommt nichts.
+- **8 MB, einmal.** Das erste Bild braucht 0,3 MB. Die Halle und ihre Töne laden dahinter, 4 MB, und die Musik, noch einmal 4 MB, Stück für Stück, während ihr spielt. Dein Browser behält sie. Aus dem Internet kommt nichts.
+- **Drei Stücke, eins für jedes Leg,** jedes in seiner eigenen Tonart und mit seinem eigenen Instrument vorn: Klavier, Orgel, Streicher. Alle acht Takte dreht das Schlagzeug, und ab und zu kommt eine Melodie dazu, damit auch ein langer Abend frisch bleibt.
+- **Wer die Band nicht hört:** Ein altes Tablet mit nur 1 GB Arbeitsspeicher, ein Fernseher mit Cast, wer jeden Dart angesagt bekommt, und ein HomeDarts bis 2.29, das diese Musik noch nicht kennt, haben wie bisher die leiseren Schichten der Halle aus Bass, Trommeln und Melodie; ein Browser, der Daten spart, und ein Handy unterwegs bekommen das Foto, ohne Musik.
 - **60 Bilder pro Sekunde** auf einem Rechner mit Grafikkarte. Ein kleineres Gerät verzichtet von selbst auf den Dunst, den Spiegel im Boden und jedes zweite Bild, eins nach dem anderen, und holt sie zurück, sobald es wieder Luft hat. Solange niemand wirft, reicht die Hälfte der Bilder, das spart Strom. Board und Punkte sind immer so scharf wie dein Bildschirm.
 - **Kein Licht blitzt** öfter als dreimal pro Sekunde. In einem großen Moment fliegt die Kamera, und große Buchstaben ziehen dicht vorbei; dann kann sich ein Teil des Bildes etwa eine Sekunde lang öfter ändern. Wenn dir das nicht guttut, stell auf deinem Gerät weniger Bewegung ein: Dann steht alles still.
 - **Deine eigenen Filme gehen vor:** Ein [Film von dir](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) zur 180 läuft anstelle von diesem hier.
@@ -105,6 +107,7 @@ Alles entsteht aus Code, nichts hat jemand anderes aufgenommen oder gezeichnet: 
 | `src/moments` | Was geschieht: ein Drehbuch für jeden großen Moment und jede Überraschung, als Funktion der Zeit |
 | `src/type` | Die Schrift, als Striche |
 | `tools/sounds` | Das Orchester, das Publikum und jeder Ton |
+| `tools/music` | Die Band: ihre Instrumente und ihre drei Stücke House, Note für Note |
 | `dist` | Was dein Browser bekommt, aus alldem gemacht |
 
 ```sh
@@ -116,6 +119,7 @@ npm run look -- breakfast 0.8 '{"times":3}'
 npm run sheet -- after                    # jeder Moment und jede Überraschung auf SIZE=1080x1920, in try/after.html
 npm run edges                             # was abgeschnitten ist, auf acht Formen von Bildschirmen: nichts
 npm run sounds -- ding                    # ein Ton oder alle; LOOK=1 sagt, wie laut
+npm run music -- piano-calm               # ein Teil der Band oder alle
 npm run type && npm run plates            # die Schrift und die Fotos der leichten Fassung
 ```
 

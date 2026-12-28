@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
+import { soundOf } from "../src/band.js";
 import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
 import { close, isOpen, open } from "../src/hall.js";
@@ -63,6 +64,22 @@ test("a big moment with nearly the room of the scene makes no picture buffer, ne
   assert.ok(moment(at(1280, 800), () => (director.resize(at(800, 1280)), stage.draw(3))).made > 20);
   assert.ok(moment(at(1920, 1080)).made > 20);
   assert.deepEqual([stage.width, stage.height], [1264, 728]);
+});
+
+test("the first leg and the first match of a page find everything on the graphics card, up to the bow", async () => {
+  const { stage, director } = await theHall();
+  director.room(1280, 800, 1);
+  stage.draw(0);
+  for (const name of ["leg", "winner"]) {
+    const { long } = director.open(moments[name], { darts, name: "A", names: ["A1"], text: "1", more: ["1"], color: "#ffb02e" }, at(1280, 800));
+    const before = books.there.size;
+    for (let time = 0; time < long - 1; time += 0.25) {
+      director.move(0.25);
+      stage.draw(time);
+    }
+    assert.equal(books.there.size - before, 0, `${name}: new pictures and buffers`);
+    director.close();
+  }
 });
 
 test("once no scoreboard has this skin any more, nothing of the hall stays, and it can come again", async () => {
@@ -206,4 +223,94 @@ test("a leg has music from its first dart on, more of it the closer it gets, and
   }
   for (const name of Object.keys(heard)) delete heard[name];
   assert.deepEqual(music(leg(501), themeOf({ music: false })), [null, null, null]);
+});
+
+test("where HomeDarts plays the band, the hall leaves it the tune and the heart, and brings the people alone", async () => {
+  const { stage, director } = await theHall();
+  const { x01, match } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  const [heard, cues] = [[], []];
+  const music = (state) => ({ cue: (name) => cues.push(name), beat: null, ...(state && { state }) });
+  const goes = new Set();
+  const play = (name, { volume = 1, loop = false } = {}) => {
+    if (volume > 0) heard.push(name);
+    if (loop) goes.add(name);
+    return { stop: () => goes.delete(name), volume() {} };
+  };
+  const show = (state, band = "on", theme = themeOf(), more = { music: music(band) }) => {
+    heard.length = 0;
+    director.wear(theme);
+    director.ui = { ...labUi(), play, ...more };
+    director.show(state, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    return [...heard];
+  };
+  // One that a scoreboard asks for, up to its last sound.
+  const moment = (name, about = {}) => {
+    heard.length = cues.length = 0;
+    director.open(moments[name], { darts, name: "Alex", names: ["Alex"], text: "140", more: [], color: "#ffb02e", count: 1, ...about }, at(1280, 800));
+    for (let time = 0; time < 4; time += 0.1) director.move(0.1);
+    director.close();
+    return heard.filter((one) => !/^(dart|boom|whoosh|rise)/.test(one));
+  };
+  director.room(1280, 800, 1);
+  stage.draw(0);
+  const layers = ["layer1", "layer2", "layer3"];
+  assert.deepEqual(show(x01), ["crowd"]);
+  assert.deepEqual(show(match), ["crowd"], "the heart is that of HomeDarts");
+  // An old tablet has what it had before: the layers, the heart and the fanfares.
+  assert.deepEqual(show(x01, "none"), [...layers, "crowd"]);
+  assert.deepEqual(moment("max"), ["max"]);
+  assert.deepEqual(moment("winner"), ["win"]);
+  assert.deepEqual(show(match, "none"), ["crowd", "heart"], "nothing but the heart of the hall");
+  assert.ok(goes.has("layer1"));
+  // Somebody wants no music: the heart beats all the same, and no layer goes on. The same for a word that nobody knows yet,
+  // for a HomeDarts that doesn't say it, and for the switch of the skin, which HomeDarts tells as well.
+  for (const [band, theme] of [["off"], ["later"], [undefined], ["off", themeOf({ music: false })], ["none", themeOf({ music: false })]]) {
+    show(x01, "none");
+    assert.deepEqual(show(x01, band ?? null, theme), ["crowd"], band);
+    assert.ok(!goes.has("layer1"), band);
+    assert.deepEqual(show(match, band ?? null, theme), ["crowd", "heart"], band);
+  }
+  assert.deepEqual(moment("max"), ["max"]);
+  // And where it plays, the light version hears of it too, whose moments can't ask.
+  show(x01);
+  assert.equal(soundOf("max", {}), "cheer-max");
+  assert.deepEqual(moment("max"), ["cheer-max"]);
+  assert.deepEqual(moment("max", { version: 1 }), ["cheer-max"]);
+  assert.deepEqual(moment("winner"), ["cheer-win"]);
+  assert.deepEqual(moment("leg"), ["cheer-leg"]);
+  assert.deepEqual(cues, []);
+  moment("trick", { trick: "breakfast", mood: "cheer", dice: 0.4, title: "Breakfast" });
+  assert.deepEqual(cues, ["hush"], "a surprise has the hall for itself");
+  // One that knows no band has the layers, as ever.
+  assert.deepEqual(show(x01, null, themeOf(), {}), [...layers, "crowd"]);
+});
+
+test("the lamps feel the beat of the band, and rest with the picture or where somebody wants it calm", async (t) => {
+  const now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const { director } = await theHall();
+  const { x01 } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  let after = 0;
+  const music = {
+    cue() {},
+    state: "on",
+    get beat() {
+      return { bpm: 120, next: now + 500 - after, count: 2 };
+    },
+  };
+  director.room(1280, 800, 1);
+  const lamps = (motion, ago) => {
+    after = ago;
+    director.desk.beat = 0;
+    director.ui = { ...labUi(), motion, music, play: () => ({ stop() {}, volume() {} }) };
+    director.show(x01, { cause: "first", events: [], before: null, animate: false }, director.ui);
+    director.move(0.01);
+    return director.desk.beat;
+  };
+  assert.ok(lamps("full", 1) > 0.35);
+  assert.ok(lamps("full", 400) < 0.02);
+  assert.equal(lamps("reduced", 1), 0);
+  lamps("full", 1);
+  for (let time = 0; time < 6; time += 0.1) director.move(0.1);
+  assert.ok(director.resting && director.desk.beat < 0.01, "a picture that rests is drawn too seldom for that");
 });

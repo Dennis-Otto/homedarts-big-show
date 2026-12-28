@@ -3,6 +3,7 @@
  * with one WebGL context for everything on a page, so a moment has no shader to wait for and goes on in the very picture that was
  * there.
  */
+import { soundOf } from "./band.js";
 import { Stage } from "./engine/stage.js";
 import { Director } from "./engine/director.js";
 import { Titles } from "./titles.js";
@@ -441,7 +442,7 @@ export function show(name, theme, tell, { over = "screen", ms, best }, flat) {
       if (hall?.lent && hall.card === cardOf(root)) hall.release();
       if (!hall || hall.lent) {
         ui.render(flat.html);
-        if (flat.sound) ui.play(flat.sound);
+        if (flat.sound) ui.play(soundOf(flat.sound, ui));
         return { done: new Promise((soon) => ui.after(flat.ms ?? 3000, soon)) };
       }
       const { director, canvas, home } = hall;

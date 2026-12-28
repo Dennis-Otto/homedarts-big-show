@@ -53,6 +53,22 @@ export interface Skin extends Partial<SkinParts> {
   api: 1;
   /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
   issues: string;
+  /** One sentence about the look, for those who choose one: what they see, such as `"A hall in 3D, with a crowd."` */
+  about?: LocalText;
+  /** Who made it, as they want to be called. It stands beside the look for everybody at home. */
+  author?: string;
+  /**
+   * What the look looks like, as a file beside this one: `"arcade.webp"`. Take it in the middle of a game, 16:9, some
+   * 640 by 360 pixels and less than 100 kB: it shows about 300 pixels wide, and loads with the list of all looks. Needs
+   * `from`. Without one, the list shows the name of the look in place of it.
+   */
+  picture?: string;
+  /**
+   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard
+   * look and says that it needs a newer HomeDarts, in place of a skin with holes. Leave it out if the skin does without
+   * what a HomeDarts doesn't have.
+   */
+  needs?: string;
   /** What users can set. The card editor shows it in this order below the look. */
   settings?: Setting[];
   /** `import.meta.url` of this file: the place of all other files of the skin. */
@@ -87,6 +103,13 @@ export interface SkinParts {
    */
   shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
   /**
+   * Where a small sticker of the card may rest over the running game, so that it covers no score: it does that for
+   * each trick that you have no picture for, after its large entrance. Without it, or with `null`, it rests in the middle
+   * at the bottom. As a function, it follows the game and the size of the scene (`state.room`).
+   * @preview
+   */
+  rest: Place | ((state: GameState, ui: Ui) => Place | null);
+  /**
    * What the skin shows for a big moment, such as a 180 or a won match: see {@link Moment}.
    * @preview
    */
@@ -96,6 +119,10 @@ export interface SkinParts {
    * page, after the first drawing of a game, when the browser has nothing else to do. Until its promise is
    * kept, `ui.effects` is `light`; then everything is drawn anew. It isn't called where the show stays
    * light, and is called again after a minute if it failed. Take breaks: a dart that lands meanwhile waits.
+   *
+   * It may give a function that gives everything back, such as a WebGL context: the card calls it a minute after
+   * the last scoreboard of the page has got another skin, or ten minutes after it left the page, and `prepare` again
+   * once somebody comes back to this one.
    * @preview
    */
   prepare(ui: Ui): unknown;
@@ -103,10 +130,130 @@ export interface SkinParts {
    * The sounds by their names, as files beside the skin: `{ cheer: "cheer.mp3" }`. A film as a sound gives
    * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
    * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
-   * A file of up to 64 KB is decoded then as well, so that a hit comes with its picture also on a slow tablet.
+   * A file of up to 64 KB is decoded ahead of time, once the user has switched the sound on, so that a hit comes with its
+   * picture also on a slow tablet. Of the others, the last 20 seconds that sounded stay decoded.
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
+  /**
+   * The music under the evening: give it files and their tempo, and the card plays them. It gets fuller the closer a
+   * leg comes to its end, changes with the bar, stays quiet while the caller speaks, and goes on softly in the
+   * statistics and on the new game screen: see {@link Music}. The card gets the files itself.
+   * @preview
+   */
+  music: Music;
+  /**
+   * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
+   * One may move: `{ killer: { still: "killer.webp", moving: "killer.mp4" } }`, see {@link MovingPicture}. A page of
+   * yours shows them with `ui.picture`.
+   * Each is a square, the card rounds its corners, and it shows 34 to 50 pixels wide: 200 by 200 are enough. Beside
+   * it stands the name of the game, so it needs no words. A short drawing can stand right here as a `data:` address.
+   * A game without one has that of the card, which takes a tint of `colors.accent`; so does one whose file didn't
+   * load. The names of the games are those of the select *Practice game* in Home Assistant: `101`, `301`, `501`,
+   * `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`,
+   * `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`,
+   * `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` and
+   * `treble_20`.
+   * @preview
+   */
+  pictures: { readonly [game: string]: string | MovingPicture };
+  /**
+   * Pages over the whole scoreboard by names of your own, such as `{ rules: { name: "Rules", mount(root, state, ui) { … } } }`:
+   * see {@link Page}. Unlike a scene, a page gets taps.
+   * @preview
+   */
+  pages: { readonly [page: string]: Page };
+}
+
+/** A sound: the name of a file beside the skin, or a function that gives the bytes of one, such as a WAV. */
+export type Sound = string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>);
+
+/**
+ * The music of a skin. One file is enough: what a level lacks, the card makes from another one, quieter and duller. A
+ * mistake in it, or a file that doesn't load, costs the music alone and never the game; the console says what is wrong.
+ */
+export interface Music {
+  /** The pieces: each leg has the next one. */
+  pieces: MusicPiece[];
+  /**
+   * How much of the band plays, where the skin knows better than the card, such as in a game whose end nobody sees
+   * coming. Called with every new state; nothing or `null` leaves it to the card. Before the dart that can win the match,
+   * and after a minute without a dart, the card doesn't ask for it.
+   */
+  level?(state: GameState, ui: Ui): MusicLevel | null | undefined;
+  /**
+   * The `id` of a switch in your `settings` that is there for the music. Where somebody has turned it off, your music is
+   * silent, and HomeDarts plays what it does in a skin without any. Every user has a switch and a volume for it anyway.
+   */
+  setting?: string;
+}
+
+/**
+ * `calm`, `grow` and `full` are the first, the second and the last third of a leg. `dark` is the end of the match,
+ * `heart` nothing but a heartbeat before the dart that can win it, and `muffled` the music as if it came from
+ * next door, while nobody plays.
+ */
+export type MusicLevel = "muffled" | "calm" | "grow" | "full" | "dark" | "heart";
+
+export interface MusicPiece {
+  /** Beats in a minute, from 40 to 240, exactly as the files have them: every change waits for the bar. */
+  bpm: number;
+  /** Beats in a bar, 4 if you don't say it. */
+  beats?: number;
+  /**
+   * The bars of each part, where a file has more than that because it rings out. Without it, the card counts them:
+   * 1, 2, 4, 8, 16 or 32, whatever fits into the file.
+   */
+  bars?: number;
+  /** At least one of `calm`, `grow` and `full`. */
+  parts: MusicParts;
+  /** Melodies over the band, without the band in them. They come one after the other, with a rest behind each. */
+  hooks?: Sound | Sound[];
+}
+
+/**
+ * Of a list, another one plays each time, so that nobody hears the same bars all evening. Bring the files to about
+ * -18 LUFS: under a game, the card plays them some 9 dB below that.
+ */
+export interface MusicParts {
+  /** The beginning of a leg. */
+  calm?: Sound | Sound[];
+  /** Its middle. */
+  grow?: Sound | Sound[];
+  /** Its end, and half a minute after a 180. */
+  full?: Sound | Sound[];
+  /** The end of the leg that can end the match. */
+  dark?: Sound | Sound[];
+  /** One bar before everybody plays after a 180, such as a roll of the drums. */
+  fill?: Sound | Sound[];
+  /** The end of a leg that decides no match, and of a match that the bot wins. */
+  break?: Sound | Sound[];
+  /** For whoever wins the match, unless it is the bot: it plays to its end. */
+  win?: Sound | Sound[];
+}
+
+/** The music of the skin for a scene or a moment. */
+export interface MusicUi {
+  /**
+   * Asks for something: `drop` for all of the band from the next bar on, half a minute long, `break` for the end of a
+   * leg on the next beat, after which the next piece plays, or `hush` for silence at once, until the next dart or until
+   * the scene or the moment is over. Nothing happens where nobody hears the music.
+   */
+  cue(cue: "drop" | "break" | "hush"): void;
+  /**
+   * When the next beat comes, as `time` of `ui.frame` has it, how fast they come and which one of its bar it is, from
+   * 1: for lamps that flash in time. `null` while no band plays, so never count on it.
+   */
+  readonly beat: { readonly bpm: number; readonly next: number; readonly count: number } | null;
+  /**
+   * What this screen has of the music, for a skin with sounds of its own; it can change while a scene lives.
+   * `on`: it plays, or will once the browser allows a sound, also in the playground: leave out your own music and heart.
+   * `off`: somebody wants none, so play no other in its place; a crowd or a heart may stay.
+   * `none`: this screen can't have it, such as an old tablet, or none of its files came: quiet music of your own may come
+   * back. The preview of the card says so too, and has no sound at all.
+   * @open Treat a value that you don't know as `off`.
+   */
+  readonly state: "on" | "off" | "none";
 }
 
 export interface Scenes {
@@ -117,6 +264,14 @@ export interface Scenes {
    * @preview
    */
   game?: Scene<GameState>;
+  /**
+   * What a training plan brought: from its last step until the next dart, game or plan, or until somebody
+   * closes it. The card keeps its title and `note` above the scene, and below it the buttons for what to
+   * practise next and for a new game.
+   * `colors` and `shape` get no state here, as no game is on the board.
+   * @preview
+   */
+  planResult?: Scene<PlanResult>;
 }
 
 /** One text for everybody, or one for each language, with `en` for all others. */
@@ -127,6 +282,14 @@ export interface Shape {
   wide?: number;
   /** Below. Default: 4 / 5. */
   narrow?: number;
+}
+
+/** A place in the scene, from its upper left corner, in parts of its width and of its height: 0.5 is half of it. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface Font {
@@ -172,12 +335,13 @@ export interface Colors {
 export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
 
 interface SettingBase {
-  /** Lower-case letters, digits and `_`. It never changes. */
+  /** Lower-case letters, digits and `_`, 64 at most. It never changes. */
   id: string;
   label: LocalText;
 }
 export interface SelectSetting extends SettingBase {
   type: "select";
+  /** Each value is a text of at most 200 letters. */
   values: { value: string; label: LocalText }[];
   default: string;
 }
@@ -262,6 +426,9 @@ export interface Living<State> {
  *   frames, sounds, listeners and WebGL contexts. `data-keep` at a canvas keeps its context, if you use it again.
  * - One moment at a time. Without a dart, a greater one takes the place of a smaller one, and a smaller one waits.
  * - The films that a user has put there come first.
+ * - A best of the board belongs to the visit or the leg that set it: `state.visit.events` has it beside them. Say it there
+ *   and answer with `best: true`, or leave it to the small line that the card shows behind your moment. A `personal_best` itself comes only
+ *   where you had nothing for its visit, and never once the next player is at the board.
  * - What fails within three seconds is asked for once more, with `ui.effects` as `light`. So this function only
  *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
  * - Below twelve pictures a second (`ui.frame`), a moment ends, and all others stay light until the page loads again.
@@ -274,7 +441,8 @@ export interface ShowOptions {
   /**
    * What it covers: the picture of the game, the whole card, or the whole screen; `card` where it isn't given.
    * It is a wish: the card takes less where the user or the browser doesn't give the whole screen, and
-   * leaves the keypad free for somebody who enters darts by hand.
+   * leaves the keypad free for somebody who enters darts by hand. On a second screen, where no picture of the
+   * game is, `scene` is the whole card.
    * @open
    */
   over?: "scene" | "card" | "screen";
@@ -282,6 +450,8 @@ export interface ShowOptions {
   ms?: number;
   /** One of `sounds`, which plays from its start. */
   sound?: string;
+  /** Your moment says itself that the visit has set a best of the board ({@link PersonalBestEvent}): the card leaves its line about it away. */
+  best?: boolean;
 }
 
 /** A moment that draws by itself. Keep nothing in this object: two scoreboards of a page can show it at once. */
@@ -332,7 +502,7 @@ export interface Change {
   cause: "first" | "dart" | "visit" | "correction" | "undo" | "size" | "settings" | "other";
   /** What happened since the last call, in its order. Empty for `first`, `undo`, `size` and `settings`. A correction brings only a won or drawn leg or match. */
   events: GameEvent[];
-  /** The state of the last call; `null` for `first`. */
+  /** The state of the last call; `null` for `first`, and always in a scene of anything but the game. */
   before: GameState | null;
   /** Whether to move there. `false`: be there at once, for everything but a dart, a visit and `other`, and where the device asks for less motion or nobody sees the page. */
   animate: boolean;
@@ -373,7 +543,7 @@ export interface Ui {
   readonly motion: "full" | "reduced";
   /**
    * How much show there shall be. `full`: films, 3D, large files. `light`: HTML, CSS and SVG, and nothing to
-   * load. One word for many reasons: the user wants it light, less motion, a slow device, mobile data, or `prepare`
+   * load. One word for many reasons: the user wants it light, less motion, a slow device or one without a graphics card, mobile data, or `prepare`
    * isn't done yet.
    */
   readonly effects: "full" | "light";
@@ -397,9 +567,11 @@ export interface Ui {
 /** What a living scene and a living moment have besides. */
 export interface LivingUi extends Ui {
   /**
-   * Draws with every frame until `callback` returns `false`, only while the scene shows and somebody
-   * sees the page. `time` is in milliseconds, `delta` since the last frame, at most 100. The same
-   * function asked for twice is one loop, so `update` can start it anew.
+   * Draws with every frame until `callback` returns `false`, only while the scene shows, isn't scrolled away
+   * and somebody sees the page. `update` comes before it in the same frame, so it draws what is new at once. While the
+   * scene is scrolled away, each `update` has `animate: false` and one frame after it. `time` is in
+   * milliseconds, `delta` since the last frame, at most 100. The same function asked for twice is one loop, so
+   * `update` can start it anew.
    */
   frame(callback: (time: number, delta: number) => unknown): void;
   /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
@@ -408,12 +580,22 @@ export interface LivingUi extends Ui {
    * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
    * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
    * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
-   * sound that still plays doesn't start again, so `update` can ask for it each time. It ends with the scene or the
-   * moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
+   * sound with `loop` that still plays doesn't start again, so `update` can ask for it each time; any other one begins
+   * anew, such as the hit of a dart right behind the last one. It ends with the scene or the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
-   * drums and the melody of one piece of music.
+   * drums and the melody of one piece of music. As long as one of them is heard in a scene, HomeDarts keeps its
+   * own music out: the ticking at the end of a match, the march and the band.
    */
   play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
+  /**
+   * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
+   * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
+   * the room to itself, such as one for the walk-on, says `music: true`. In a skin with `music`, a loop is no music
+   * either, unless it says so. In a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   */
+  play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
+  /** What the scene or the moment does with the `music` of the skin. */
+  readonly music: MusicUi;
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with
@@ -427,6 +609,217 @@ export interface LivingUi extends Ui {
   readonly room: { readonly width: number; readonly height: number };
   /** Ends when the scene goes: `addEventListener(…, { signal: ui.signal })`, `fetch(…, { signal: ui.signal })`. */
   readonly signal: AbortSignal;
+}
+
+/* ------------------------------------------------------------------------------------------- *
+ * Pages
+ * ------------------------------------------------------------------------------------------- */
+
+/**
+ * A page lies over the whole scoreboard until somebody closes it: give it a button with `data-close`, which does that
+ * by itself, as `ui.close()` and Escape do. A page without one gets a ✕ of the card after three seconds, an introduction
+ * after ten, so that nobody is caught before a touch screen. The game goes on below. A page that fails goes, and the console names the skin.
+ */
+export interface Page {
+  /**
+   * With a name, the menu at the top of the card has a button for the page, before all others; where somebody switched
+   * the menu off, the top itself has it. Without a name, only `ui.open` opens the page.
+   */
+  name?: LocalText;
+  /**
+   * Opens by itself with a new game, before its first dart, unless a page is open, and goes with that dart. Not
+   * when the scoreboard opens in the middle of a game. The first page that has it counts.
+   */
+  intro?: boolean;
+  /**
+   * Opens by itself once a game is over, unless a page is open, and goes when the next one starts or the game goes on
+   * after a correction. Not when the scoreboard opens after the end. Leave the ground of `root` clear where the
+   * result should show through. The first page that has it counts.
+   */
+  outro?: boolean;
+  /**
+   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a while
+   * after a game, unless a page is open. One that opened by itself goes with the next dart, and each goes when a game
+   * starts elsewhere or the board offers none any more, also where `ui.open` has led on from it. The new game screen has
+   * more, such as tournaments, so lead there with `ui.newGame()`; it also opens where the page fails. The first page
+   * that has it counts.
+   */
+  newGame?: boolean;
+  /**
+   * The page opens. `root` is its empty room, a size container that scrolls. `state` is `null` without a game. Where it
+   * waits for a file, draw something before that: a page that is still empty after three seconds counts as failed.
+   */
+  mount(root: HTMLElement, state: GameState | null, ui: PageUi): LivePage | void | Promise<LivePage | void>;
+}
+
+export interface LivePage {
+  /** The card has news, such as a dart or a game that begins or ends: often, so change only what is new. */
+  update?(state: GameState | null, ui: PageUi): void;
+  /** The page is closed. `ui.signal`, `ui.frame` and its sounds have ended by themselves. */
+  destroy?(): void;
+}
+
+/** What a page has besides. */
+export interface PageUi extends LivingUi {
+  /** Closes the page. */
+  close(): void;
+  /** Opens another one of `pages` in its place. */
+  open(page: string): void;
+  /**
+   * Closes the page and starts a game on the board, for a tap of somebody, or after a countdown that they see and can
+   * stop. `false` where it doesn't: a game that the board doesn't offer, one that is being played without `replace`, or
+   * a refusal, which the new game screen explains. With more `players` than the game has seats, that screen opens as
+   * well and shows who would sit out: `maxPlayers` of `games()` tells it before.
+   */
+  start(game: GameStart): Promise<boolean>;
+  /** Closes the page and opens the new game screen of HomeDarts, which also has tournaments and ends a game. */
+  newGame(): void;
+  /**
+   * The games that the board offers now, without those that the user has left out, in the order of the new game screen.
+   * Empty where nobody may start one.
+   */
+  games(): OfferedGame[];
+  /**
+   * The picture of a game for `ui.html`: yours from `pictures`, which moves if it can, or that of the card. It is a
+   * square as wide as its place, without words, as the element `homedarts-picture`: your `styles` give it `width`,
+   * `border-radius` and `object-fit`.
+   */
+  picture(game: string): Html;
+  /** The players that the board knows, those at home first. `average` is that of three darts. */
+  people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
+  /**
+   * The players in another order, and who plays with whom where they are four with the bot: drawn at random, with other
+   * partners, so that after three games everybody has played with everybody, or as two teams as even as their averages
+   * make them. With other partners, whoever has waited longest to begin a game is the first. With `null`, they stay as
+   * they are. Give the `starts` as well where somebody has a start score of their own, and take both to `start`.
+   */
+  arrange(draw: "shuffle" | "partners" | "even" | null, lineup: { players?: string[]; bot?: number | "adaptive"; starts?: number[] }): Lineup;
+  /**
+   * The nicknames of the players of a new game, in the order of `players`, for a page that shows who plays: `null` for
+   * whoever has none. A guest, `""` as in `GameStart`, gets one by itself, for the seat. With `roll`, one of them gets
+   * another one: 0 is the first of `players`. It takes the place of one that somebody typed, so it is for a tap: a
+   * page rolls once for each click in it, while it is open, and otherwise gets the nicknames as they are. The game
+   * that `start` begins shows the same ones.
+   */
+  nicknames(players: string[], options?: { roll?: number }): Promise<(string | null)[]>;
+  /**
+   * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
+   * with another `game`. `null` where nobody may start one.
+   */
+  lastGame(): GameStart | null;
+}
+
+/**
+ * A picture of a game that moves. The still one is there at once, and the moving one takes its place once it has loaded.
+ * The still one stays where somebody wants less motion or the light effects, on a slow device and where the moving one
+ * doesn't load. Only six move at once, the chosen and the touched game first and the others by turns.
+ * No more than three flashes a second: faster ones can give people with epilepsy a seizure.
+ */
+export interface MovingPicture {
+  still: string;
+  /**
+   * A film without sound, which runs in a loop, as MP4 or WebM, or a GIF, an animated WebP or AVIF, in the shape of the
+   * still one. A film often has a tenth of the size of a GIF.
+   */
+  moving: string;
+}
+
+/** A game that the board offers. */
+export interface OfferedGame {
+  id: string;
+  /** In the language of the card. */
+  name: string;
+  /** `more` are those that this HomeDarts doesn't know yet. New ones can come. */
+  group: "x01" | "cricket" | "party" | "training" | "more" | (string & {});
+  minPlayers: number;
+  /** With the bot, which takes a seat. */
+  maxPlayers: number;
+  /** Whether four can play it as two teams. */
+  teams: boolean;
+  /** Whether the bot plays it. */
+  bot: boolean;
+  /** The rules that it can be played by, with that of the game itself first. */
+  options: GameOption[];
+}
+
+/** A rule of a game, in words for somebody who doesn't know darts. */
+export interface GameOption {
+  /** What it is called in `GameStart`. New ones can come. */
+  key: string;
+  /** In the language of the card. */
+  name: string;
+  /** As the last game had it. */
+  value: OptionValue;
+  /** As it is played by most. */
+  usual: OptionValue;
+  /** What it can be. `about` says in half a sentence what that means, but where a rule is off. */
+  values: { value: OptionValue; name: string; about: string | null }[];
+}
+export type OptionValue = string | number | boolean | null;
+
+/** Who plays, for `start`, and with whom. */
+export interface Lineup {
+  players: string[];
+  /** Everybody's own start score, which goes along with its player, and that of the bot after them; 0 is that of the game. */
+  starts: number[];
+  /** The two teams where they are four; the bot is `null`. */
+  pairs: (string | null)[][] | null;
+  /** What each team scores with three darts on average; `null` where nobody has an average. */
+  averages: number[] | null;
+  /** Who has no average yet, which makes even teams a guess. */
+  unknown: string[];
+}
+
+/** A game to start. What you leave out stays as the last game had it, but for the players, the legs, the sets, the teams and the bot. */
+export interface GameStart {
+  /** One of `ui.games()`: its `id`. */
+  game: string;
+  /** Their names in the order of throwing. Default: one player without a name. */
+  players?: string[];
+  /** Default: 1. */
+  legs?: number;
+  /** Default: 1. */
+  sets?: number;
+  /** Two teams of two, with four players: the first and the third play together. */
+  teams?: boolean;
+  /**
+   * The bot: its 3-dart average from 5 to 120, `adaptive` for the one that adapts to its players, or 0 without it, which
+   * is the default. It keeps its name in a rematch, the last game once more with the same players, and has another one in
+   * every other game.
+   */
+  bot?: number | "adaptive";
+  /** How the bot that adapts plays against them. */
+  botMood?: "kind" | "even" | "tough";
+  /**
+   * Start scores of their own in X01, in the order of `players` and with that of the bot after them; 0 is that of the
+   * game. A team plays from that of its first player, so in teams the first two count. Default: the same for all.
+   */
+  starts?: number[];
+  /** How a leg of X01 opens and how it ends, as one of Gotcha does. */
+  in?: "straight" | "double" | "master";
+  out?: "straight" | "double" | "master";
+  /** What the outer bull scores in X01. */
+  outerBull?: 25 | 50;
+  /** The last round of a leg of X01, up to 50, after which the lowest score wins; `null` without a limit. */
+  rounds?: number | null;
+  /** Whether a throw at the bull decides who begins, with two players or more. */
+  bullOff?: boolean;
+  /** Whether three in a bed counts in Wild Mouse. */
+  threeInABed?: boolean;
+  /** Whether a leg of Killer, Round the World or Gotcha has a last round; against the bot, it always has. */
+  lastRound?: boolean;
+  /** Of Golf. */
+  holes?: 9 | 18;
+  /** Of Count-Up, up to 20. */
+  countUpRounds?: number;
+  /** Of Gotcha, from 101 to 1001. */
+  targetScore?: number;
+  /** Of the targets in Round the World. */
+  order?: "ascending" | "descending" | "random";
+  /** Whether a visit without a hit halves the points in Bermuda. */
+  halveOnMiss?: boolean;
+  /** Ends a game that is being played: ask before. */
+  replace?: boolean;
 }
 
 /** The texts that stay. The card has more, but only these are promised. @open */
@@ -458,7 +851,8 @@ export type TextKey =
   | "drill_checked"
   | "drill_best"
   | "drill_part"
-  | "next_player";
+  | "next_player"
+  | `trick_${string}`;
 
 /* ------------------------------------------------------------------------------------------- *
  * The state of the running game
@@ -476,6 +870,12 @@ export interface GameState {
   visit: Visit;
   board: Board;
   room: Room;
+  /**
+   * What the evening has brought so far, over all games of this board: for a finale, a table of the evening, or a gag that
+   * comes back.
+   * @preview
+   */
+  evening: Evening;
 }
 
 /** A game that is being played, or that is over and still on the board: narrow it with `kind` or `mode`. */
@@ -514,10 +914,17 @@ interface GameBase {
    * @open Treat a value that you don't know as `info`.
    */
   noteKind: "aim" | "bust" | "won" | "info" | null;
-  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  /** The note in few letters, for little room: `Bust` for `Bust: no final double`. The same as `note` where that is short already. A route stays whole. */
   shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
+  /**
+   * How close the leg is to its end, from 0 before its first dart to 1 once somebody has won it: the share that whoever is
+   * furthest has done, such as 0.8 for 100 left of 501, or in a game with rounds the share of its visits. For music that
+   * grows, or light that narrows. It changes with a dart and never because the darts are pulled, but for a leg that its
+   * last round decides, which is won with that. It can fall, such as when Gotcha sends somebody back. In a training game it counts the steps, and is 0 where the game never ends.
+   */
+  progress: number;
   /** Nothing more is thrown: the match is over, or the training game is finished. The darts that decided it are pulled. */
   over: boolean;
 }
@@ -525,7 +932,7 @@ interface GameBase {
 interface Standing {
   /** The same from the start of a match to its end, also when seats move up or a player gets another name. Use it for `data-key`. */
   key: string;
-  /** The name to show, never empty: `Alex`, `Player 2`, `Bot`, or `Alex & Kim` for a team. */
+  /** The name to show, never empty: `Alex`, `Player 2`, `Nora (Bot)` for the bot, or `Alex & Kim` for a team. */
   name: string;
   /** At the board now. */
   up: boolean;
@@ -542,6 +949,13 @@ interface Standing {
   /** Legs won in the current set, and once the match is over those of the set that decided it. Alone, they count up. */
   legs: number;
   sets: number;
+  /**
+   * How far ahead in this leg, from 0 to 1, in every game alike: how many good visits the best of the others needs to
+   * catch up. 1 is five of them, or the whole leg where that is shorter, and whoever has won the leg. 0 for everybody who is
+   * behind or level, alone and in the bull-off. So at most one side leans the picture towards it, and each leg begins level.
+   * It changes with a dart, and never because the darts are pulled: only a leg that its last round decides is won with that.
+   */
+  lead: number;
 }
 
 /** A column of the scoreboard. It has the values of its player, or those that both partners share. */
@@ -551,16 +965,66 @@ export interface Side extends Standing {
 }
 
 export interface Player extends Standing {
+  /** The nickname for the show, such as `Lightning Lisa`, in the language of the game, up to 32 characters; `null` without one and for the bot. It never replaces `name`. */
+  nickname: string | null;
   /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
   named: boolean;
-  /** The 3-dart average that the bot plays with; `null` for a person. */
+  /** The 3-dart average that the bot plays with now; `null` for a person. One that adapts to its players changes it with their visits. */
   bot: number | null;
+  /** The bot as an opponent; `null` for a person. */
+  rival: Rival | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
+  /** The little dart of the player, for the figures of your scenes. */
+  dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/** Who the bot is, and how it goes along with its players. */
+export interface Rival {
+  /** Its first name as somebody says it, such as `Nora`; `name` of the player is `Nora (Bot)`. `null` for a bot without a name. */
+  name: string | null;
+  /**
+   * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
+   * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.
+   */
+  figure: "first_time" | "beginner" | "pub" | "club" | "pro" | null;
+  /** It plays about as well as its players do now, and goes along with them after every visit. */
+  adapts: boolean;
+  /** How it plays against them, where it adapts: it lets them win more often, plays even, or challenges them. */
+  mood: "kind" | "even" | "tough" | null;
+  /** It has sped up or slackened with the last visit of a player. Show it small: a skin of your own draws its own arrow. */
+  trend: "up" | "down" | null;
+  /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
+  closer: boolean;
+  /**
+   * In Killer and in Gotcha, while it is at the board: the seat of the player whose life or whose points that dart is to cost.
+   * It goes for somebody else with every visit, and `game.aim` has the bed. `null` while it is after nobody.
+   */
+  after: number | null;
+}
+
+/**
+ * The dart of a player as they dressed it, or as their name has decided: a hero for your scenes. Draw what you like of it: the
+ * color alone tells the players apart, as no two of a game have the same without choosing it.
+ */
+export interface HeroDart {
+  /** The color of its flight, as `#rrggbb`. */
+  color: string;
+  /** `robot` is the bot's. @open Draw a face that you don't know as `happy`. */
+  face: "happy" | "cool" | "cheeky" | "starry" | "grumpy" | "moustache" | "amazed" | "cyclops" | "robot";
+  /** `antenna` is the bot's. @open Leave out a hat that you don't know. */
+  hat: "none" | "cap" | "wool" | "crown" | "cowboy" | "propeller" | "chef" | "viking" | "antenna";
+  /**
+   * What the evening does to it just now: `hot` after three good visits in a row, `plaster` after a bust until the next visit that
+   * counts, `sleepy` late at night until a visit of 100 wakes it, or a good one without points. Empty most of the time. @open
+   */
+  now: ("hot" | "plaster" | "sleepy")[];
+  /** What it has for good: a `cape` since the first 180. @open */
+  earned: "cape"[];
 }
 
 export interface Match {
@@ -613,6 +1077,86 @@ export interface LastLeg {
   checkout: number | null;
 }
 
+/* --- The evening ------------------------------------------------------------------------------- */
+
+/**
+ * The integration remembers it for all screens of the board: nothing to count and nothing to store. An evening begins with
+ * the first dart of a game and goes on over all games, also after a restart. After six hours without a dart, the next one
+ * begins another, and until then the last one is still here. The visit in the board counts already; a correction and an undo
+ * take back what they take back, and darts that stay in the board overnight end nothing. Users can forget it at any time.
+ */
+export interface Evening {
+  /** When its first dart landed, as `Date.now()` counts; `null` before it. Another time is another evening. */
+  began: number | null;
+  /** When the newest dart of the last visit landed. Six hours after it, the evening is over, though it still shows. */
+  lastVisit: number | null;
+  /** The legs that were played to their end, also those that ended in a tie, and the matches. */
+  legs: number;
+  matches: number;
+  /** Everybody who took part, in the order in which they came to the board. */
+  players: EveningPlayer[];
+  /** Who has won the most matches, and of those the most legs: several while they are level, nobody where all are. */
+  leaders: EveningPlayer[];
+  /**
+   * The tricks that this scoreboard has told, once for each player, the newest last: the figures for a finale. The last 24 of each
+   * `level`, so that a scoreboard with few of them loses none to those that it never showed.
+   */
+  tricks: EveningTrick[];
+  /** The last 32 big moments, once for each player, the newest last. */
+  moments: EveningMoment[];
+}
+
+export interface EveningPlayer {
+  /**
+   * The same for the whole evening: over all games, in another seat, with another name, and for a guest without one. Only where
+   * two names turn out to be one player, the second key goes. The `key` of a player in a game is another one.
+   */
+  key: string;
+  /** Never empty. A guest without a name is `Player 2` as in the game, by the seat of now, and `Guest 1` once that is gone. */
+  name: string;
+  named: boolean;
+  bot: boolean;
+  avatar: string | null;
+  dart: HeroDart;
+  /** The same person in the game that is played now; `null` for whoever sits it out. */
+  player: Player | null;
+  /** Against somebody: whoever plays alone wins against nobody. */
+  legsWon: number;
+  matchesWon: number;
+  /** The most points that a visit scored in X01 and in the training *99 at treble 20*; `null` without any. */
+  highestVisit: number | null;
+}
+
+export interface EveningTrick {
+  trick: Trick;
+  mood: TrickEvent["mood"];
+  player: EveningPlayer;
+  /** How often it came. */
+  times: number;
+  /** It came in gold at least once. */
+  golden: boolean;
+  /** When it came last, as `Date.now()` counts. */
+  at: number;
+}
+
+export interface EveningMoment {
+  /**
+   * - `visit_100`, `visit_140`, `visit_180`: a visit of so many points or more, up to the next of them
+   * - `finish_100`: a finish of 100 or more
+   * - `nine_marks`: nine marks in one visit of Cricket
+   * - `shanghai`: a leg won with one
+   * - `knockout`: somebody put out of the game in Killer
+   * @open Ignore a type that you don't know.
+   */
+  type: "visit_100" | "visit_140" | "visit_180" | "finish_100" | "nine_marks" | "shanghai" | "knockout";
+  player: EveningPlayer;
+  times: number;
+  /** The best of them: the points, the finish or the marks; `null` where there is no such number. */
+  value: number | null;
+  /** When it came last, as `Date.now()` counts. */
+  at: number;
+}
+
 /* --- The board --------------------------------------------------------------------------------- */
 
 /** A bed: S, D or T with the number, `25` for the outer bull, `BULL` for the bullseye, `MISS` for everything outside the double ring. */
@@ -623,6 +1167,29 @@ export type BoardNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 
 /** What a game wants to be hit: any bed of a number (`"20"`), any of a kind, or one bed (`"D16"`, `"BULL"` for the bullseye alone). `ui.target` writes it, and `game.aim` has the beds. */
 export type Target = `${BoardNumber}` | "any_bull" | "any_double" | "any_treble" | "three_in_a_bed" | Bed;
 
+/**
+ * What a visit or a dart is worth in the game that is played, whatever its beds are: a treble 18, a single 18 and the
+ * bull are 122 points on the board, but six marks in Cricket. Say `words`, and it is right in every game.
+ */
+export interface Worth {
+  /** How many. Below 0 for a visit that halves the score or costs a double, and for the own life that a killer hits. */
+  value: number;
+  /**
+   * What the game counts:
+   *
+   * - `points`: X01, Count-Up, Halve-It and all others that go by points; 0 for a bust, and before the opening double
+   * - `marks`: every game of Cricket, only those that closed a number or scored
+   * - `strokes`: Golf, where the last dart counts. `runs`: Baseball
+   * - `lives`: Killer, what a killer took from the others; the own life only where nothing else was hit. Before that `killer`,
+   *   1 for the dart that makes one, and while the numbers are chosen `number`, the number that the dart picked, or 0
+   * - `hits`: the targets done in Round the World, Around the Clock and the doubles training
+   * @open Say `words` for one that you don't know.
+   */
+  unit: "points" | "marks" | "strokes" | "runs" | "lives" | "killer" | "number" | "hits";
+  /** The same in the language of the card, as its tile *Visit* says it: `6 marks`, `1 stroke`, `No runs`, `Killer`. Points are their number alone: `26`. */
+  words: string;
+}
+
 export interface Dart {
   /** `null` for a dart of a visit that was entered as its score: only the points of the visit are known. */
   bed: Bed | null;
@@ -632,6 +1199,8 @@ export interface Dart {
   multiplier: 0 | 1 | 2 | 3;
   /** What the bed is worth, whether or not the game counts it. 50 for the outer bull with the bull mode 50/50. */
   points: number;
+  /** What it is worth in the game, as the card says it below the bed. `null` for a dart that was thrown before the game began. */
+  worth: Worth | null;
   /**
    * Where it landed, seen from the front: 0, 0 is the middle, `y` grows towards the 20 and `x` towards
    * the 6. 1 is the outer edge of the double ring, so a miss lies beyond it. `null` where nobody
@@ -639,7 +1208,10 @@ export interface Dart {
    */
   x: number | null;
   y: number | null;
-  /** It counts nothing: on a number that nobody needs any more, or thrown before the game began. */
+  /**
+   * It counts nothing: on a number that nobody needs any more, thrown before the game began, or in the
+   * bull-off beside the one dart that each player has. Draw it grey, or leave it out.
+   */
   dead: boolean;
 }
 
@@ -647,16 +1219,25 @@ export interface Dart {
 export interface Visit {
   /** Grows with every visit. The same again when a visit is taken back. */
   id: number;
-  /** What the beds are worth together, whatever the game makes of them. */
+  /** What the beds are worth together, whatever the game makes of them; in the bull-off, that of the one dart that counts. */
   points: number;
   /**
    * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
-   * strokes that come on; below 0 for a visit that halves the score. `null` where a visit has no such
-   * number: in Cricket (see `marks`), Killer, the bull-off and the training games, and once the match is over.
+   * strokes that come on; below 0 for a visit that halves the score. In a `playoff` of Killer, Round the
+   * World and Gotcha, the points of its beds, which decide there. `null` where a visit has no such number: in
+   * Cricket (see `marks`), Killer before a `playoff`, the bull-off and the training games, and once the match
+   * is over.
    */
   scored: number | null;
   /** The marks in Cricket; `null` elsewhere. */
   marks: number | null;
+  /** What it is worth in the game so far: say this wherever you say what a visit was. `null` before its first dart and in the bull-off. */
+  worth: Worth | null;
+  /**
+   * How great it is by what it is worth, for what you celebrate: 3 for the most there is, a 180 or nine marks, 2 from 140 points or
+   * seven marks on, 1 from 100 points or five marks, else 0. Points that the game doesn't count are never great.
+   */
+  great: 0 | 1 | 2 | 3;
   /** It went too far and counts nothing: X01, Gotcha and the checkout trainings. */
   bust: boolean;
   /** Nothing more can be thrown in it; the darts wait to be pulled. */
@@ -673,7 +1254,8 @@ export interface Board {
    * - `takeout`: the darts have to be pulled
    * - `calibrating`, `stopped`, `problem`, `offline`: the board counts no darts now
    *
-   * The card says so itself beside the scene. @open Treat a value that you don't know as `unknown`.
+   * The card says so itself, with a large band above the scene once it lasts, so words of yours such as "your throw" should
+   * go then. @open Treat a value that you don't know as `unknown`.
    */
   status: "ready" | "takeout" | "calibrating" | "stopped" | "problem" | "offline" | "unknown";
   /** A dartboard without Autodarts: the players enter their darts themselves. */
@@ -691,6 +1273,61 @@ export interface Room {
   screen: "card" | "full" | "cast";
   /** In the card editor and the card picker. */
   preview: boolean;
+}
+
+/* --- A training plan --------------------------------------------------------------------------- */
+
+/** What a training plan brought: everything that a scene of its result can know. */
+export interface PlanResult {
+  /** Which scene the state is for. @open */
+  scene: "planResult";
+  /** The name of the plan, in the language of the user where it comes with HomeDarts. */
+  name: string;
+  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done!`. */
+  note: string;
+  /** Who trained; `null` without a name. */
+  player: { name: string; avatar: string | null } | null;
+  /** Whether it was played to its end. */
+  completed: boolean;
+  /** Darts thrown in the whole plan. */
+  darts: number;
+  /** How long it took, without the pauses; `null` for less than half a minute. */
+  minutes: number | null;
+  /** On how many days in a row the player has trained, with today. */
+  streak: number;
+  /** The steps of the plan. `steps` has those that were played or skipped, 1 to 12. */
+  count: number;
+  steps: PlanStep[];
+  /** What to practise next, as the button of the card says it: the training and why. `null` where the card offers none. */
+  next: { name: string; note: string } | null;
+  room: Room;
+}
+
+export interface PlanStep {
+  /** The training game, such as `doubles`. */
+  kind: TrainingGame["kind"];
+  /** Its name, in the language of the user. */
+  name: string;
+  /** The number that tells how good the step was, and what it counts. With `darts`, fewer are better. */
+  value: number;
+  unit: "darts" | "hits" | "checkouts" | "points";
+  /** With `checkouts`, how many finishes were tried; else `null`. */
+  attempts: number | null;
+  /** The best before this step, in the same unit; `null` where there was none. */
+  best: number | null;
+  /** Whether that is the best of the board, as nothing is known of the player. */
+  boardBest: boolean;
+  /** Whether the value is better than that. */
+  newBest: boolean;
+  /** The player has never played this training game before. */
+  first: boolean;
+  /** Darts thrown in the step. */
+  darts: number;
+  /** How many of them hit, in percent; `null` in a game that doesn't count that. */
+  hitRate: number | null;
+  /** It was skipped, or the plan was stopped in the middle of it: neither compares with a best. */
+  skipped: boolean;
+  stopped: boolean;
 }
 
 /* --- X01 --------------------------------------------------------------------------------------- */
@@ -862,6 +1499,11 @@ export interface KillerGame extends PartyBase {
   phase: "choose" | "play";
   /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
   taken: BoardNumber | null;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface ScorecardValues {
@@ -911,6 +1553,11 @@ export interface RoundTheWorldGame extends PartyBase {
   next: RoundTheWorldPlayer | null;
   /** How many targets there are: 21. */
   targets: number;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever has the most targets `done` after `rounds` has won, not the most points. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface GotchaValues {
@@ -934,6 +1581,11 @@ export interface GotchaGame extends PartyBase {
   /** 101 to 1001. */
   goal: number;
   out: "straight" | "double" | "master";
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 /* --- Training games ---------------------------------------------------------------------------- */
@@ -1068,6 +1720,12 @@ export interface BullOffGame extends GameBase {
   again: boolean;
   /** The darts in throwing order; after a tie only of those who throw again. */
   throws: BullOffThrow[];
+  /**
+   * Which dart of the visit counts, from 1, as the `dart` of its event: each player has one, the first
+   * that stays in the board. `null` until there is one. Every other one in `darts` is `dead`, and once
+   * the player has thrown another one after it, `note` says why.
+   */
+  dart: number | null;
 }
 
 export interface BullOffThrow {
@@ -1116,7 +1774,10 @@ export type GameEvent =
   | TargetDoneEvent
   | CheckoutAttemptEvent
   | DrillFinishedEvent
-  | PersonalBestEvent;
+  | PersonalBestEvent
+  | TrickEvent
+  | BotPaceEvent
+  | BotCloserEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1168,6 +1829,9 @@ export interface VisitEvent extends EventBase {
   points: number;
   scored: number | null;
   marks: number | null;
+  /** As in {@link Visit}: `event.worth.words` is what a moment of it says, and `event.great` whether it is one. `null` in the bull-off. */
+  worth: Worth | null;
+  great: 0 | 1 | 2 | 3;
   bust: boolean;
 }
 
@@ -1302,7 +1966,8 @@ export interface DrillFinishedEvent extends EventBase {
  * The player beat the best of this board so far. The board keeps one best for each record, whoever
  * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
  * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on. @open
+ * record `highest_visit` comes from 100 points on, where the game counts them. It is told with the dart that sets it, beside the visit or
+ * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {
   type: "personal_best";
@@ -1312,3 +1977,77 @@ export interface PersonalBestEvent extends EventBase {
   /** Who held it until now, where the board knows: for a leg, not for a visit or a training game. */
   previousName: string | null;
 }
+
+/**
+ * A small surprise: the visit is something special, though nobody needs a 180 for it. Three doubles, 26 once
+ * more, or the best visit of the player so far. At most one for each visit that is complete, and none beside a
+ * greater moment, such as a leg. Chance decides whether a trick is told, so that it stays a surprise, and the
+ * user says how often: what reaches you is wanted.
+ *
+ * Without an answer of yours, the card shows its own small picture, but never in place of what you have for the
+ * `visit` that came with it.
+ */
+export interface TrickEvent extends EventBase {
+  type: "trick";
+  dart: null;
+  trick: Trick;
+  /** `fail` winks at darts that went wrong. Tease the darts, never the player: whoever doesn't want that gets none. */
+  mood: "cheer" | "funny" | "fail";
+  /** From 1, now and then, to 3, hardly ever. */
+  rarity: 1 | 2 | 3;
+  /** Which users are told of it: `rare` everybody who wants tricks at all, `party` only those who want the most. */
+  level: "rare" | "normal" | "party";
+  /** The first time in this match for this player. */
+  first: boolean;
+  /**
+   * How often it has come this evening, this time included: for this player, and for everybody. A gag can grow with it, such as a
+   * second breakfast larger than the first. An evening goes on over the matches and ends after six hours without a dart.
+   */
+  times: number;
+  timesAll: number;
+  /** One in twenty comes in gold, never one that teases: larger, with a fanfare. */
+  golden: boolean;
+  /**
+   * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
+   * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.
+   */
+  dice: number;
+  /**
+   * What it is about: the points of the visit, the number that all three darts hit or that they were thrown at, what is left, or
+   * how many hundreds of darts it was. `null` where it is about nothing of the kind.
+   */
+  value: number | null;
+}
+
+/**
+ * The bot that adapts speeds up or slackens, as a player has just thrown better or worse than before. `player` is the
+ * bot, and `before` the level at which it last did so: it comes about every third visit, so no moment for the whole screen.
+ */
+export interface BotPaceEvent extends EventBase {
+  type: "bot_pace";
+  trend: "up" | "down";
+  before: number;
+  level: number;
+}
+
+/** A weak bot takes the first step closer to the board, as it has got nowhere for some visits. `player` is the bot. */
+export interface BotCloserEvent extends EventBase {
+  type: "bot_closer";
+}
+
+/**
+ * The names of the tricks; the documentation says when each comes. Some are missing here on purpose: they are for people
+ * to find. `ui.t("trick_breakfast")` is the title of a trick in the language of the user, a joke of its own in each, and a
+ * name that this card doesn't know reads as a surprise. `trick_breakfast_2` and `trick_breakfast_3` are those of the second and
+ * the third one of an evening; a trick without them has its first title there. @open Return `undefined` for a name that you don't know.
+ */
+export type Trick =
+  | "three_doubles" | "two_doubles" | "three_triples" | "three_twenties" | "three_of_a_kind" | "same_bed"
+  | "shanghai_hand" | "tight_group" | "neighbours" | "world_tour" | "straight" | "both_bulls" | "all_red"
+  | "all_green" | "checkerboard" | "sandwich" | "upstairs" | "slide" | "rescue" | "repdigit" | "ton" | "echo"
+  | "copycat" | "counter" | "landing" | "premiere" | "best_so_far" | "steady" | "phoenix" | "overtake"
+  | "comeback" | "long_night" | "cheer_up" | "three_misses" | "breakfast" | "lonely_one" | "wrong_door"
+  | "crash" | "first_dart_bust" | "serial_bust" | "on_one" | "double_trouble" | "wire" | "bogey"
+  | "white_horse" | "closed_shop" | "hole_in_one" | "bunker" | "home_run" | "diet" | "revenge" | "own_goal"
+  | "nine_lives" | "back_to_start" | "seven_leagues"
+  | (string & {});

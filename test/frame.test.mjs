@@ -61,17 +61,22 @@ test("the camera is ready soon, as a moment begins, and stands where it stood on
   delete frame.needs;
 });
 
-// The board, everything on the stage, and the camera.
-function state() {
+// The board and everything on the stage.
+function things() {
   const list = [];
   for (const root of [stage.board.group, stage.props])
     root.traverseVisible(({ position, quaternion, scale }) => list.push(...position, ...quaternion, ...scale));
+  return list.map((one) => Math.round(one * 1e5));
+}
+
+// The camera as well.
+function state() {
   const { from, to, fov, roll } = stage.view;
-  return [...list, ...from, ...to, fov, roll].map((one) => Math.round(one * 1e5));
+  return [...things(), ...[...from, ...to, fov, roll].map((one) => Math.round(one * 1e5))];
 }
 
 test("the rehearsal leaves no trace", () => {
-  for (const [title, ...one] of all.filter(([name]) => !/^match/.test(name))) {
+  for (const [title, ...one] of all) {
     const at = (again) => {
       director.time = 0;
       open([title, ...one]);
@@ -79,12 +84,56 @@ test("the rehearsal leaves no trace", () => {
       if (again) turn();
       director.move(1.3);
       if (again) turn();
+      // What is left to go through belongs to it as well.
+      director.move(0);
       const found = state();
       director.close();
       return found;
     };
     assert.deepEqual(at(true), at(false), title);
   }
+});
+
+test("everything on the stage does the same as without the rehearsal", () => {
+  for (const [name, width, height] of [
+    ["landscape", 1920, 1080],
+    ["upright", 1080, 1920],
+  ])
+    for (const one of all) {
+      const watch = () => {
+        director.time = 0;
+        open(one, width, height);
+        const seen = [0.25, 0.25, 0.5, 1.3].map((delta) => (director.move(delta), things()));
+        director.close();
+        return seen;
+      };
+      const seen = watch();
+      director.rehearse = () => Object.assign(director.frame, { plan: [], left: [] });
+      const alone = watch();
+      delete director.rehearse;
+      assert.deepEqual(seen, alone, `${name}, ${one[0]}`);
+    }
+});
+
+test("a long moment begins before the frame has gone through all of it, and nobody sees the rest", () => {
+  const { frame } = director;
+  for (const [name, shape] of rooms)
+    for (const one of all) {
+      const moment = open(one, Math.round(1080 * shape), 1080);
+      const first = frame.plan;
+      if (moment.long > 5) assert.ok(frame.open, `${name}, ${one[0]}: all of it at once`);
+      while (moment.time < 0.6) {
+        if (moment.time > 0.5) assert.ok(!frame.open, `${name}, ${one[0]}: not ready in time`);
+        director.move(1 / 60);
+      }
+      const whole = new Map(frame.plan.map((step) => [step.time, step]));
+      for (const { time, back, x, y } of first.filter((step) => step.time < 0.6)) {
+        const now = whole.get(time);
+        const far = Math.hypot(now.back - back, now.x - x, now.y - y);
+        assert.ok(far < 1e-4, `${name}, ${one[0]} at ${time.toFixed(2)} s: the camera moves by ${far}`);
+      }
+      director.close();
+    }
 });
 
 test("the frame moves the camera calmly, and never jumps after something", () => {

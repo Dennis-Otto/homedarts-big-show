@@ -15,6 +15,8 @@ const STEPS = [1 / 12, 1 / 5]; // of the rehearsal, in seconds: of a short momen
 const FINE = 1 / 50; // and where something happens at once
 const SUDDEN = 0.03; // which is a change of the picture of so much, by how far the camera is away
 const LASTS = 0.25; // seconds that it takes to leave its way for a thing that needs it
+const FIRST = 2.2; // seconds that it goes through before the first picture: the camera's way depends on 1.6 seconds from then on
+const READY = 0.5; // and the rest while the moment runs already, until then
 const AHEAD = 0.4; // seconds that the camera begins before it has to be there
 export const SWING = [0.02, 0.02, 0.014]; // how far a shake of 1 turns the camera, around each axis
 const { abs, hypot, max, min, tan, PI } = Math;
@@ -71,19 +73,47 @@ function settle(thing, done) {
 
 export class Frame {
   constructor(view, floor) {
-    Object.assign(this, { view, floor, wide: 1, plan: [], show: [] });
+    Object.assign(this, { view, floor, wide: 1, plan: [], show: [], left: [] });
     this.axes = [new Vector3(), new Vector3(), new Vector3()];
     this.up = new Vector3();
   }
 
-  // Goes through a moment once, for a picture of this shape.
-  rehearse(moment, wide) {
-    const { view } = this;
+  // Goes through a moment once, for a picture of this shape: up to a little after `now`, and through the rest with `more`.
+  rehearse(moment, wide, now = 0) {
     this.wide = wide;
     this.slim = slimOf(wide);
     this.show = (moment.show ?? []).map((one) => ({ from: 0, to: Infinity, ...(one.of ? one : { of: one }) }));
     this.plan = [];
+    this.left = [];
     if (!this.show.length) return;
+    const step = moment.long > 6 ? STEPS[1] : STEPS[0];
+    const times = [...Array(Math.ceil(moment.long / step) + 1).keys()].map((n) => n * step);
+    // Whatever counts from now on has to be in the picture now, and where it bangs, things jump: just behind that as well.
+    const bangs = (moment.sounds ?? []).map(([at]) => at + 1 / 60);
+    for (const time of [...this.show.map(({ from }) => from), ...bangs])
+      if (time > 0 && time < moment.long && times.every((one) => abs(one - time) > 1 / 200)) times.push(time);
+    this.moment = moment;
+    this.steps = [];
+    this.halves = [];
+    this.judged = 0;
+    this.left = times.sort((a, b) => a - b);
+    this.go(this.left.filter((time) => time <= now + FIRST).length);
+  }
+
+  // Whether there is more of it to go through.
+  get open() {
+    return this.left.length > 0;
+  }
+
+  // The next part of it: as much for each picture as it takes to be ready in time.
+  more(time, delta) {
+    const { length } = this.left;
+    this.go(time + delta < READY ? Math.ceil((length * delta) / (READY - time)) : length);
+  }
+
+  // Goes through the next steps. Before the last of them there is no new plan: up to then, the one there is reaches far enough.
+  go(count) {
+    const { view, moment, steps, halves } = this;
     const look = (time) => {
       this.ready();
       moment.at(time, 0);
@@ -91,19 +121,18 @@ export class Frame {
       const needs = this.needs(time);
       return { time, shot: view.shot ?? 0, far, needs, wants: needs ? this.wants(needs).map((one) => one / far) : null };
     };
-    const step = moment.long > 6 ? STEPS[1] : STEPS[0];
-    const times = [...Array(Math.ceil(moment.long / step) + 1).keys()].map((n) => n * step);
-    // Whatever counts from now on has to be in the picture now, and where it bangs, things jump: just behind that as well.
-    const bangs = (moment.sounds ?? []).map(([at]) => at + 1 / 60);
-    for (const time of [...this.show.map(({ from }) => from), ...bangs])
-      if (time > 0 && time < moment.long && times.every((one) => abs(one - time) > 1 / 200)) times.push(time);
-    const list = [];
-    for (const time of times.sort((a, b) => a - b)) {
+    for (const time of this.left.splice(0, count)) {
       const next = look(time);
-      if (list.length) this.between(list.at(-1), next, look, list);
-      list.push(next);
+      if (steps.length) this.between(steps.at(-1), next, look, steps);
+      steps.push(next);
     }
-    this.peaks(list, look);
+    if (this.plan.length && this.open) return;
+    this.peaks(steps, look, halves);
+    this.lay([...steps, ...halves].sort((a, b) => a.time - b.time));
+  }
+
+  // The way of the camera through all of these steps.
+  lay(list) {
     // What is around a step in time, in the same shot.
     const around = (n, tell) => {
       const { time, shot } = list[n];
@@ -130,34 +159,42 @@ export class Frame {
     const backs = list.map((_, n) => soft(n, most));
     // And as little to a side as all of these steps allow.
     const sides = [0, 1].map((axis) => {
+      const rooms = list.map(({ far, needs }, n) =>
+        needs ? this.room(needs, axis, backs[n] * far).map((one) => one / (far * (1 + backs[n]))) : [-Infinity, Infinity],
+      );
       const calm = list.map((_, n) => {
         let [low, high] = [-Infinity, Infinity];
-        around(n, ({ far, needs }, k) => {
-          if (!needs) return;
-          const room = this.room(needs, axis, backs[k] * far).map((one) => one / (far * (1 + backs[k])));
-          [low, high] = [max(low, room[0]), min(high, room[1])];
+        around(n, (_step, k) => {
+          low = max(low, rooms[k][0]);
+          high = min(high, rooms[k][1]);
         });
         return low > high ? (low + high) / 2 : clamp(0, low, high);
       });
-      // Where one thing pulls to the left and the next one to the right, that is too little for both: there the way goes from one to
-      // the other as calmly as each step has room for it.
       const way = list.map((_, n) => soft(n, calm));
-      const rooms = list.map(({ far, needs }, n) =>
-        needs ? this.room(needs, axis, backs[n] * far).map((one) => one / (far * (1 + backs[n])) - way[n]) : [-Infinity, Infinity],
-      );
-      if (rooms.every(([low, high]) => low <= 1e-4 && high >= -1e-4)) return way;
-      const more = way.map(() => 0);
-      const near = (n, k) => (list[k]?.shot === list[n].shot ? 1 / max(FINE, abs(list[k].time - list[n].time)) : 0);
-      for (let turns = 0; turns < 40; turns += 1)
-        for (let m = 0; m < list.length; m += 1) {
-          const n = turns % 2 ? list.length - 1 - m : m;
-          const [one, two] = [near(n, n - 1), near(n, n + 1)];
-          const pull = (one * (more[n - 1] ?? 0) + two * (more[n + 1] ?? 0)) / (one + two + spans[n] / LASTS ** 2 || 1);
-          more[n] = clamp(pull, ...rooms[n]);
-        }
-      return way.map((one, n) => one + more[n]);
+      return rooms.every(([low, high], n) => way[n] >= low - 1e-4 && way[n] <= high + 1e-4) ? way : this.relax(list, way, rooms, spans);
     });
     this.plan = list.map(({ time, shot }, n) => ({ time, shot, back: backs[n], x: sides[0][n], y: sides[1][n] }));
+  }
+
+  // Where one thing pulls to the left and the next one to the right, the middle is too little for both: there the way goes from one to
+  // the other as calmly as each step has room for it.
+  relax(list, way, rooms, spans) {
+    const { length } = list;
+    const pull = (n, k) => (list[k]?.shot === list[n].shot ? 1 / max(FINE, abs(list[k].time - list[n].time)) : 0);
+    const steps = list.map((_, n) => {
+      const [before, after] = [pull(n, n - 1), pull(n, n + 1)];
+      const all = before + after + spans[n] / LASTS ** 2;
+      return { before: before / all, after: after / all, low: rooms[n][0] - way[n], high: rooms[n][1] - way[n] };
+    });
+    const more = new Float64Array(length);
+    for (let turn = 0; turn < 40; turn += 1)
+      for (let m = 0; m < length; m += 1) {
+        const n = turn % 2 ? length - 1 - m : m;
+        const { before, after, low, high } = steps[n];
+        const own = (n ? before * more[n - 1] : 0) + (n < length - 1 ? after * more[n + 1] : 0);
+        more[n] = min(high, max(low, own));
+      }
+    return way.map((one, n) => one + more[n]);
   }
 
   // Between two steps where the picture changes at once, or is cut, there are some more.
@@ -173,17 +210,19 @@ export class Frame {
   }
 
   // A thing that hits the floor between two steps, which both look alike: the ways to them and from them tell it.
-  peaks(list, look) {
+  // Each two are judged once, as soon as the step behind them is known.
+  peaks(steps, look, halves) {
     const slope = (one, two, n) => (one?.wants && two?.wants && one.shot === two.shot ? (two.wants[n] - one.wants[n]) / max(FINE, two.time - one.time) : null);
-    for (let n = list.length - 2; n >= 0; n -= 1) {
-      const [one, two] = [list[n], list[n + 1]];
+    for (; this.judged < steps.length - 2; this.judged += 1) {
+      const n = this.judged;
+      const [before, one, two, after] = [steps[n - 1], steps[n], steps[n + 1], steps[n + 2]];
       const half = (two.time - one.time) / 2;
       if (half < FINE / 2 || slope(one, two, 0) === null) continue;
       const sharp = tight(one, two).some((k) => {
         const own = slope(one, two, k);
-        return [slope(list[n - 1], one, k), slope(two, list[n + 2], k)].every((way) => way !== null && abs(way - own) * half > SUDDEN / 3);
+        return [slope(before, one, k), slope(two, after, k)].every((way) => way !== null && abs(way - own) * half > SUDDEN / 3);
       });
-      if (sharp) list.splice(n + 1, 0, look(one.time + half));
+      if (sharp) halves.push(look(one.time + half));
     }
   }
 

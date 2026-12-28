@@ -56,6 +56,24 @@ export function placesOf(width, height, sides = 2, shape = null) {
   };
 }
 
+/*
+ * Where a small sticker of the card rests over the hall, in parts of its room: in the corner below and left of the board, where no
+ * dart sticks, as large as it gets there without lying on the doubles or on the screen. The flights of the darts point up and right.
+ */
+const STICKER = 1.26; // its width by its height
+export function restOf(width, height, sides, shape) {
+  const { board, panel, high, tall } = placesOf(width, height, sides, shape);
+  const across = (high * width) / height;
+  const [gap, near] = [0.05, 1.04 * board.scale];
+  const [left, right] = [-across / 2 + gap, tall ? across / 2 - gap : panel.x - panel.w / 2 - gap];
+  const [bottom, top] = [(tall ? panel.y + panel.h / 2 : -high / 2) + gap, high / 2 - gap];
+  let size = Math.min(top - bottom, (right - left) / STICKER);
+  // As far as the board is away from the place's own corner, or from its side.
+  const away = () => Math.hypot(Math.max(0, board.x - left - size * STICKER), Math.max(0, board.y - bottom - size));
+  while (size > 0 && away() < near) size -= 0.02;
+  return { x: left / across + 0.5, y: 0.5 - (bottom + size) / high, width: (size * STICKER) / across, height: size / high };
+}
+
 export const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 export const RINGS = { bull: 6.35 / 170, outer: 15.9 / 170, treble: [99 / 170, 107 / 170], double: [162 / 170, 1], edge: 225 / 170 };
 

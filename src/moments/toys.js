@@ -981,6 +981,7 @@ function slide({ toys, all, own, up }) {
       const [x, y] = path(u);
       const [x2, y2] = path(Math.min(1, u + 0.02));
       if (t < 1.15) {
+        hero.press(0);
         hero.position.set(x, y + 0.1, 2.15);
         hero.rotation.set(0, 0.5, Math.atan2(y2 - y, x2 - x) + 0.5);
       } else {
@@ -1037,6 +1038,7 @@ function helter({ toys, all, own, yellow, blue }) {
       const [x, y, z] = path(u);
       if (t < 1.15) {
         const [x2, y2, z2] = path(Math.min(1.02, u + 0.02));
+        hero.press(0);
         hero.position.set(x, y + 0.08, z);
         hero.rotation.set(0, Math.atan2(x2 - x, z2 - z), 0);
         hero.body.rotation.x = -0.35 - Math.atan2(y2 - y, Math.hypot(x2 - x, z2 - z)) * 0.3;

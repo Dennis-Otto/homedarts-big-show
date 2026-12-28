@@ -18,6 +18,7 @@ import { paint } from "../src/paint/paint.js";
 import { Pen } from "../src/paint/pen.js";
 import { bedsOf, beside, NOBODY, placesOf, stakesOf } from "../src/places.js";
 import { plan } from "../src/plan.js";
+import { level, music } from "../src/band.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
 import { TOYS } from "../src/tricks.js";
@@ -973,7 +974,11 @@ test("a loop is cut once, however many legs it plays in", async () => {
   let away = true;
   globalThis.fetch = async (address) => (fetched.push(String(address)), { ok: !away, arrayBuffer: async () => new ArrayBuffer(8) });
   globalThis.OfflineAudioContext = class {
-    decodeAudioData = async () => ({ numberOfChannels: 1, getChannelData: () => Float32Array.from({ length: 600000 }, (_, n) => [0, 0.5, -0.5, 2][n % 4]) });
+    decodeAudioData = async () => ({
+      length: 600000,
+      numberOfChannels: 1,
+      getChannelData: () => Float32Array.from({ length: 600000 }, (_, n) => [0, 0.5, -0.5, 2][n % 4]),
+    });
   };
   try {
     await assert.rejects(sounds.heart(), /heart\.m4a didn't load/);
@@ -1022,6 +1027,33 @@ test("the shadow of a dart begins where its point sticks, and lies close below i
   }
 });
 
+test("a sticker of the card rests beside the board, on none of its fields and not on the screen", async () => {
+  const { rest } = await import("../src/parts.js");
+  const shapes = [...ROOMS, ...BESIDE, ...PHONES, [1036, 1712], [1080, 1920], [1200, 1600], [900, 900], [1880, 900]];
+  for (const [name, state] of Object.entries(states))
+    for (const [width, height] of shapes) {
+      const where = `${name} in ${width} × ${height}`;
+      const place = rest({ ...state, room: { ...state.room, width, height } }, ui);
+      assert.ok(place.x >= 0 && place.y >= 0 && place.x + place.width <= 1 && place.y + place.height <= 1, where);
+      const model = modelOf(state, ui, themeOf());
+      const { board, panel, high } = placesOf(width, height, model.sides.length, model.shape);
+      const unit = height / high;
+      const [left, top] = [place.x * width, place.y * height];
+      const [right, bottom] = [left + place.width * width, top + place.height * height];
+      const [x, y] = [width / 2 + board.x * unit, height / 2 - board.y * unit];
+      const far = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      assert.ok(far > board.scale * unit, `${where}: on the board`);
+      const over = [
+        Math.min(right, width / 2 + (panel.x + panel.w / 2) * unit) - Math.max(left, width / 2 + (panel.x - panel.w / 2) * unit),
+        Math.min(bottom, height / 2 - (panel.y - panel.h / 2) * unit) - Math.max(top, height / 2 - (panel.y + panel.h / 2) * unit),
+      ];
+      assert.ok(Math.min(...over) <= 0, `${where}: on the screen`);
+      // On a monitor and on a tablet, one knows the sticker from the line.
+      if (Math.min(width, height) > 700)
+        assert.ok(place.height * height > 0.19 * Math.min(width, height), `${where}: ${Math.round(place.height * height)} pixels`);
+    }
+});
+
 test("how far a dart was beside its bed, in millimetres", () => {
   assert.equal(beside(["D20"], 0, 0.98), 0);
   assert.ok(Math.abs(beside(["D20"], 0, 1.02) - 3.4) < 0.01);
@@ -1052,4 +1084,59 @@ test("the letters are bodies without a hole, also with marks on them", () => {
     for (const list of [position.array, normal.array]) assert.ok(list.every(Number.isFinite), sign);
   }
   assert.ok(letters.line("AV").width < letters.line("A").width + letters.line("V").width, "A and V come closer");
+});
+
+test("the band has a piece for each leg, and enough of each part that no evening goes round in circles", async () => {
+  assert.equal(music.setting, "music", "the switch that was there before turns it off");
+  assert.equal(music.pieces.length, 3);
+  const [asked, before] = [[], { fetch: globalThis.fetch, context: globalThis.OfflineAudioContext }];
+  globalThis.fetch = async (address) => (asked.push(new URL(address).pathname.split("/").at(-1)), { ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+  globalThis.OfflineAudioContext = class {
+    decodeAudioData = async () => ({ length: 480, numberOfChannels: 2, getChannelData: (k) => new Float32Array(480).fill(k ? -0.5 : 0.5) });
+  };
+  try {
+    for (const { bpm, parts, hooks } of music.pieces) {
+      assert.equal(bpm, 122);
+      for (const often of ["calm", "grow", "full"]) assert.equal(parts[often].length, 2, often);
+      assert.equal(parts.fill, music.pieces[0].parts.fill, "HomeDarts keeps the drums once for all pieces");
+      assert.equal(hooks.length, 3);
+      for (const sound of [...Object.values(parts).flat(), ...hooks]) {
+        const view = new DataView(await sound());
+        // It plays faster than it should, and this is what slows it down.
+        assert.equal(view.getUint32(24, true), asked.at(-1).includes("hook") ? 24000 : 32000);
+        assert.deepEqual([view.byteLength, view.getInt16(44, true), view.getInt16(46, true)], [44 + 480 * 4, 16383, -16383]);
+      }
+    }
+  } finally {
+    globalThis.fetch = before.fetch;
+    globalThis.OfflineAudioContext = before.context;
+  }
+  assert.equal(new Set(asked).size, 38);
+  assert.deepEqual(
+    asked.filter((name) => !names.includes(name)),
+    [],
+  );
+});
+
+test("everybody plays between two legs and in the leg that decides the match, and HomeDarts knows the rest", () => {
+  const side = (legs, sets = 0) => ({ legs, sets });
+  const ask = (sides, match = {}, game = {}) =>
+    level({ game: { sides, progress: 0.2, over: false, ...game }, match: { legsToWin: 2, setsToWin: 1, result: null, lastLeg: null, ...match } });
+  assert.equal(ask([side(0), side(0)]), undefined);
+  assert.equal(ask([side(1), side(0)]), undefined, "only one of them can win the match");
+  assert.equal(ask([side(1), side(1)]), "full");
+  assert.equal(ask([side(1), side(1), side(0)]), "full");
+  assert.equal(ask([side(1), side(1)], {}, { progress: 0.7 }), undefined, "the dark end and the heart");
+  assert.equal(ask([side(0), side(0)], { legsToWin: 1 }), undefined, "a match of one leg grows as any other");
+  assert.equal(ask([side(1, 0), side(1, 1)], { setsToWin: 2 }), undefined);
+  assert.equal(ask([side(1, 1), side(1, 1)], { setsToWin: 2 }), "full");
+  // The darts are in the board, then they are pulled, and then somebody throws.
+  const result = (decides, more) => ({ result: { decides, draw: false, ...more } });
+  assert.equal(ask([side(1), side(0)], result("leg"), { progress: 1 }), "full");
+  assert.equal(ask([side(1), side(1)], result("match"), { progress: 1 }), undefined, "the winner has a song");
+  assert.equal(ask([side(1), side(0)], result("leg", { draw: true }), { progress: 1 }), undefined);
+  assert.equal(ask([side(1), side(0)], { lastLeg: { leg: 1 } }, { progress: 0 }), "full");
+  assert.equal(ask([side(1), side(0)], { lastLeg: { leg: 1 } }), undefined);
+  assert.equal(ask([side(2), side(0)], { lastLeg: { leg: 1 } }, { progress: 0, over: true }), undefined);
+  assert.equal(level({ game: { sides: [side(0)], progress: 0.5, over: false }, match: null }), undefined, "a training game");
 });

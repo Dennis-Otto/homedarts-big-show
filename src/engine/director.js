@@ -7,6 +7,7 @@ import { Pen } from "../paint/pen.js";
 import { paint } from "../paint/paint.js";
 import { modelOf } from "../paint/model.js";
 import { bedsOf, beside, colorOf, firstOf, stakesOf, middleOf, ORDER, placeOf, placesOf } from "../places.js";
+import { bandOf, pulseOf, soundOf } from "../band.js";
 import { heatOf, LAYERS } from "../heat.js";
 import { words } from "../words.js";
 import * as moments from "../moments/index.js";
@@ -35,7 +36,13 @@ function leadOf({ game }, { sides }) {
 
 // Where nobody sees letters.
 const NONE = { shown: null, linesOf: (text) => [text], third() {}, loud() {}, show() {}, off() {} };
-const WARM = ["max", "winner", "trick"];
+const WARM = [
+  ["max", [0.2, 1.4, 3]],
+  // At last they all bow, and the darts of the others with them.
+  ["winner", [0.2, 1.4, 3, 9]],
+  ["leg", [0.2, 1.4, 3]],
+  ["trick", [0.2, 1.4, 3]],
+];
 
 export class Director {
   static moments = moments;
@@ -106,7 +113,7 @@ export class Director {
   // In a scene, a sound that still plays doesn't begin again: the one before gives way to it.
   play(name, options) {
     this.played.get(name)?.stop();
-    this.played.set(name, this.ui?.play(name, options));
+    this.played.set(name, this.ui?.play(soundOf(name, this.ui), options));
   }
 
   // A sound of the scene, now or in a moment.
@@ -159,7 +166,7 @@ export class Director {
     const { stage } = this;
     const { width, height } = this;
     stage.size(320, 180, 1);
-    for (const name of WARM) {
+    for (const [name, times] of WARM) {
       await breathe();
       this.held ??= { places: null, size: [320, 180] };
       this.open(
@@ -172,13 +179,17 @@ export class Director {
           ],
           name: "A",
           names: ["A1"],
+          text: "1",
+          more: ["1"],
           color: "#ffb02e",
           trick: "breakfast",
           count: 3,
         },
         { width: 320, height: 180, ratio: 1 },
       );
-      for (const t of [0.2, 1.4, 3]) {
+      // In a picture of another shape, other things stand in it: the graphics card gets all of them now.
+      stage.props.traverse((one) => (one.frustumCulled = false));
+      for (const t of times) {
         await breathe();
         this.move(t - this.moment.time);
         await stage.renderer.compileAsync(stage.scene, stage.camera);
@@ -255,27 +266,31 @@ export class Director {
   }
 
   // What the hall sounds like between the darts: people who talk, music that grows with the leg, and a heart when it counts.
-  // While one dart can win the match, there is nothing but the heart.
+  // While one dart can win the match, there is nothing but the heart. Where HomeDarts plays the band (band.js), it has both.
   listen() {
     const { ui, theme, tense } = this;
     if (!ui) return;
+    const band = theme.music ? bandOf(ui) : "off";
     const loud = !theme.crowd ? 0 : tense === "match" ? 0.05 : tense ? 0.4 : 1;
-    if (theme.music) {
+    if (band === "none") {
       this.layers = LAYERS.map(([name, quiet, from]) => {
         const now = (this.heat < from ? quiet : 1) * (tense === "match" ? 0 : tense ? 0.45 : 1);
-        const layer = ui.play(name, { loop: true, volume: now });
+        const layer = ui.play(name, { loop: true, volume: now, music: true });
         layer.volume?.(now, now ? 2 : 1.2);
         return layer;
       });
+    } else {
+      for (const layer of this.layers ?? []) layer.stop();
+      this.layers = null;
     }
     if (theme.crowd) {
       // People are no music: where the hall has none, HomeDarts plays its own.
       this.crowd = ui.play("crowd", { loop: true, volume: loud, music: false });
       this.crowd.volume?.(loud, tense ? 1.6 : 2.5);
     }
-    if (tense) {
+    if (tense && band !== "on") {
       const beat = { leg: 0.5, set: 0.7, match: 1 }[tense];
-      this.heart = ui.play("heart", { loop: true, volume: beat });
+      this.heart = ui.play("heart", { loop: true, volume: beat, music: true });
     } else {
       this.heart?.stop();
       this.heart = null;
@@ -396,24 +411,33 @@ export class Director {
     for (const layer of this.layers ?? []) layer.volume?.(0, 0.12);
     this.crowd?.volume?.(0.35, 0.3);
     // A long sound is decoded only when it is asked for: so it is asked for now, and plays when its picture is there.
-    for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(sound, { volume: 0 })?.stop();
+    for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(soundOf(sound, this.ui), { volume: 0 })?.stop();
+    // A surprise has a tune of its own, and the band stops for it.
+    if (make === moments.trick) this.ui?.music?.cue("hush");
     this.rehearse();
     return this.moment;
   }
 
-  // The frame goes through the moment once, with nobody in the hall, and everything is back in its place afterwards.
+  // The frame goes through the moment once, the start of it now and the rest while it runs, and everything is back in its place
+  // afterwards.
   rehearse() {
-    const { moment, desk, titles, wide } = this;
-    const { goal, pace, mode, white } = desk;
-    this.titles = NONE;
-    this.frame.rehearse(moment, wide);
-    this.titles = titles;
-    Object.assign(desk, { goal, pace, mode, white });
-    this.set.clear();
+    const { moment, wide } = this;
+    this.unseen(() => this.frame.rehearse(moment, wide, moment.time));
     if (!moment.time) return;
     this.frame.ready();
     moment.at(moment.time, 0);
     this.frame.hold(moment.time);
+  }
+
+  // Lets the frame go through a part of the moment, with nobody in the hall who sees or reads it.
+  unseen(run) {
+    const { desk, titles } = this;
+    const { goal, pace, mode, white } = desk;
+    this.titles = NONE;
+    run();
+    this.titles = titles;
+    Object.assign(desk, { goal, pace, mode, white });
+    this.set.clear();
   }
 
   // The moment has another room now, such as after a tablet was turned.
@@ -525,13 +549,17 @@ export class Director {
         floor.value = [0, 0, -9, 0];
       }
     }
+    // The lamps feel the beat of the band, unless the picture rests or somebody wants it calm.
+    const pulse = !this.resting && this.ui?.motion !== "reduced" ? pulseOf(this.ui) : 0;
     if (this.moment) {
       const { moment } = this;
       moment.time += delta;
+      desk.beat = pulse * 0.6;
       while (moment.due.length && moment.due[0][0] <= moment.time + 0.008) {
         const [, sound, options] = moment.due.shift();
         this.play(sound, options);
       }
+      if (this.frame.open) this.unseen(() => this.frame.more(moment.time, delta));
       this.frame.ready();
       moment.at(moment.time, delta);
       this.frame.hold(moment.time);
@@ -572,7 +600,7 @@ export class Director {
       const phase = (this.time % 1.1) / 1.1;
       const thump = (at) => Math.exp(-Math.max(0, phase - at) * 14) * (phase >= at ? 1 : 0);
       desk.beat = (thump(0) + thump(0.24) * 0.7) * (this.tense === "match" ? 1 : 0.5);
-    } else desk.beat *= Math.exp(-delta * 6);
+    } else desk.beat = Math.max(desk.beat * Math.exp(-delta * 6), pulse * 0.4);
     const { mark, first } = stage.board;
     first.visible = this.first >= 0 && !this.flights.some(({ one, landed, out }) => one === stage.darts[this.first] && !landed && !out);
     mark.visible = Boolean(this.tense);

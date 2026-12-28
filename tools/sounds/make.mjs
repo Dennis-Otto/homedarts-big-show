@@ -78,7 +78,7 @@ for (const name of names) {
   const says = process.env.LOOK ? look(track) : "";
   if (loop) around(track);
   writeFileSync(join(TRY, `${name}.wav`), wav(track));
-  const data = await page.evaluate(([address, rate]) => window.pack(address, rate), [`/try/wav/${name}.wav`, loop || track.seconds > 3 ? 128000 : 96000]);
+  const data = await page.evaluate(([address, rate]) => window.pack(address, rate), [`/try/wav/${name}.wav`, name === "crowd" ? 128000 : 96000]);
   const file = join(OUT, `${name}.m4a`);
   writeFileSync(file, Buffer.from(data, "base64"));
   sum += statSync(file).size;
