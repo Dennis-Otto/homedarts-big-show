@@ -205,6 +205,8 @@ export function plan(event, state, ui, theme) {
       return { full: null, replay: { film: event.film, name, color, label, word: say.replay } };
     }
     case "trick": {
+      // HomeDarts has a scene for the whole screen here, which comes where the skin has nothing.
+      if (event.scene === true) return undefined;
       const times = event.timesAll ?? event.times ?? 1;
       const title = titleOf(event.trick, times, ui);
       const golden = event.golden === true;

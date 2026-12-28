@@ -706,6 +706,19 @@ test("a surprise that this skin has no toy for is left to the card", () => {
   assert.equal(light, undefined);
 });
 
+test("a surprise with a scene of HomeDarts is left to the card, and without one the toy comes as before", async () => {
+  const { moment } = await import("../src/parts.js");
+  const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0 };
+  for (const trick of TOYS) {
+    for (const effects of ["full", "light"]) assert.equal(moment({ ...event, trick, scene: true }, states.match, { ...ui, effects }), undefined, trick);
+    // A HomeDarts without scenes doesn't know the field.
+    for (const more of [{}, { scene: false }]) {
+      const { full, light } = plan({ ...event, trick, ...more }, states.match, ui, themeOf());
+      assert.deepEqual([full, light.picture], ["trick", trick]);
+    }
+  }
+});
+
 test("the hall is loaded only where a graphics card draws it", async () => {
   const { prepare } = await import("../src/parts.js");
   let back;
