@@ -15,3 +15,5 @@ export { breakfast } from "./breakfast.js";
 export { slide } from "./slide.js";
 export { shop } from "./shop.js";
 export { lift } from "./lift.js";
+export { bonus } from "./bonus.js";
+export { snores } from "./snores.js";

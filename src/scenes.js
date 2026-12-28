@@ -21,6 +21,8 @@ export const BUILT = [
   "slide",
   "shop",
   "lift",
+  "bonus",
+  "snores",
 ];
 
 const ROUNDS = 3;
@@ -41,6 +43,8 @@ export const TURNS = {
   serial_bust: { scenes: ["flood"] },
   phoenix: { scenes: ["phoenix"] },
   crash: { scenes: ["lift"] },
+  bonus_card: { scenes: ["bonus"] },
+  snoring_board: { scenes: ["snores"] },
   double_trouble: { scenes: ["shop"] },
   closed_shop: { scenes: ["shop"] },
 };
