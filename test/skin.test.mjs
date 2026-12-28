@@ -750,6 +750,37 @@ test("a surprise with a scene of HomeDarts is left to the card, and without one 
   }
 });
 
+test("a scene that is due comes in the hall, and as the drawing of HomeDarts wherever the hall isn't there", async () => {
+  const { moment, prepare } = await import("../src/parts.js");
+  const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0, scene: true };
+  const asked = (trick, effects, more) => moment({ ...event, trick, ...more }, states.match, { ...ui, effects, file: (name) => name, html: String.raw });
+  const code = `export const open = () => {}; export const isOpen = () => globalThis.there; export const close = () => {};
+    export const show = (full, theme, tell, { over, scene }, light) => ({ full, over, scene, light, told: tell() });`;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ getParameter: () => "A graphics card", getExtension: () => null }) }) };
+  globalThis.there = true;
+  let away;
+  try {
+    away = await prepare({ ...ui, file: () => `data:text/javascript,${encodeURIComponent(code)}` });
+    for (const trick of Object.keys(TURNS)) {
+      globalThis.there = true;
+      const { full, over, scene, light, told } = asked(trick, "full");
+      assert.deepEqual([full, over, scene, light], ["scene", "screen", true, undefined], trick);
+      assert.ok(BUILT.includes(told.scene) && told.round === 1);
+      // The moments of the light version, a hall that gave up as the device is too slow, and none at all.
+      assert.equal(asked(trick, "light"), undefined, trick);
+      globalThis.there = false;
+      assert.equal(asked(trick, "full"), undefined, trick);
+      // HomeDarts asks for no scene where its moments are small, such as with "light": there, the toy comes as before.
+      if (TOYS.includes(trick)) assert.notEqual(asked(trick, "light", { scene: false }), undefined, trick);
+    }
+  } finally {
+    away?.();
+    delete globalThis.document;
+    delete globalThis.there;
+  }
+  for (const trick of Object.keys(TURNS)) assert.equal(asked(trick, "full"), undefined, trick);
+});
+
 test("the hall is loaded only where a graphics card draws it", async () => {
   const { prepare } = await import("../src/parts.js");
   let back;
