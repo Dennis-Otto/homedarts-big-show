@@ -53,9 +53,11 @@ function parasol(toys) {
     holder.add(lean);
     holder.position.y = 3.2;
     holder.rotation.y = (n * PI) / 8;
-    return holder;
+    holder.updateMatrixWorld(true);
+    wing.matrixWorld.decompose(wing.position, wing.quaternion, wing.scale);
+    return wing;
   });
-  one.add(...cloth);
+  one.add(...toys.pack(cloth));
   return one;
 }
 
@@ -156,6 +158,8 @@ export function chair({ toys, all, on, board, value, round, say, up, own }) {
     toys.ball(1, sand, [up ? -3 : -6, FLOOR - 0.5, 2.6], [5, 0.62, 1.8]),
   );
   const boats = [["#2f7bff", "#ef8a3c"], ["#25b06a", "#b56be0"]].map(([hair, color]) => boat(toys, hair, color)); // prettier-ignore
+  // Nobody sees a shadow on the waves or so far out, and it costs a slow tablet a lot.
+  for (const far of [sea, ...boats]) far.traverse((part) => (part.castShadow = false));
   const lounge = new Group();
   const seat = chairOf(toys);
   const hero = pfeil(toys, { ...own, cheeks: true });
