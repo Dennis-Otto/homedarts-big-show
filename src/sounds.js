@@ -5,7 +5,7 @@
 const NAMES = `dart1 dart2 dart3 wall ping chime sting ohh rise walk max max2 max3 win leg fire boom whoosh bust1 bust2
   cheer-max cheer-win cheer-leg cheer-fire cheer-sting
   tada laugh aww ding ding2 ding3 bell ring pop splat thud boing squeak down up honk motor moo quack bark yodel cuckoo tick
-  knock rattle clink coin coin2 gallop siren shutter snore pfff water drum charleston crack shatter`.split(/\s+/);
+  knock rattle clink coin coin2 gallop siren shutter snore pfff water drum charleston crack shatter gurgle`.split(/\s+/);
 
 const RATE = 48000;
 const BARS = (60 / 112) * 16; // four bars of the music of the game

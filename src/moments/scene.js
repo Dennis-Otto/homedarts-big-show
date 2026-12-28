@@ -61,7 +61,7 @@ export function scene(d, { scene: name, round = 1, darts, color, value = null, t
       if (now.title) {
         // It is the joke, so it is larger than the name of a small surprise.
         const { text, color: tint = color, below } = now.title;
-        d.titles.loud(`scene ${text}`, text, tint, below, [9.5, 7.5, 5.5][d.titles.linesOf(text).length - 1]);
+        d.titles.loud(`scene ${text}`, text, tint, below, [8.5, 6, 5][d.titles.linesOf(text).length - 1]);
       } else d.titles.off();
     },
     end() {

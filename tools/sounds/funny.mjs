@@ -361,6 +361,26 @@ export const FUNNY = {
       );
     }
   }),
+  // The plug is out: it gulps, slower and deeper, and slurps the last of it.
+  gurgle: small(-20, 1.9, (track, chance) => {
+    let at = 0;
+    for (let n = 0; at < 1.15; n += 1) {
+      const hz = chance.span(150, 330) * (1 - at * 0.3);
+      track.add(
+        glide(0.13, (u) => hz * (0.7 + 1.1 * u * u), hump(0.8)),
+        at,
+        chance.span(0.5, 0.9),
+        chance.span(-0.4, 0.4),
+      );
+      at += 0.045 + at * 0.06 + chance() * 0.03;
+    }
+    const slurp = make(0.75, (t) => (chance() * 2 - 1) * (0.5 + 0.5 * Math.sin(TAU * (24 + 22 * t) * t)) * swell(t, 0.2, 0.3, 0.2, 1));
+    track.add(
+      filter(slurp, "band", (t) => 480 + 1500 * t, 2.4),
+      0.95,
+      1.5,
+    );
+  }),
   drum: small(-21, 1.1, (track) => {
     track.add(roll(0.6, { pace: 28, from: 0.3 }), 0, 0.8);
     drums(track, [
