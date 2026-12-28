@@ -21,6 +21,7 @@ import { plan } from "../src/plan.js";
 import { level, music } from "../src/band.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
+import { BUILT, sceneOf, TURNS } from "../src/scenes.js";
 import { TOYS } from "../src/tricks.js";
 import { ROBOT } from "../src/type/glyphs.js";
 import { words } from "../src/words.js";
@@ -704,6 +705,19 @@ test("a surprise that this skin has no toy for is left to the card", () => {
   const { light, full } = plan({ id: 5, type: "trick", trick: "something_new", player: states.match.game.players[0], dice: 0 }, states.match, ui, themeOf());
   assert.equal(full, null);
   assert.equal(light, undefined);
+});
+
+test("the scenes of the hall take turns and grow as those of HomeDarts do", () => {
+  const all = ["crack", "search", "hundred"];
+  const times = (trick, list, built = all) => list.map((n) => sceneOf(trick, n, built)).map((one) => one && `${one.scene} ${one.round}`);
+  assert.deepEqual(times("best_so_far", [1, 2, 3, 4, 7]), ["hundred 1", "hundred 2", "hundred 3", "hundred 1", "hundred 1"]);
+  // Every third visit without a hit has one, and both scenes take turns.
+  assert.deepEqual(times("three_misses", [1, 4, 7, 10, 13, 16, 19]), ["crack 1", "search 1", "crack 2", "search 2", "crack 3", "search 3", "crack 1"]);
+  // One that isn't there leaves its turns to the other, so that nobody sees a drawing between two scenes of the hall.
+  assert.deepEqual(times("three_misses", [1, 4, 7, 10], ["crack"]), ["crack 1", "crack 2", "crack 3", "crack 1"]);
+  assert.deepEqual(times("lonely_one", [1]), [null]);
+  assert.deepEqual(times("echo", [1]), [null]);
+  assert.equal(BUILT.filter((name) => !Object.keys(TURNS).some((trick) => [1, 4].some((n) => sceneOf(trick, n)?.scene === name))).length, 0);
 });
 
 test("a surprise with a scene of HomeDarts is left to the card, and without one the toy comes as before", async () => {

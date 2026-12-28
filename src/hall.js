@@ -430,7 +430,8 @@ function leave(hall, home) {
 // The card that a scene or a moment belongs to: each of them has a root of its own in it.
 const cardOf = (root) => root.getRootNode().host?.getRootNode();
 
-// A big moment in 3D: `name` is one of moments/, `tell` what it needs to know, `flat` the same moment in the light version.
+// A big moment in 3D: `name` is one of moments/, `tell` what it needs to know, `flat` the same moment in the light version,
+// if it has one.
 export function show(name, theme, tell, { over = "screen", ms, best }, flat) {
   return {
     over,
@@ -441,6 +442,7 @@ export function show(name, theme, tell, { over = "screen", ms, best }, flat) {
       // A greater moment takes the hall from a smaller one of its card, which still fades. That of another scoreboard goes on.
       if (hall?.lent && hall.card === cardOf(root)) hall.release();
       if (!hall || hall.lent) {
+        if (!flat) return { done: Promise.resolve() };
         ui.render(flat.html);
         if (flat.sound) ui.play(soundOf(flat.sound, ui));
         return { done: new Promise((soon) => ui.after(flat.ms ?? 3000, soon)) };

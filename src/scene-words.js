@@ -1,0 +1,174 @@
+/*
+ * What the big surprises say, in the words of HomeDarts: a scene in the hall tells the same joke as the drawing of the card. Each is
+ * in English, German, Spanish, French and Dutch, and "|" begins a new line.
+ */
+const WORDS = {
+  // crack
+  crack_1: ["Good as new.", "Geht noch.", "Como nuevo.", "Comme neuf.", "Kan nog net."],
+  crack_2: ["Still good.", "Geht immer noch.", "Aún aguanta.", "Ça tient encore.", "Kan nog steeds."],
+  crack_3: [
+    "No picture.|No sound.|No points.",
+    "Kein Bild.|Kein Ton.|Kein Treffer.",
+    "Sin imagen.|Sin sonido.|Sin puntos.",
+    "Pas d’image.|Pas de son.|Pas de points.",
+    "Geen beeld.|Geen geluid.|Geen punten.",
+  ],
+  // search
+  search_missing: ["MISSING", "VERMISST", "SE BUSCAN", "DISPARUES", "VERMIST"],
+  search_poster_1: ["Last seen:|nowhere near.", "Zuletzt gesehen:|daneben.", "Última pista:|fuera.", "Dernière trace :|à côté.", "Laatst gezien:|ernaast."],
+  search_poster_2: [
+    "Still missing.|Reward: 1 cookie",
+    "Immer noch weg.|Finderlohn: Keks",
+    "Aún sin rastro.|Premio: galleta.",
+    "Toujours rien.|Prime : biscuit.",
+    "Nog steeds weg.|Beloning: koekje",
+  ],
+  search_poster_3: [
+    "The big search.|Everybody helps.",
+    "Große Suche.|Alle helfen mit.",
+    "Gran búsqueda.|Ayudan todos.",
+    "Grande battue.|Tous ensemble.",
+    "Grote zoekactie.|Iedereen helpt.",
+  ],
+  search_1: ["Go fish!", "Mau-Mau!", "¡Última carta!", "Bataille !", "Laatste kaart!"],
+  search_2: ["We live|here now.", "Wir wohnen|jetzt hier.", "Ahora vivimos|aquí.", "On habite ici,|maintenant.", "Wij wonen|nu hier."],
+  search_3: ["Who are we|looking for?", "Wen suchen wir|eigentlich?", "¿Y a quién|buscamos?", "Au fait,|on cherche qui ?", "Wie zoeken we|eigenlijk?"],
+  // tumbleweed
+  tumbleweed: ["180|{left} miles", "180|noch {left} km", "180|faltan {left} km", "180|encore {left} km", "180|nog {left} km"],
+  // hundred
+  hundred_1: ["* felt like it", "* gefühlt", "* o eso parecía", "* ressenti", "* gevoelsmatig"],
+  hundred_2: ["** felt even more like it", "** noch mehr gefühlt", "** ahora más todavía", "** très, très ressenti", "** nog meer gevoeld"],
+  hundred_3: ["*** getting closer", "*** langsam wird es echt", "*** ya casi, casi", "*** ça se rapproche", "*** het begint erop te lijken"],
+  hundred_best: ["Your best so far!", "Dein Bester bis jetzt!", "¡Tu mejor turno!", "Ta meilleure volée !", "Jouw beste tot nu toe!"],
+  // news
+  news_title: ["BREAKING NEWS", "EILMELDUNG", "ÚLTIMA HORA", "FLASH SPÉCIAL", "EXTRA NIEUWS"],
+  news_who: ["Somebody", "Jemand", "Alguien", "Quelqu’un", "Iemand"],
+  news_T: ["treble {n}", "Triple-{n}", "triple {n}", "triple {n}", "triple {n}"],
+  news_D: ["double {n}", "Doppel-{n}", "doble {n}", "double {n}", "dubbel {n}"],
+  news_B: ["bullseye", "Bullseye", "bull", "bull", "bull"],
+  news_head_1: ["{name} hits it!", "{name} trifft!", "¡{name} acierta!", "{name} touche !", "{name} raakt iets!"],
+  news_head_2: ["{name} did it again!", "{name} trifft schon wieder!", "¡{name} acierta otra vez!", "{name} récidive !", "{name} raakt wéér iets!"],
+  news_head_3: ["{name} can’t stop!", "{name} hört nicht auf!", "¡{name} no para!", "{name} ne s’arrête plus !", "{name} is niet te stoppen!"],
+  news_end_1: ["Police investigate.", "Polizei ermittelt.", "La policía investiga.", "La police enquête.", "Politie onderzoekt."],
+  news_end_2: [
+    "Witness: “I saw it all.”",
+    "Zeuge: „Ich hing nur da.“",
+    "Testigo: «Lo vi todo.»",
+    "Témoin : « J’ai tout vu. »",
+    "Getuige: ‘Ik hing daar maar.’",
+  ],
+  news_end_3: ["Reporter under arrest.", "Reporter auch verhaftet.", "Reportero detenido.", "Le reporter est arrêté.", "Verslaggever ook opgepakt."],
+  news_tape: ["DO NOT CROSS", "BITTE NICHT BETRETEN", "NO PASAR", "NE PAS FRANCHIR", "NIET BETREDEN"],
+  news_1: ["Neighbours in shock", "Nachbarn unter Schock", "Vecinos en shock", "Voisins sous le choc", "Buren in shock"],
+  news_2: ["Experts call it luck", "Experten: „Zufall“", "Expertos: «Pura suerte»", "Experts : « Un hasard »", "Experts: ‘Toeval’"],
+  news_3: ["Wall sighs with relief", "Wand atmet auf", "La pared respira", "Le mur respire", "Muur haalt opgelucht adem"],
+  // doors
+  doors_busy: ["Occupied!", "Besetzt!", "¡Ocupado!", "Occupé !", "Bezet!"],
+  doors_sleeps: ["Shhh!", "Pssst!", "¡Chsss!", "Chuuut !", "Ssst!"],
+  doors_here: ["Over here!", "Hier drüben!", "¡Aquí, aquí!", "Par ici !", "Hierzo!"],
+  doors_gone: ["Moved.|Too quiet here.", "Umgezogen.|Kam nie wer.", "Me mudé.|Nadie venía.", "Déménagé.|Trop calme.", "Verhuisd.|Kwam nooit wie."],
+  // ambulance
+  ambulance_van: ["DART RESCUE", "DART-RETTUNG", "SOS DARDOS", "SOS FLÉCHETTES", "DARTREDDING"],
+  ambulance_house: ["DART CLINIC", "DART-KLINIK", "CLÍNICA DE DARDOS", "CLINIQUE À FLÉCHETTES", "DARTKLINIEK"],
+  ambulance_1: [
+    "Diagnosis:|the dart is sulking.",
+    "Diagnose:|Dart beleidigt.",
+    "Diagnóstico:|dardo ofendido.",
+    "Diagnostic :|fléchette vexée.",
+    "Diagnose:|pijl beledigd.",
+  ],
+  ambulance_2: [
+    "Second opinion:|still sulking.",
+    "Zweite Meinung:|immer noch beleidigt.",
+    "Segunda opinión:|sigue ofendido.",
+    "Deuxième avis :|toujours vexée.",
+    "Second opinion:|nog steeds beledigd.",
+  ],
+  ambulance_3: ["Final report:|cured!", "Abschlussbericht:|geheilt!", "Informe final:|¡curado!", "Bilan final :|guérie !", "Eindverslag:|genezen!"],
+  ambulance_cup: ["For very|brave throwing", "Für tapferes|Werfen", "Al dardo|más valiente", "Pour lancer|courageux", "Voor dapper|gooien"],
+  // slide
+  slide_1: [
+    "It’s all downhill|from here.",
+    "Ab hier|geht’s bergab.",
+    "A partir de aquí,|cuesta abajo.",
+    "À partir d’ici,|ça descend.",
+    "Vanaf hier|gaat het bergaf.",
+  ],
+  slide_2: [
+    "Still going down.|Now wetter.",
+    "Weiter bergab.|Jetzt mit Wasser.",
+    "Sigue bajando.|Ahora, mojado.",
+    "Ça descend encore.|Mais mouillé.",
+    "Nog steeds bergaf.|Nu met water.",
+  ],
+  slide_3: [
+    "Distance: 0|Style: 10",
+    "Weite: 0,0 Meter.|Haltung: sehr gut.",
+    "Distancia: cero.|Estilo: divino.",
+    "Distance : zéro.|Style : parfait.",
+    "Afstand: nul.|Stijl: prachtig.",
+  ],
+  // tightrope
+  tightrope_snap: ["SNAP!", "SCHNAPP!", "¡ÑAM!", "CLAC !", "HAP!"],
+  tightrope_1: ["Fine. Then|the salad.", "Dann eben|Salat.", "Pues nada,|ensalada.", "Bon, alors|une salade.", "Dan maar|een salade."],
+  tightrope_2: ["After you.", "Nach dir.", "Tú primero.", "Après toi.", "Na jou."],
+  tightrope_2_too: ["No, no,|after you.", "Nein, nein,|nach dir.", "No, no,|tú primero.", "Non, non,|après toi.", "Nee, nee,|na jou."],
+  tightrope_3: ["Kitchen|closed.", "Küche|geschlossen.", "Cocina|cerrada.", "Cuisine|fermée.", "Keuken|gesloten."],
+  tightrope_menu: ["Today: last life", "Heute: letztes Leben", "Hoy: la última vida", "Ce soir : dernière vie", "Vandaag: laatste leven"],
+  // breakfast
+  breakfast_1: [
+    "Ordered: 180.|Delivered: 26.",
+    "Bestellt: 180.|Geliefert: 26.",
+    "Pedido: 180.|Servido: 26.",
+    "Commandé : 180.|Servi : 26.",
+    "Besteld: 180.|Geleverd: 26.",
+  ],
+  breakfast_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme d’habitude ?", "Zoals altijd?"],
+  breakfast_3: ["Only 26|per person, please.", "Bitte nur 26|pro Person.", "Solo 26|por persona.", "26 par personne,|pas plus.", "Maar 26|per persoon, graag."],
+  // overtake
+  overtake_1: ["3 miles an hour.|Good enough.", "Tempo 3.|Reicht.", "A 3 por hora.|Suficiente.", "3 à l’heure.|Ça suffit.", "3 per uur.|Genoeg."],
+  overtake_2: ["With the turbo:|4 miles an hour.", "Mit Turbo:|Tempo 4.", "Con turbo:|a 4 por hora.", "Avec le turbo :|4 à l’heure.", "Met turbo:|4 per uur."],
+  overtake_3: ["Won|by an eye.", "Gewonnen um|eine Augenlänge.", "¡Ganado|por un ojo!", "Gagné|d’un œil.", "Gewonnen met|één ooglengte."],
+  // terminal
+  terminal_card: ["Your card,|please!", "Karte,|bitte!", "¡Tarjeta,|por favor!", "Votre|carte !", "Uw kaart,|graag!"],
+  terminal_checks: ["Just a|moment …", "Wird|geprüft …", "Un|momento …", "Je|vérifie …", "Even|kijken …"],
+  terminal_1: [
+    "DECLINED.|Too many|points.",
+    "ABGELEHNT.|Zu viele|Punkte.",
+    "DENEGADA.|Demasiados|puntos.",
+    "REFUSÉE.|Trop de|points.",
+    "GEWEIGERD.|Te veel|punten.",
+  ],
+  terminal_2: ["Too much.|But|tasty!", "Zu viel.|Aber|lecker!", "Te pasas.|Pero|¡qué rico!", "C’est trop.|Mais|miam !", "Te veel.|Maar wel|lekker!"],
+  terminal_prints: ["Printing …", "Drucke …", "Imprimo …", "J’imprime …", "Ik print …"],
+  terminal_bye: ["Come back|soon!", "Komm bald|wieder!", "¡Vuelve|pronto!", "Reviens|vite !", "Kom snel|terug!"],
+  terminal_3: [
+    "RECEIPT|1st dart|too much|2nd dart|cancelled|3rd dart|cancelled|Way there|0|Way back|0|Applause|0|TOTAL|0|Thank you!",
+    "KASSENBON|1. Dart|zu viel|2. Dart|entfällt|3. Dart|entfällt|Hinweg|0|Rückweg|0|Applaus|0|SUMME|0|Vielen Dank!",
+    "RECIBO|Dardo 1|de más|Dardo 2|anulado|Dardo 3|anulado|Ida|0|Vuelta|0|Aplausos|0|TOTAL|0|¡Gracias!",
+    "TICKET|1re fléchette|trop|2e fléchette|annulée|3e fléchette|annulée|Aller|0|Retour|0|Bravos|0|TOTAL|0|Merci !",
+    "KASSABON|1e pijl|te veel|2e pijl|vervalt|3e pijl|vervalt|Heenweg|0|Terugweg|0|Applaus|0|TOTAAL|0|Bedankt!",
+  ],
+  // flood
+  flood_1: ["Too deep|for me.", "Mir ist das|zu tief.", "Esto me|cubre.", "Trop profond|pour moi.", "Te diep|voor mij."],
+  flood_2: ["Quack.", "Quak.", "Cuac.", "Coin.", "Kwak."],
+  flood_2_too: [
+    "That means:|too much|again.",
+    "Das heißt:|schon wieder|zu viel.",
+    "Traducción:|otra vez|de más.",
+    "Traduction :|encore|trop.",
+    "Vertaling:|alweer|te veel.",
+  ],
+  flood_3: ["Looking for points …", "Suche Punkte …", "Buscando puntos …", "Cherche points …", "Zoekt punten …"],
+  flood_3_none: ["None found.", "Keine gefunden.", "Ninguno.", "Aucun.", "Niets gevonden."],
+  // phoenix
+  phoenix_1: ["A phoenix.|Nearly.", "Ein Phönix.|Fast.", "Un fénix.|Casi.", "Un phénix.|Presque.", "Een feniks.|Bijna."],
+  phoenix_2: ["No phoenix.|But on fire.", "Kein Phönix.|Aber on fire.", "Fénix, no.|Pero ardo.", "Pas un phénix.|Mais en feu.", "Geen feniks.|Wel on fire."],
+  phoenix_3: ["Smoke alarm|works fine.", "Rauchmelder|funktioniert.", "La alarma|funciona.", "L'alarme|fonctionne.", "Rookmelder|doet het."],
+};
+
+const LANGUAGES = ["en", "de", "es", "fr", "nl"];
+export const sceneWords = (language) => {
+  const n = Math.max(0, LANGUAGES.indexOf(String(language).slice(0, 2)));
+  return (key) => WORDS[key][n];
+};

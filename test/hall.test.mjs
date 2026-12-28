@@ -10,7 +10,9 @@ import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
 import { close, isOpen, open } from "../src/hall.js";
 import * as moments from "../src/moments/index.js";
+import * as scenes from "../src/moments/scenes/index.js";
 import { NOBODY } from "../src/places.js";
+import { BUILT } from "../src/scenes.js";
 import { themeOf } from "../src/theme.js";
 import { labUi } from "../tools/lab/ui.js";
 import { graphics } from "./gl.mjs";
@@ -313,4 +315,34 @@ test("the lamps feel the beat of the band, and rest with the picture or where so
   lamps("full", 1);
   for (let time = 0; time < 6; time += 0.1) director.move(0.1);
   assert.ok(director.resting && director.desk.beat < 0.01, "a picture that rests is drawn too seldom for that");
+});
+
+test("every big surprise tells its story to the end, in each of its rounds, on a wide and on an upright screen", async () => {
+  assert.deepEqual(Object.keys(scenes).sort(), [...BUILT].sort());
+  const { stage, director } = await theHall();
+  const said = [];
+  Object.assign(director, { titles: { ...director.titles, linesOf: (text) => text.split("|"), loud: (key, text) => said.push(text), off() {}, show() {} } });
+  const about = { name: "Alex", color: "#ffb02e", points: 7, value: 26, dice: 0.3, own: { hair: "#ffb02e" } };
+  // Of a visit that somebody entered as its score, nobody knows the beds.
+  const entered = [0, 1, 2].map(() => ({ bed: null, x: null, y: null }));
+  for (const scene of BUILT)
+    for (const [round, room, thrown, language] of [
+      [1, at(1280, 800), darts, "de"],
+      [2, at(1080, 1920), entered, "fr"],
+      [3, at(1280, 800), darts, "en"],
+    ]) {
+      director.ui = { ...labUi({ language }), play: () => ({ stop() {}, volume() {} }) };
+      const moment = director.open(moments.scene, { ...about, scene, round, darts: thrown }, room);
+      const what = `${scene} ${round}`;
+      assert.ok(moment.long >= 3 && moment.long <= 8, `${what} lasts ${moment.long} seconds`);
+      for (const [when] of moment.sounds) assert.ok(when >= 0 && when < moment.long, `${what}: a sound at ${when}`);
+      for (let time = 0; time < moment.long; time += 0.25) {
+        director.move(0.25);
+        stage.draw(time);
+        for (const place of [stage.view.from, stage.view.to]) assert.ok([place.x, place.y, place.z].every(Number.isFinite), `${what}: the camera at ${time}`);
+      }
+      director.close();
+      assert.deepEqual([stage.props.children.length, stage.near.children.length], [0, 0], `${what} leaves nothing behind`);
+    }
+  assert.ok(said.every((text) => !/undefined|\{/.test(text)));
 });
