@@ -62,7 +62,7 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
     toys.rod(0.19, 0.05, bronze, [0, 0, 0], [PI / 2, 0, 0]),
     toys.ring(0.17, 0.018, bronze, [0, 0, 0.03]),
     number,
-    ...[-1, 1].map((side) => toys.box(0.06, 0.42, 0.02, ribbon, [side * 0.12, 0.32, -0.02], [0, 0, -side * 0.42])),
+    ...[-1, 1].map((side) => toys.box(0.06, 0.3, 0.02, ribbon, [side * 0.15, 0.25, -0.03], [0, 0, -side * 0.6])),
   );
   hero.body.add(medal);
   const drapes = [-1, 1].map((side) => ({ side, one: curtain(toys, up ? 2.6 : 6.4) }));
@@ -70,14 +70,14 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
     toys.keep("cone of light", () => new ConeGeometry(1, 1, 40, 1, true).translate(0, -0.5, 0)),
     toys.keep(
       "light of the cone",
-      () => new MeshBasicMaterial({ color: "#fff3cf", transparent: true, opacity: 0.13, depthWrite: false, blending: AdditiveBlending, side: 2 }),
+      () => new MeshBasicMaterial({ color: "#fff3cf", transparent: true, opacity: 0.085, depthWrite: false, blending: AdditiveBlending, side: 2 }),
     ),
   );
   const scraps = ["#ffd23f", "#ff5d8f", "#4dd0a5"].slice(0, 3).map((color) => toys.box(0.15, 0.09, 0.01, toys.paint(color, { rough: 0.4, glow: 0.3 })));
   all.add(podium, hero, beam, ...scraps, ...drapes.map(({ one }) => one));
   const size = up ? 1 : 1.3;
   const z = 0.9;
-  const spot = [(up ? 0 : 0) + step, FLOOR + rise, z];
+  const spot = [step, FLOOR + rise, z];
   // What the second and the third time bring.
   let helper;
   let paper;
@@ -93,7 +93,7 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
       ...[-1, 1].map((side) => toys.ball(0.06, toys.paint("#ffc94d", { metal: 1, rough: 0.2 }), [side * 0.54, 0, 0.1])),
       prize,
     );
-    cushion.position.set(0, 1.02, 0.72);
+    cushion.position.set(0, 0.42, 0.74);
     helper.body.add(cushion);
     helper.prize = prize;
     all.add(helper);
@@ -167,7 +167,9 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
       // It waits there, is proud, and hops.
       const proud = t > MEDAL ? 1 : 0;
       const hop = proud ? Math.abs(wave(t - MEDAL, 6)) * 0.22 * (1 - smooth(t, MEDAL + 1.4, MEDAL + 2)) : 0;
-      hero.position.set(spot[0], spot[1] + hop * size, spot[2]);
+      // Nobody has seen it before: it comes up out of its step with the light.
+      hero.visible = t > FOUND - 0.25;
+      hero.position.set(spot[0], spot[1] - (1 - out(t, FOUND - 0.25, FOUND + 0.12, 1.6)) * 1.9 * size + hop * size, spot[2]);
       hero.scale.setScalar(size);
       hero.rotation.y = -0.12;
       if (round > 2 && t > MORE - 0.1) {
@@ -182,14 +184,14 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
       hero.press(hit(t, MEDAL + 0.32, 7) * 0.25);
       const comes = into(t, MEDAL, MEDAL + 0.32, 2);
       medal.visible = t > MEDAL;
-      medal.position.set(0, mix(4.4, 0.58, comes), 0.4 + 0.02 * wave(t, 5));
+      medal.position.set(0, mix(4.4, 0.4, comes), 0.4 + 0.02 * wave(t, 5));
       medal.rotation.z = hit(t, MEDAL + 0.32, 2.5) * wave(t, 11) * 0.35;
       if (helper) {
         const walk = out(t, MORE - 0.2, MORE + 0.9, 1.6);
         helper.position.set(mix(-span * 2.6, up ? -0.35 : -0.7, walk), FLOOR + Math.abs(wave(t, 12)) * 0.2 * (walk < 1 ? 1 : 0), z + 1.35);
         helper.scale.setScalar(size * 0.95);
         helper.rotation.y = mix(1.1, 0.35, smooth(t, MORE + 0.7, MORE + 1));
-        helper.both(0.42, 0.95);
+        helper.both(0.2, 0.95);
         helper.eyes.look(0.6, 0.6);
       }
       if (paper) {
@@ -203,7 +205,7 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
         paper.roll.rotation.x = long * 9;
         paper.lines.forEach((one, n) => (one.visible = 0.2 + n * 0.13 < long));
         paper.visible = t > MORE - 0.15;
-        microphone.position.set(spot[0] + 0.52 * size, spot[1] - (up ? 0 : 0), z + 0.55);
+        microphone.position.set(spot[0] + 0.52 * size, spot[1], z + 0.55);
         microphone.scale.setScalar(size * 0.78);
       }
       // The confetti: all of it.
@@ -219,7 +221,7 @@ export function award({ d, toys, all, board, value, round, say, up, own }) {
         title,
         ...(up
           ? { from: [-0.2, 0.1, mix(12.8, 11.8, near)], to: [0, mix(0.35, 0.3, near), 0] }
-          : { from: [mix(-0.4, 0.5, near), 0.1, mix(12.6, 10.4, near)], to: [mix(0, 0.75, near), mix(-0.3, -0.36, near), 0] }),
+          : { from: [mix(-0.4, 0.5, near), 0.1, mix(12.6, 11, near)], to: [mix(0, 0.75, near), mix(-0.3, -1.4, near), 0] }),
         light: {
           cool: 0,
           key: mix(1.4, 4.6, found),
