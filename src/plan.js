@@ -3,6 +3,7 @@
  * the hall (small.js), and only what makes people stand up takes the whole picture.
  */
 import { words } from "./words.js";
+import { sceneOf } from "./scenes.js";
 import { titleOf, TOYS } from "./tricks.js";
 import { bestOf, worthOf } from "./worth.js";
 
@@ -205,9 +206,15 @@ export function plan(event, state, ui, theme) {
       return { full: null, replay: { film: event.film, name, color, label, word: say.replay } };
     }
     case "trick": {
-      // HomeDarts has a scene for the whole screen here, which comes where the skin has nothing.
-      if (event.scene === true) return undefined;
       const times = event.timesAll ?? event.times ?? 1;
+      // HomeDarts has a scene for the whole screen here, which comes where the hall has none of its own.
+      if (event.scene === true) {
+        const own = sceneOf(event.trick, times);
+        if (!own) return undefined;
+        const { points = null } = state.visit;
+        const tell = { ...about, ...own, trick: event.trick, times, value: event.value ?? null, dice: event.dice ?? 0, own: { hair: color }, points };
+        return { full: "scene", over: "screen", ms: 9000, tell, scene: true };
+      }
       const title = titleOf(event.trick, times, ui);
       const golden = event.golden === true;
       const value = event.value ?? null;

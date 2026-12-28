@@ -262,6 +262,31 @@ export const FUNNY = {
     track.add(bell(2489, 1.1, { hard: 1.2 }), 0.008, 0.5, 0.4);
     track.add(bell(5200, 0.4), 0, 0.2);
   }),
+  // Glass that gets a crack: dry, and with a little ring.
+  crack: small(-19, 0.7, (track, chance) => {
+    for (let n = 0; n < 16; n += 1)
+      track.add(filter(burst(chance, 0.05, 90), "band", chance.span(1600, 6200), 1.6), 0.24 * chance() ** 2.2, chance.span(0.7, 1.9), chance.span(-0.5, 0.5));
+    for (let n = 0; n < 7; n += 1)
+      track.add(bell(chance.span(2400, 7000), 0.3, { hard: 1.7 }), 0.02 + chance() * 0.14, chance.span(0.08, 0.24), chance.span(-0.6, 0.6));
+  }),
+  // And glass that comes down, all of it.
+  shatter: small(
+    -17,
+    2.2,
+    (track, chance) => {
+      track.add(filter(burst(chance, 0.5, 9), "high", 1400), 0, 0.8);
+      for (let n = 0; n < 90; n += 1)
+        track.add(
+          bell(1900 + 6800 * chance() ** 1.4, chance.span(0.12, 0.5), { hard: 1.6 }),
+          1.45 * chance() ** 1.7,
+          chance.span(0.06, 0.26),
+          chance.span(-0.9, 0.9),
+        );
+      for (let n = 0; n < 34; n += 1)
+        track.add(filter(burst(chance, 0.04, 100), "band", chance.span(1500, 6500), 1.5), 1.2 * chance() ** 1.5, chance.span(0.4, 1.4), chance.span(-0.8, 0.8));
+    },
+    { long: 1.2 },
+  ),
   coin: small(-21, 1, (track) => {
     track.add(bell(note("B5"), 0.12, { hard: 0.6 }), 0, 0.7);
     track.add(bell(note("E6"), 0.8, { hard: 0.6 }), 0.08, 0.7);
@@ -308,6 +333,22 @@ export const FUNNY = {
       0.3,
     );
   }),
+  // Somebody who liked the food.
+  burp: small(
+    -19,
+    0.62,
+    (track, chance) => {
+      let turn = 0;
+      const lips = make(0.5, (t) => {
+        turn += (TAU * (112 - 70 * t + 9 * Math.sin(TAU * 13 * t))) / 48000;
+        const beat = Math.max(0, Math.sin(turn)) ** 3;
+        return (beat * 2 - 0.6 + 0.3 * beat * (chance() * 2 - 1)) * (0.65 + 0.35 * Math.sin(TAU * 21 * t)) * swell(t, 0.02, 0.28, 0.2, 1);
+      });
+      track.add(filter(lips, "band", 430, 1.1), 0, 1.5);
+      track.add(filter(lips, "band", 1050, 1.6), 0, 0.7);
+    },
+    { long: 0.5 },
+  ),
   // A balloon that lets go: lips of rubber, and what is left of the air.
   pfff: small(-20, 2.1, (track, chance) => {
     let phase = 0;
@@ -320,6 +361,22 @@ export const FUNNY = {
       }),
     );
   }),
+  // The one cricket that is still there when nobody claps.
+  cricket: small(
+    -27,
+    0.8,
+    (track) => {
+      for (const at of [0.01, 0.36])
+        for (let n = 0; n < 3; n += 1)
+          track.add(
+            make(0.05, (t) => Math.sin(TAU * 4300 * t) * Math.sin((t / 0.05) * Math.PI) ** 2),
+            at + n * 0.062,
+            0.4,
+            0.3,
+          );
+    },
+    { long: 0.5 },
+  ),
   water: small(-22, 2.4, (track, chance) => {
     track.add(
       filter(filter(noise(2.2, chance), "band", 1500, 0.6), "low", 4200).map((x, n) => x * swell(n / 48000, 0.05, 1.7, 0.4, 1)),
@@ -335,6 +392,26 @@ export const FUNNY = {
         chance.span(-0.8, 0.8),
       );
     }
+  }),
+  // The plug is out: it gulps, slower and deeper, and slurps the last of it.
+  gurgle: small(-20, 1.9, (track, chance) => {
+    let at = 0;
+    for (let n = 0; at < 1.15; n += 1) {
+      const hz = chance.span(150, 330) * (1 - at * 0.3);
+      track.add(
+        glide(0.13, (u) => hz * (0.7 + 1.1 * u * u), hump(0.8)),
+        at,
+        chance.span(0.5, 0.9),
+        chance.span(-0.4, 0.4),
+      );
+      at += 0.045 + at * 0.06 + chance() * 0.03;
+    }
+    const slurp = make(0.75, (t) => (chance() * 2 - 1) * (0.5 + 0.5 * Math.sin(TAU * (24 + 22 * t) * t)) * swell(t, 0.2, 0.3, 0.2, 1));
+    track.add(
+      filter(slurp, "band", (t) => 480 + 1500 * t, 2.4),
+      0.95,
+      1.5,
+    );
   }),
   drum: small(-21, 1.1, (track) => {
     track.add(roll(0.6, { pace: 28, from: 0.3 }), 0, 0.8);

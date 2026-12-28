@@ -48,10 +48,11 @@ window.play = (name, about) => {
     killer: "#27c4ff",
     out: "Out",
   };
-  const surprise = Boolean(about?.trick) || !(name in moments);
+  // `{"scene":true}` is the big surprise of that name.
+  const kind = about?.scene ? "scene" : about?.trick || !(name in moments) ? "trick" : name;
   director.open(
-    moments[surprise ? "trick" : name],
-    { ...known, ...(surprise ? { trick: name } : {}), ...about },
+    moments[kind],
+    { ...known, ...(kind === "trick" ? { trick: name } : {}), ...about, ...(kind === "scene" ? { scene: name } : {}) },
     { width: innerWidth, height: innerHeight, ratio: 1 },
   );
   now = 0;

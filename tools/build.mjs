@@ -2,6 +2,7 @@
 import { build } from "esbuild";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { tightShaders } from "./tight.mjs";
 
 const at = (path) => resolve(import.meta.dirname, "..", path);
 const versionOf = (path) => JSON.parse(readFileSync(at(path), "utf8")).version;
@@ -19,6 +20,12 @@ const shared = {
   logLevel: "warning",
   define: { VERSION: JSON.stringify(versionOf("package.json")) },
   target: ["chrome111", "safari16.4", "firefox121"],
+  plugins: [
+    {
+      name: "tight shaders",
+      setup: (on) => on.onLoad({ filter: /three\.module\.js$/ }, ({ path }) => ({ contents: tightShaders(readFileSync(path, "utf8")) })),
+    },
+  ],
 };
 for (const [from, to, banner] of [
   ["src/big-show.js", "homedarts-big-show.js", own],

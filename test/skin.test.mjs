@@ -21,6 +21,7 @@ import { plan } from "../src/plan.js";
 import { level, music } from "../src/band.js";
 import { sounds } from "../src/sounds.js";
 import { themeOf, WORLDS } from "../src/theme.js";
+import { BUILT, sceneOf, TURNS } from "../src/scenes.js";
 import { TOYS } from "../src/tricks.js";
 import { ROBOT } from "../src/type/glyphs.js";
 import { words } from "../src/words.js";
@@ -706,6 +707,36 @@ test("a surprise that this skin has no toy for is left to the card", () => {
   assert.equal(light, undefined);
 });
 
+test("the scenes of the hall take turns and grow as those of HomeDarts do", () => {
+  const all = ["crack", "search", "hundred"];
+  const times = (trick, list, built = all) => list.map((n) => sceneOf(trick, n, built)).map((one) => one && `${one.scene} ${one.round}`);
+  assert.deepEqual(times("best_so_far", [1, 2, 3, 4, 7]), ["hundred 1", "hundred 2", "hundred 3", "hundred 1", "hundred 1"]);
+  // Every third visit without a hit has one, and both scenes take turns.
+  assert.deepEqual(times("three_misses", [1, 4, 7, 10, 13, 16, 19]), ["crack 1", "search 1", "crack 2", "search 2", "crack 3", "search 3", "crack 1"]);
+  // Whoever is overtaken again and again sees the race grow, and never the terminal of too many points.
+  assert.deepEqual(times("overtake", [1, 2, 3], BUILT), ["overtake 1", "overtake 2", "overtake 3"]);
+  // One that isn't there leaves its turns to the other, so that nobody sees a drawing between two scenes of the hall.
+  assert.deepEqual(times("three_misses", [1, 4, 7, 10], ["crack"]), ["crack 1", "crack 2", "crack 3", "crack 1"]);
+  assert.deepEqual(times("lonely_one", [1]), [null]);
+  assert.deepEqual(times("echo", [1]), [null]);
+  assert.equal(BUILT.filter((name) => !Object.keys(TURNS).some((trick) => [1, 4].some((n) => sceneOf(trick, n)?.scene === name))).length, 0);
+});
+
+test("the build takes only spaces and comments out of the shaders of three.js", async () => {
+  const { shadersOf, tightShaders } = await import("../tools/tight.mjs");
+  const code = readFileSync(new URL("../node_modules/three/build/three.module.js", import.meta.url), "utf8");
+  const [before, after] = [shadersOf(code), shadersOf(tightShaders(code))];
+  assert.ok(before.length > 100);
+  // Word by word, so nothing grows together: "a - -b" stays three signs, and "#define A (x)" keeps its space.
+  const words = (glsl) =>
+    glsl
+      .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ")
+      .replace(/^\s*#define \w+(?=\()/gm, "$&@")
+      .match(/[\w.]+|\+\+|--|[^\s\w]/g);
+  before.forEach((glsl, n) => assert.deepEqual(words(after[n]), words(glsl)));
+  assert.ok(after.join("").length < before.join("").length * 0.9);
+});
+
 test("a surprise with a scene of HomeDarts is left to the card, and without one the toy comes as before", async () => {
   const { moment } = await import("../src/parts.js");
   const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0 };
@@ -717,6 +748,37 @@ test("a surprise with a scene of HomeDarts is left to the card, and without one 
       assert.deepEqual([full, light.picture], ["trick", trick]);
     }
   }
+});
+
+test("a scene that is due comes in the hall, and as the drawing of HomeDarts wherever the hall isn't there", async () => {
+  const { moment, prepare } = await import("../src/parts.js");
+  const event = { id: 5, visit: 3, dart: null, type: "trick", mood: "fail", player: states.match.game.players[0], dice: 0, scene: true };
+  const asked = (trick, effects, more) => moment({ ...event, trick, ...more }, states.match, { ...ui, effects, file: (name) => name, html: String.raw });
+  const code = `export const open = () => {}; export const isOpen = () => globalThis.there; export const close = () => {};
+    export const show = (full, theme, tell, { over, scene }, light) => ({ full, over, scene, light, told: tell() });`;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ getParameter: () => "A graphics card", getExtension: () => null }) }) };
+  globalThis.there = true;
+  let away;
+  try {
+    away = await prepare({ ...ui, file: () => `data:text/javascript,${encodeURIComponent(code)}` });
+    for (const trick of Object.keys(TURNS)) {
+      globalThis.there = true;
+      const { full, over, scene, light, told } = asked(trick, "full");
+      assert.deepEqual([full, over, scene, light], ["scene", "screen", true, undefined], trick);
+      assert.ok(BUILT.includes(told.scene) && told.round === 1);
+      // The moments of the light version, a hall that gave up as the device is too slow, and none at all.
+      assert.equal(asked(trick, "light"), undefined, trick);
+      globalThis.there = false;
+      assert.equal(asked(trick, "full"), undefined, trick);
+      // HomeDarts asks for no scene where its moments are small, such as with "light": there, the toy comes as before.
+      if (TOYS.includes(trick)) assert.notEqual(asked(trick, "light", { scene: false }), undefined, trick);
+    }
+  } finally {
+    away?.();
+    delete globalThis.document;
+    delete globalThis.there;
+  }
+  for (const trick of Object.keys(TURNS)) assert.equal(asked(trick, "full"), undefined, trick);
 });
 
 test("the hall is loaded only where a graphics card draws it", async () => {

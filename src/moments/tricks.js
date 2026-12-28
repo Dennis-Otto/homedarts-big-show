@@ -6,7 +6,7 @@ import { Group } from "three";
 import { hit, TITLE } from "./kit.js";
 import { TRICKS } from "./toys.js";
 
-const LIGHT = {
+export const LIGHT = {
   cool: 0.5,
   key: 3.6,
   keyWide: 0.55,
@@ -21,8 +21,28 @@ const LIGHT = {
   edge: 0.65,
   exposure: 1.05,
 };
-const CAMERA = { from: [-0.6, -0.2, 12.4], to: [0, 0.12, 0], fov: 28 };
-const HIGH = { from: [-0.3, 0, 12.6], to: [0, 0.35, 0], fov: 28 };
+export const CAMERA = { from: [-0.6, -0.2, 12.4], to: [0, 0.12, 0], fov: 28 };
+export const HIGH = { from: [-0.3, 0, 12.6], to: [0, 0.35, 0], fov: 28 };
+
+// The board behind the stage. On an upright screen the things of a surprise stand before it and above each other.
+export function setBoard({ tall, stage: { board } }) {
+  const up = tall > 0.5;
+  board.group.position.set(0, up ? 1.35 : 1, -0.8);
+  board.group.rotation.set(0, 0, 0);
+  board.group.scale.setScalar(up ? 1.06 : 1.16);
+  board.glow({});
+  return up;
+}
+
+// Everything on the stage counts all the time, and so does the board with what it wears, but for what a surprise says otherwise in
+// `seen`: [thing, from, to], or a thing alone that may leave the picture, such as a cloud.
+export function showOf(board, guests, all, seen = []) {
+  const said = new Set(seen.map(([one]) => one));
+  return [
+    ...[board.group, ...guests, ...all.children].filter((one) => !said.has(one)).map((of) => ({ of })),
+    ...seen.filter((one) => one.length > 1).map(([of, since, until = Infinity]) => ({ of, from: since, to: until })),
+  ].map((one) => (one.of === board.group ? { ...one, ...board.whole } : one));
+}
 
 export function trick(
   d,
@@ -31,12 +51,7 @@ export function trick(
   const { stage, set, desk, toys } = d;
   const { view, board } = stage;
   toys.golden = golden;
-  // On an upright screen the things of a surprise stand before the board and above each other.
-  const up = d.tall > 0.5;
-  board.group.position.set(0, up ? 1.35 : 1, -0.8);
-  board.group.rotation.set(0, 0, 0);
-  board.group.scale.setScalar(up ? 1.06 : 1.16);
-  board.glow({});
+  const up = setBoard(d);
   d.pose(darts, color, 3);
   const all = new Group();
   const guests = [];
@@ -64,14 +79,7 @@ export function trick(
   desk.colors(...(golden ? ["#ffa51f", "#6b3a00"] : (made.colors ?? [color, d.theme.second])), true);
   set.colors(golden ? "#ffb52e" : color, "#ffffff", "#ffd23f", golden ? "#ff9d14" : d.theme.second);
   const { from, to, fov } = (up ? made.high : made.camera) ?? (up ? HIGH : CAMERA);
-  // Everything on the stage counts all the time, and so does the board with what it wears, but for what a surprise says otherwise in
-  // `seen`: [thing, from, to], or a thing alone that may leave the picture, such as a cloud.
-  const { seen = [] } = made;
-  const said = new Set(seen.map(([one]) => one));
-  const show = [
-    ...[board.group, ...guests, ...all.children].filter((one) => !said.has(one)).map((of) => ({ of })),
-    ...seen.filter((one) => one.length > 1).map(([of, since, until = Infinity]) => ({ of, from: since, to: until })),
-  ].map((one) => (one.of === board.group ? { ...one, ...board.whole } : one));
+  const show = showOf(board, guests, all, made.seen);
   // The title is there from 0.3 on, below them.
   const low = up ? TITLE + 0.07 * (d.titles.linesOf(title).length - 1) : 0.12;
   // Every second version comes from the other side.

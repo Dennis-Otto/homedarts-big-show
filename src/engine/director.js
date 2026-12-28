@@ -42,6 +42,11 @@ const WARM = [
   ["winner", [0.2, 1.4, 3, 9]],
   ["leg", [0.2, 1.4, 3]],
   ["trick", [0.2, 1.4, 3]],
+  // Those with something that nobody else has: a beam of light and a wall of bricks, glass, water, and a long receipt.
+  ["scene", [0.2, 2, 5], { scene: "search" }],
+  ["scene", [1.2], { scene: "crack" }],
+  ["scene", [1.2], { scene: "flood" }],
+  ["scene", [5.3], { scene: "terminal", round: 3 }],
 ];
 
 export class Director {
@@ -166,7 +171,7 @@ export class Director {
     const { stage } = this;
     const { width, height } = this;
     stage.size(320, 180, 1);
-    for (const [name, times] of WARM) {
+    for (const [name, times, more = {}] of WARM) {
       await breathe();
       this.held ??= { places: null, size: [320, 180] };
       this.open(
@@ -184,6 +189,7 @@ export class Director {
           color: "#ffb02e",
           trick: "breakfast",
           count: 3,
+          ...more,
         },
         { width: 320, height: 180, ratio: 1 },
       );
@@ -404,14 +410,16 @@ export class Director {
     this.desk.beat = 0;
     this.say = words(this.ui?.language ?? "en");
     this.moment = { ...make(this, about), time: 0 };
-    this.moment.due = [...(this.moment.sounds ?? [])].sort((a, b) => a[0] - b[0]);
+    // One with `until` is cut off there, in the middle of it.
+    const ends = (this.moment.sounds ?? []).filter(([, , options]) => options?.until).map(([, sound, { until }]) => [until, sound, null]);
+    this.moment.due = [...(this.moment.sounds ?? []), ...ends].sort((a, b) => a[0] - b[0]);
     // The moment has a music of its own: the one of the game is silent below it, and the people are there from afar.
     this.heart?.stop();
     this.heart = null;
     for (const layer of this.layers ?? []) layer.volume?.(0, 0.12);
     this.crowd?.volume?.(0.35, 0.3);
     // A long sound is decoded only when it is asked for: so it is asked for now, and plays when its picture is there.
-    for (const [at, sound] of this.moment.due) if (at > 0.25) this.ui?.play(soundOf(sound, this.ui), { volume: 0 })?.stop();
+    for (const [at, sound, options] of this.moment.due) if (at > 0.25 && options !== null) this.ui?.play(soundOf(sound, this.ui), { volume: 0 })?.stop();
     // A surprise has a tune of its own, and the band stops for it.
     if (make === moments.trick) this.ui?.music?.cue("hush");
     this.rehearse();
@@ -470,6 +478,8 @@ export class Director {
     stage.panel.group.visible = true;
     stage.film.set.shock.value = [0, 0, 0, 0];
     stage.film.set.shock2.value = [0, 0, 0, 0];
+    // A ring of light that was on its way over the floor doesn't stay there when somebody throws on.
+    stage.floor.uniforms.wave.value = [0, 0, -9, 0];
     stage.tubes.uniforms.kick.value = 0;
     this.titles.off();
     this.people(0);
@@ -557,7 +567,8 @@ export class Director {
       desk.beat = pulse * 0.6;
       while (moment.due.length && moment.due[0][0] <= moment.time + 0.008) {
         const [, sound, options] = moment.due.shift();
-        this.play(sound, options);
+        if (options === null) this.played.get(sound)?.stop();
+        else this.play(sound, options);
       }
       if (this.frame.open) this.unseen(() => this.frame.more(moment.time, delta));
       this.frame.ready();

@@ -15,7 +15,7 @@ await build({
 });
 const { page, close } = await studio("/try/plates.js", { width: 800, height: 600 });
 const wanted = process.argv.slice(2);
-const toys = (await page.evaluate(() => window.toys)).map((name) => [`toy-${name}`, 0.8, "toy", name]);
+const toys = (await page.evaluate(() => window.toys)).map((name) => [`toy-${name}`, 0.62, "toy", name]);
 let sum = 0;
 for (const [file, quality, name, ...more] of [
   ["hall", 0.8, "hall"],

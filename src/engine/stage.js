@@ -150,7 +150,10 @@ export class Stage {
     this.panel = new Panel(quality);
     scene.add(this.panel.group);
     this.props = new Group();
-    scene.add(this.props);
+    // What is right before the lens and moves with it, such as glass: 1 is as far away as its own size in the measure of the picture.
+    this.near = new Group();
+    this.camera.add(this.near);
+    scene.add(this.props, this.camera);
     yield;
     this.view = { from: new Vector3(0, 0, 9), to: new Vector3(0, 0, 0), roll: 0, fov: 24, shake: 0 };
   }
@@ -238,7 +241,7 @@ export class Stage {
     if (this.bare) board.visible = panel.visible = false;
     // Only darts and moments throw shadows that move.
     renderer.shadowMap.autoUpdate = !this.bare && !this.still;
-    floor.reflect(renderer, scene, camera, [this.crowd.mesh, this.haze.mesh]);
+    floor.reflect(renderer, scene, camera, [this.crowd.mesh, this.haze.mesh, this.near]);
     film.draw(scene, camera);
     [board.visible, panel.visible] = seen;
   }
