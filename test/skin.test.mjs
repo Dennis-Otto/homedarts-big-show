@@ -36,7 +36,7 @@ const ui = {
   language: "de",
   effects: "light",
   settings: {},
-  t: (key) => key,
+  t: (key, { points } = {}) => (key === "gotcha_ahead" ? `${points} vor dir` : key),
   bed: (bed) => bed ?? "–",
   target: (target) => target ?? "–",
   number: (value, digits = 0) => (typeof value === "number" ? value.toFixed(digits) : "–"),
@@ -180,6 +180,33 @@ test("the places for the darts have only darts, and what to throw next stands fo
   assert.deepEqual(modelOf({ ...route, darts: [] }, ui, themeOf()).advice, { beds: ["T20", "T11", "D14"], leaves: "" });
   // After the third dart, the next one is somebody else's.
   assert.equal(modelOf({ ...route, visit: { ...route.visit, done: true } }, ui, themeOf()).advice, null);
+});
+
+test("the tiles of Gotcha say whom somebody can catch, and with what", () => {
+  for (const room of ROOMS) {
+    const { said } = screen(states.gotcha_ahead, room);
+    // Where the words have no room behind the number, they stand below it.
+    const tells = (points) => said.includes(`${points} VOR DIR`) || (said.includes(points) && said.includes("VOR DIR"));
+    assert.ok(said.includes("S17") && ["17", "43", "134"].every(tells), `${room}: ${said}`);
+  }
+  assert.ok(ROOMS.some((room) => screen(states.gotcha_ahead, room).said.includes("D20  S3")));
+  // Three beds have no room beside a long name, so only the distance stands there.
+  const full = structuredClone(states.gotcha_ahead);
+  full.game.sides.push(...["a", "b", "c", "d"].map((key) => ({ ...full.game.sides[3], key, name: `Alexandra ${key}` })));
+  for (const side of full.game.sides.slice(3)) side.chase = { points: 154, route: ["T20", "T20", "D17"] };
+  const { said } = screen(full, [360, 580]);
+  assert.ok(said.includes("154") && !said.some((text) => text.startsWith("T20")), String(said));
+  // A name keeps its letters, whatever the next dart changes.
+  const nobody = structuredClone(full);
+  for (const side of nobody.game.sides) side.chase = null;
+  assert.deepEqual(
+    screen(nobody, [360, 580]).said,
+    said.filter((text) => !/VOR DIR|^S17$|^D20|^43$|^154$/.test(text)),
+  );
+  // HomeDarts before 2.36 doesn't say it.
+  const old = structuredClone(states.gotcha_ahead);
+  for (const side of old.game.sides) delete side.chase;
+  assert.ok(!screen(old).said.some((text) => /VOR DIR|S17/.test(text)));
 });
 
 // Beside the keypad: an iPad and a tablet, lying down and upright, with and without the side menu of Home Assistant.

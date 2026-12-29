@@ -11,6 +11,7 @@ const T = {
   playoff: "Verlängerung",
   drill_hits: "Treffer",
   next_player: "Nächster",
+  gotcha_ahead: "{points} vor dir",
 };
 export const labUi = (over = {}) => ({
   language: "de",
@@ -18,7 +19,7 @@ export const labUi = (over = {}) => ({
   effects: "full",
   scheme: "dark",
   settings: {},
-  t: (k, v = {}) => T[k] ?? k,
+  t: (k, v = {}) => (T[k] ?? k).replace(/\{(\w+)\}/g, (all, name) => v[name] ?? all),
   bed: (b) => (b === null ? "–" : ({ BULL: "Bull", MISS: "Daneben" }[b] ?? b)),
   target: (t) =>
     t === null

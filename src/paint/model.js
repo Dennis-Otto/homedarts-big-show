@@ -9,6 +9,14 @@ import { words } from "../words.js";
 const colorOf = (side, colors) => colors[((side.players?.[0] ?? side).seat - 1) % colors.length] ?? colors[0];
 const known = (value) => value !== null && value !== undefined;
 
+// Gotcha: how far ahead of whoever throws somebody is, and what to throw to send them back to 0. HomeDarts before 2.36 doesn't say
+// it, which leaves it undefined.
+const chaseOf = ({ chase }, ui) => {
+  if (!chase) return chase;
+  const points = ui.number(chase.points);
+  return { beds: chase.route.map((bed) => ui.bed(bed)), points, words: ui.t("gotcha_ahead", { points }) };
+};
+
 export function modelOf(state, ui, theme) {
   const { game, match, visit } = state;
   const say = { ...words(ui.language), format: (value) => ui.number(value, 1) };
@@ -29,6 +37,7 @@ export function modelOf(state, ui, theme) {
     killer: side.killer,
     card: side.scorecard,
     left: side.left,
+    chase: chaseOf(side, ui),
     done: side.done,
     average: side.players?.[0]?.average ?? null,
     mpr: side.players?.[0]?.mpr ?? null,

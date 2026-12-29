@@ -26,14 +26,20 @@ export function paint(p, w, h, model, { solid = false, blocks = 1 } = {}) {
  * it loses letters, so that nobody takes it for another one that stands beside it, and those that stay are a little larger.
  */
 function nameIn(p, model, { name }, x, y, size, { max, narrow = 0.8, small = 0.62, ...more }) {
+  const left = toldApart(p, model, name, size, { max, narrow, small });
+  return p.text(left?.text ?? name, x, y, size, { max, narrow, small: left?.small ?? small, ...more });
+}
+
+// What is left of a name in this room, as { text, small }, and null where it can't be told from the others any more.
+function toldApart(p, model, name, size, { max, narrow, small }) {
   const least = p.wide(p.wide(name, size) * narrow > max ? signed(name) : name, size) * narrow * small;
-  if (least <= max) return p.text(name, x, y, size, { max, narrow, small, ...more });
+  if (least <= max) return { text: name, small };
   const names = (model.throws ?? model.sides).map((one) => signed(one.name));
   for (const less of [1.18, 1, 0.8, 0.6, 0.45]) {
     const text = shortNames(names, (sign) => p.wide(sign, 1), max / (size * narrow * small * less))[names.indexOf(signed(name))];
-    if (text) return p.text(text, x, y, size, { max, narrow, small: small * Math.min(1, less), ...more });
+    if (text) return { text, small: small * Math.min(1, less) };
   }
-  return p.text(name, x, y, size, { max, narrow, small, ...more });
+  return null;
 }
 
 /*
@@ -280,7 +286,12 @@ function cell(p, x, y, w, h, side, model) {
     pips.forEach((value, n) =>
       pip(p, right - (pips.length - n) * box * 1.08 + box * 0.08, y + h * 0.26 - box / 2, box, value, color, n === 0 && pips.length > 1),
     );
-    p.text(score, left, y + h * 0.69, Math.min(h * 0.4, w * 0.3), { max: right - left });
+    const number = Math.min(h * 0.4, w * (side.chase === undefined ? 0.3 : 0.24));
+    p.text(score, left, y + h * 0.69, number, { max: right - left });
+    if (side.chase) {
+      const from = Math.min(left + p.wide(score, number) + size * 0.7, right - w * 0.2);
+      hunt(p, { x: from, y: y + h * 0.47, w: right - from, h: h * 0.44 }, side.chase, model.up.color);
+    }
   } else {
     const number = Math.min(h * 0.6, w * 0.2);
     const name = Math.min(h * 0.4, w * 0.09);
@@ -300,10 +311,50 @@ function cell(p, x, y, w, h, side, model) {
       p.text("Ø", at - name * 0.7 - p.wide(text, name, { weight: 600 }), y + h / 2, name, { align: "right", weight: 600, color: MUTED });
       at -= taken;
     }
+    if (side.chase !== undefined && !up) {
+      // This room is kept through the whole game, so that no name changes with a dart: as much as the name leaves, at least half, and
+      // less only where the name couldn't be told from the others.
+      const room = at - left - name * 0.8;
+      const most = Math.max(room * 0.5, Math.min(room * 0.6, room - p.wide(side.name, name) * 0.8));
+      const wide = [most, room * 0.42, room * 0.34].find((one) => toldApart(p, model, side.name, name, { max: room - one, narrow: 0.8, small: 0.7 })) ?? 0;
+      if (side.chase && wide) hunt(p, { x: at - wide, y: y + h * 0.1, w: wide, h: h * 0.8 }, side.chase, model.up.color, { flat: true });
+      if (wide) at -= wide + name * 0.4;
+    }
     nameIn(p, model, side, left, y + h / 2, name, { max: at - left - name * 0.4, small: 0.7 });
   }
   if (side.won) p.round(x + 1, y + 1, w - 2, h - 2, 0, color, { line: Math.max(2, h * 0.04) });
   c.restore();
+}
+
+/*
+ * Whom somebody can catch in Gotcha: the beds at the right of this place, and below them how far ahead that player is; in a `flat`
+ * one beside each other, where there is room. The one dart that does it has a plate in the color of who throws, as where a dart is
+ * for the match. More beds that nobody could read are left out, and then it's the distance alone.
+ */
+function hunt(p, { x, y, w, h }, { beds, points, words }, color, { flat = false } = {}) {
+  const right = x + w;
+  const list = beds.join("  ");
+  const plain = { align: "right", weight: 600, color: MUTED };
+  const one = beds.length === 1;
+  // The plate leans, so it needs a little more than its letters.
+  const wideOf = (size) => p.wide(list, size) + (one ? size * 0.9 : 0);
+  if (!beds.length || (!one && w / wideOf(1) < h * 0.3)) {
+    const size = Math.min(h * (flat ? 0.5 : 0.34), w / p.wide(words, 1, plain));
+    if (size > h * 0.32) return p.text(words, right, y + h / 2, size, plain);
+    // Below each other, both are larger.
+    const rest = words.replace(points, "").trim();
+    p.text(points, right, y + h * 0.32, Math.min(h * 0.46, w / p.wide(points, 1)), { align: "right", color: "rgba(245,247,252,.8)" });
+    return p.text(rest, right, y + h * 0.84, Math.min(h * 0.3, w / p.wide(rest, 1, plain)), plain);
+  }
+  const both = Math.min(h * 0.62, w / (wideOf(1) + p.wide(words, 0.82, plain) + 0.4));
+  const beside = flat && both > h * 0.36;
+  const size = beside ? both : Math.min(h * 0.46, w / wideOf(1));
+  const small = beside ? size * 0.82 : Math.min(h * 0.3, w / p.wide(words, 1, plain));
+  const middle = beside ? y + h / 2 : y + h * 0.32;
+  const end = beside ? right - p.wide(words, small, plain) - size * 0.4 : right;
+  if (one) p.plate(end - wideOf(size), middle - size * 0.68, wideOf(size), size * 1.36, color);
+  p.text(list, one ? end - size * 0.45 : end, middle, size, { align: "right", color: one ? DARK : "rgba(245,247,252,.8)" });
+  p.text(words, right, beside ? middle : y + h * 0.84, small, { ...plain, color: one ? WHITE : MUTED });
 }
 
 function pip(p, x, y, size, value, color, filled) {
