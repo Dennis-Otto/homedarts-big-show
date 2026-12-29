@@ -63,6 +63,7 @@ export class Director {
     this.ui = null;
     this.toys = new Toys(stage.world, stage.letters);
     this.moment = null;
+    this.webs = null; // what grows over the hall while somebody takes aim, see moments/cobwebs.js
     this.theme = theme;
     this.pen = new Pen(stage.panel.pen);
     this.number = stage.number = new Number3D(stage.letters);
@@ -98,12 +99,13 @@ export class Director {
     this.later = [];
     this.played.clear();
     this.crowd = this.heart = this.layers = null;
+    this.webs?.end();
     if (this.moment?.own) this.close();
   }
 
   // Nothing moves but the breath of the camera, the light and the people.
   get resting() {
-    return !this.moment && !this.tense && this.rest > 2.5;
+    return !this.moment && !this.tense && !this.webs && this.rest > 2.5;
   }
 
   // No dart is on its way, neither into the board nor out of it.
@@ -239,6 +241,7 @@ export class Director {
     // The board has another place, and so has its shadow.
     stage.renderer.shadowMap.needsUpdate = true;
     this.write();
+    this.webs?.place();
   }
 
   // The screen says what the state says.
@@ -402,6 +405,7 @@ export class Director {
   // A moment takes the hall: the board and the camera are its own until it ends.
   open(make, about, { width, height, ratio = this.ratio }) {
     this.close();
+    this.webs?.end();
     const { stage } = this;
     this.held = { places: this.places, size: [this.width, this.height] };
     this.resize({ width, height, ratio });
@@ -619,6 +623,7 @@ export class Director {
     mark.material.uniforms.power.value = this.tense === "match" ? 1 : 0.6;
     mark.material.uniforms.color.value.copy(desk.main);
     desk.move(delta);
+    this.webs?.move(delta);
     this.look(delta);
   }
 

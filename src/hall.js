@@ -10,6 +10,7 @@ import { Titles } from "./titles.js";
 import { lettersReady, Light } from "./light.js";
 import { roomOf } from "./places.js";
 import { still } from "./still.js";
+import { Cobwebs } from "./moments/cobwebs.js";
 import * as moments from "./moments/index.js";
 import { react } from "./small.js";
 
@@ -429,6 +430,26 @@ function leave(hall, home) {
 
 // The card that a scene or a moment belongs to: each of them has a root of its own in it.
 const cardOf = (root) => root.getRootNode().host?.getRootNode();
+
+// What grows over the hall while somebody takes aim: the game goes on below it, and a dart ends it. Where what one reads lies over the
+// hall, and where another moment has it, the card draws its own.
+export function webs({ round }) {
+  const hall = theHall();
+  if (!hall?.home?.last || hall.lent || hall.director.flat) return undefined;
+  return {
+    over: "scene",
+    ms: 20000,
+    mount(root, now, ui) {
+      const { director, pace } = hall;
+      pace.hurry();
+      director.webs?.end();
+      const grown = (director.webs = new Cobwebs(director, round));
+      // Somebody aims, so hardly anything is heard.
+      ui.after(4300, () => ui.play(soundOf("cricket", ui), { volume: 0.3 }));
+      return { destroy: () => grown.sweep() };
+    },
+  };
+}
 
 // A big moment in 3D: `name` is one of moments/, `tell` what it needs to know, `flat` the same moment in the light version,
 // if it has one.

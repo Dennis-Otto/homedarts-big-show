@@ -100,7 +100,7 @@ if (!process.env.NOPACK) {
   const { page, close } = await studio("/tools/sounds/pack.mjs");
   let sum = 0;
   for (const name of names.filter((one) => existsSync(files[one]))) {
-    const data = await page.evaluate((address) => window.pack(address, 96000), `/try/wav/${name}.quick.wav`);
+    const data = await page.evaluate((address) => window.pack(address, 96000, { loop: true }), `/try/wav/${name}.quick.wav`);
     writeFileSync(join(OUT, `${name}.m4a`), Buffer.from(data, "base64"));
     sum += statSync(join(OUT, `${name}.m4a`)).size;
   }

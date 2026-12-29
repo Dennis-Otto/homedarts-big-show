@@ -80,6 +80,7 @@ export function moment(event, state, ui) {
   if (!what) return what;
   if (what.replay) return replay(what.replay, theme);
   const inHall = ui.effects === "full" && hall?.isOpen();
+  if (what.webs) return inHall ? hall.webs(what.webs) : undefined;
   // A scene is made for the hall alone. Without it, the card draws its own.
   if (what.scene) return inHall ? hall.show(what.full, theme, () => what.tell, what) : undefined;
   const light = flat.moment(what, ui, theme);

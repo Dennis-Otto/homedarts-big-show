@@ -19,25 +19,46 @@ export const BUILT = [
   "search",
   "breakfast",
   "slide",
+  "shop",
+  "lift",
+  "bonus",
+  "snores",
+  "video",
+  "chair",
+  "notice",
+  "duel",
+  "award",
 ];
 
-const ROUNDS = 3;
+export const ROUNDS = 3;
+// The surprise that comes while somebody takes aim: it grows over the hall and leaves the board and the scores as they are.
+export const WEBS = "cobwebs";
 // The scenes of a surprise take turns, and each comes three times in an evening: the second and the third time, it has grown.
 // `every` is how many of the surprise there are for one scene. HomeDarts counts them the same way, so its rounds are ours.
 export const TURNS = {
-  three_misses: { scenes: ["crack", "search"], every: 3 },
-  lonely_one: { scenes: ["tumbleweed"], every: 2 },
-  best_so_far: { scenes: ["hundred"] },
-  premiere: { scenes: ["news"] },
-  wrong_door: { scenes: ["doors"], every: 2 },
-  cheer_up: { scenes: ["ambulance"], every: 3 },
-  slide: { scenes: ["slide"], every: 2 },
+  three_misses: { scenes: ["crack", "search"], every: 4 },
+  lonely_one: { scenes: ["tumbleweed"], every: 3 },
+  best_so_far: { scenes: ["hundred"], every: 2 },
+  premiere: { scenes: ["news"], every: 2 },
+  wrong_door: { scenes: ["doors"], every: 3 },
+  cheer_up: { scenes: ["ambulance"], every: 4 },
+  slide: { scenes: ["slide"], every: 3 },
   nine_lives: { scenes: ["tightrope"], every: 2 },
   breakfast: { scenes: ["breakfast"] },
   overtake: { scenes: ["overtake"] },
   first_dart_bust: { scenes: ["terminal"] },
   serial_bust: { scenes: ["flood"] },
   phoenix: { scenes: ["phoenix"] },
+  crash: { scenes: ["lift"] },
+  bonus_card: { scenes: ["bonus"] },
+  snoring_board: { scenes: ["snores"], every: 2 },
+  double_trouble: { scenes: ["shop"] },
+  closed_shop: { scenes: ["shop"] },
+  wire: { scenes: ["video"] },
+  deck_chair: { scenes: ["chair"] },
+  fallen_dart: { scenes: ["notice"] },
+  duel: { scenes: ["duel"] },
+  last_place: { scenes: ["award"] },
 };
 
 // The scene of the hall for a surprise that comes this often in an evening, and its round; null where the hall has none.

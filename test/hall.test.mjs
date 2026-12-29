@@ -8,10 +8,12 @@ import { beforeEach, test } from "node:test";
 import { soundOf } from "../src/band.js";
 import { Director } from "../src/engine/director.js";
 import { Stage } from "../src/engine/stage.js";
-import { close, isOpen, open } from "../src/hall.js";
+import { close, isOpen, open, webs } from "../src/hall.js";
+import { Cobwebs } from "../src/moments/cobwebs.js";
 import * as moments from "../src/moments/index.js";
 import * as scenes from "../src/moments/scenes/index.js";
 import { NOBODY } from "../src/places.js";
+import { sounds } from "../src/sounds.js";
 import { BUILT } from "../src/scenes.js";
 import { themeOf } from "../src/theme.js";
 import { labUi } from "../tools/lab/ui.js";
@@ -335,7 +337,10 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
       const moment = director.open(moments.scene, { ...about, scene, round, darts: thrown }, room);
       const what = `${scene} ${round}`;
       assert.ok(moment.long >= 3 && moment.long <= 8, `${what} lasts ${moment.long} seconds`);
-      for (const [when] of moment.sounds) assert.ok(when >= 0 && when < moment.long, `${what}: a sound at ${when}`);
+      for (const [when, name] of moment.sounds) {
+        assert.ok(when >= 0 && when < moment.long, `${what}: a sound at ${when}`);
+        assert.ok(name in sounds, `${what}: HomeDarts doesn't know the sound ${name}`);
+      }
       for (let time = 0; time < moment.long; time += 0.25) {
         director.move(0.25);
         stage.draw(time);
@@ -345,6 +350,64 @@ test("every big surprise tells its story to the end, in each of its rounds, on a
       assert.deepEqual([stage.props.children.length, stage.near.children.length], [0, 0], `${what} leaves nothing behind`);
     }
   assert.ok(said.every((text) => !/undefined|\{/.test(text)));
+});
+
+test("webs grow over the hall while somebody aims, which throws on as before, and the next dart brings them down", async () => {
+  const { match, cricket } = JSON.parse(readFileSync(new URL("states.json", import.meta.url)));
+  const { stage, director } = await theHall();
+  const first = { cause: "first", events: [], before: null, animate: false };
+  const ui = { ...labUi({ language: "de" }), play: () => ({ stop() {}, volume() {} }) };
+  // How many threads of all webs one sees.
+  const threads = () => director.webs.webs.reduce((sum, { one }) => sum + one.count, 0);
+  for (const round of [1, 2, 3])
+    for (const [width, height] of [
+      [1280, 800],
+      [400, 800],
+      [500, 320],
+    ]) {
+      director.room(width, height, 1);
+      director.show(round === 2 ? cricket : match, first, ui);
+      const { board, panel } = director.places;
+      director.webs = new Cobwebs(director, round);
+      assert.equal(threads(), 0);
+      const { sits, word } = director.webs;
+      assert.ok(!sits.one.visible && !word.visible);
+      for (let time = 0; time < 6; time += 0.1) director.move(0.1);
+      stage.draw(1);
+      const grown = threads();
+      assert.ok(grown > 300 && sits.one.visible && word.visible && !director.resting);
+      // The game goes on below them.
+      assert.equal(director.moment, null);
+      assert.deepEqual([director.places.board, director.places.panel], [board, panel]);
+      // Whoever turns the phone has them in the new corners.
+      director.room(height, width, 1);
+      assert.equal(threads(), grown);
+      assert.equal(stage.near.children.length, 1);
+      const own = director.webs;
+      own.sweep();
+      for (let time = 0; time < 0.6; time += 0.1) director.move(0.1);
+      assert.deepEqual([director.webs, stage.near.children.length], [null, 0]);
+    }
+  // A moment that takes the hall has it without them, and so has nobody.
+  director.webs = new Cobwebs(director, 1);
+  Object.assign(director, { titles: { ...director.titles, linesOf: (text) => [text], loud() {}, off() {}, show() {} }, ui });
+  director.open(
+    moments.scene,
+    { scene: "shop", round: 1, name: "Alex", color: "#ffb02e", points: 7, dice: 0.3, own: { hair: "#ffb02e" }, darts },
+    at(1280, 800),
+  );
+  assert.equal(director.webs, null);
+  director.close();
+  director.webs = new Cobwebs(director, 1);
+  director.quiet();
+  assert.deepEqual([director.webs, stage.near.children.length], [null, 0]);
+});
+
+test("the webs are left to the card where no scoreboard has the hall", async () => {
+  assert.equal(webs({ round: 1 }), undefined);
+  await open({ file: (name) => name }, themeOf(), async () => {});
+  assert.equal(webs({ round: 1 }), undefined);
+  close();
 });
 
 test("whoever turns the phone in the middle of a flood has water from edge to edge", async () => {

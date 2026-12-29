@@ -710,16 +710,16 @@ test("a surprise that this skin has no toy for is left to the card", () => {
 test("the scenes of the hall take turns and grow as those of HomeDarts do", () => {
   const all = ["crack", "search", "hundred"];
   const times = (trick, list, built = all) => list.map((n) => sceneOf(trick, n, built)).map((one) => one && `${one.scene} ${one.round}`);
-  assert.deepEqual(times("best_so_far", [1, 2, 3, 4, 7]), ["hundred 1", "hundred 2", "hundred 3", "hundred 1", "hundred 1"]);
-  // Every third visit without a hit has one, and both scenes take turns.
-  assert.deepEqual(times("three_misses", [1, 4, 7, 10, 13, 16, 19]), ["crack 1", "search 1", "crack 2", "search 2", "crack 3", "search 3", "crack 1"]);
+  assert.deepEqual(times("best_so_far", [1, 3, 5, 7]), ["hundred 1", "hundred 2", "hundred 3", "hundred 1"]);
+  // Every fourth visit without a hit has one, and both scenes take turns.
+  assert.deepEqual(times("three_misses", [1, 5, 9, 13, 17, 21, 25]), ["crack 1", "search 1", "crack 2", "search 2", "crack 3", "search 3", "crack 1"]);
   // Whoever is overtaken again and again sees the race grow, and never the terminal of too many points.
   assert.deepEqual(times("overtake", [1, 2, 3], BUILT), ["overtake 1", "overtake 2", "overtake 3"]);
   // One that isn't there leaves its turns to the other, so that nobody sees a drawing between two scenes of the hall.
-  assert.deepEqual(times("three_misses", [1, 4, 7, 10], ["crack"]), ["crack 1", "crack 2", "crack 3", "crack 1"]);
+  assert.deepEqual(times("three_misses", [1, 5, 9, 13], ["crack"]), ["crack 1", "crack 2", "crack 3", "crack 1"]);
   assert.deepEqual(times("lonely_one", [1]), [null]);
   assert.deepEqual(times("echo", [1]), [null]);
-  assert.equal(BUILT.filter((name) => !Object.keys(TURNS).some((trick) => [1, 4].some((n) => sceneOf(trick, n)?.scene === name))).length, 0);
+  assert.equal(BUILT.filter((name) => !Object.keys(TURNS).some((trick) => [1, 5].some((n) => sceneOf(trick, n)?.scene === name))).length, 0);
 });
 
 test("the build takes only spaces and comments out of the shaders of three.js", async () => {
@@ -747,6 +747,32 @@ test("a surprise with a scene of HomeDarts is left to the card, and without one 
       const { full, light } = plan({ ...event, trick, ...more }, states.match, ui, themeOf());
       assert.deepEqual([full, light.picture], ["trick", trick]);
     }
+  }
+});
+
+test("while somebody takes aim, webs grow over the hall itself, and those of HomeDarts wherever the hall isn't there", async () => {
+  const { moment, prepare } = await import("../src/parts.js");
+  const event = { id: 5, visit: 3, dart: null, type: "trick", trick: "cobwebs", mood: "fail", player: states.match.game.players[0], dice: 0, scene: true };
+  const asked = (effects, more) => moment({ ...event, ...more }, states.match, { ...ui, effects });
+  const code = `export const open = () => {}; export const isOpen = () => globalThis.there; export const close = () => {}; export const webs = (tell) => tell;`;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ getParameter: () => "A graphics card", getExtension: () => null }) }) };
+  globalThis.there = true;
+  let away;
+  try {
+    away = await prepare({ ...ui, file: () => `data:text/javascript,${encodeURIComponent(code)}` });
+    assert.deepEqual(
+      [1, 2, 3, 4].map((timesAll) => asked("full", { timesAll }).round),
+      [1, 2, 3, 1],
+    );
+    assert.equal(asked("light"), undefined);
+    // It never takes the whole screen while somebody aims: where HomeDarts has no scene for it, nothing comes.
+    assert.equal(asked("full", { scene: false }), undefined);
+    globalThis.there = false;
+    assert.equal(asked("full"), undefined);
+  } finally {
+    away?.();
+    delete globalThis.document;
+    delete globalThis.there;
   }
 });
 
